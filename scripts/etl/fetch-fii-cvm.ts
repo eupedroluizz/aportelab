@@ -412,7 +412,7 @@ async function main(): Promise<void> {
   const yearEnv = process.env.APORTELAB_CVM_YEAR;
   const years = yearEnv
     ? [Number(yearEnv)]
-    : [now.getUTCFullYear()];
+    : [now.getUTCFullYear(), now.getUTCFullYear() - 1];
   const cnpjToTicker = loadCnpjMap();
 
   let dataset: FiiCvmDataset | null = null;

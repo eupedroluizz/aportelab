@@ -248,6 +248,43 @@ export async function getMacroSnapshot(
     logStructured('warn', 'market.macro.awesomeapi_failed', {
       reason: summarizeError(usdRes.reason),
     });
+
+    // Fallback A for USD/BRL: official BCB SGS series '1' (PTAX, last 15 days).
+    try {
+      const ptaxPoints = await fetchBcbSeries({
+        series: '1',
+        startDate: shiftCivilDate(today, -15),
+        endDate: today,
+        now,
+        fetchImpl,
+      });
+      const ptaxPoint = lastPointValue(ptaxPoints);
+      if (ptaxPoint) {
+        usdBrl = {
+          symbol: 'USDBRL',
+          label: 'Dólar (USD/BRL)',
+          value: ptaxPoint.value,
+          unit: 'BRL',
+          changePct: null,
+          referenceDate: ptaxPoint.date,
+        };
+      }
+    } catch (ptaxError) {
+      logStructured('warn', 'market.macro.bcb_ptax_failed', {
+        reason: summarizeError(ptaxError),
+      });
+    }
+
+    // Fallback B for USD/BRL: Yahoo Finance BRL=X.
+    if (!usdBrl) {
+      try {
+        usdBrl = await getYahooIndexIndicator('USDBRL', { now });
+      } catch (yahooUsdError) {
+        logStructured('warn', 'market.macro.yahoo_usdbrl_failed', {
+          reason: summarizeError(yahooUsdError),
+        });
+      }
+    }
   }
 
   const selicPoint =
@@ -389,6 +426,9 @@ export async function getMacroSnapshot(
   const actualLive =
     primarySuccessCount > 0 ||
     yahooSuccessCount > 0 ||
+    usdBrl !== null ||
+    selicLive !== null ||
+    cdiLive !== null ||
     brasilTaxas !== null ||
     ipcaMonthlyLive !== null ||
     ipca12mLive !== null;
@@ -435,12 +475,15 @@ export async function getMacroSnapshot(
   }
 
   const previous = lastMacroSnapshot ?? undefined;
-  const allPrimariesLive =
-    usdRes.status === 'fulfilled' &&
-    selicRes.status === 'fulfilled' &&
-    cdiRes.status === 'fulfilled' &&
-    ipcaRes.status === 'fulfilled' &&
-    yahooSuccessCount === 3;
+  const allIndicatorsPopulated =
+    usdBrl !== null &&
+    selicLive !== null &&
+    cdiLive !== null &&
+    ipcaMonthlyLive !== null &&
+    ipca12mLive !== null &&
+    ibovLive !== null &&
+    sp500Live !== null &&
+    ifixLive !== null;
 
   const source: DataFreshnessSource =
     usdRes.status === 'fulfilled'
@@ -498,8 +541,8 @@ export async function getMacroSnapshot(
       source,
       now,
       today,
-      !allPrimariesLive,
-      allPrimariesLive ? undefined : 'Fallback parcial',
+      !allIndicatorsPopulated,
+      allIndicatorsPopulated ? undefined : 'Fallback parcial',
     ),
   };
 

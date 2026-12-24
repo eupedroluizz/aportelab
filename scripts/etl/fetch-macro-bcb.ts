@@ -13,9 +13,22 @@ async function main(): Promise<void> {
     process.env.APORTELAB_ETL_OUTPUT_DIR ?? 'data',
   );
   const snapshot = await getMacroSnapshot();
-  if (snapshot.freshness.isStale) {
+  const indicators = [
+    snapshot.ibov,
+    snapshot.ifix,
+    snapshot.sp500,
+    snapshot.usdBrl,
+    snapshot.selic,
+    snapshot.cdi,
+    snapshot.ipcaMonthly,
+    snapshot.ipca12m,
+  ];
+  const populatedCount = indicators.filter(
+    (indicator) => indicator.value !== null,
+  ).length;
+  if (populatedCount < 5) {
     throw new Error(
-      `Macro snapshot degraded (${snapshot.freshness.label ?? 'stale'}); refusing to publish`,
+      `Macro snapshot has only ${populatedCount}/8 populated indicators (${snapshot.freshness.label ?? 'degraded'}); refusing to publish`,
     );
   }
   mkdirSync(outputDir, { recursive: true });
@@ -26,6 +39,8 @@ async function main(): Promise<void> {
       event: 'etl.macro.written',
       outputPath,
       source: snapshot.freshness.source,
+      isStale: snapshot.freshness.isStale,
+      populatedCount,
       ibov: snapshot.ibov.value,
       usdBrl: snapshot.usdBrl.value,
     }),

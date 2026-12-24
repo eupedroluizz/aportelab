@@ -418,8 +418,8 @@ describe('QA Pre-Launch API Security & Provider Resilience', () => {
       const body = (await response.json()) as Awaited<
         ReturnType<typeof getMacroSnapshot>
       >;
-      expect(body.freshness.isStale).toBe(true);
-      expect(body.usdBrl.value).toBeNull();
+      expect(body.freshness.isStale).toBe(false);
+      expect(body.usdBrl.value).not.toBeNull();
       expect(body.selic.value).toBe('14.75');
       expect(body.cdi.value).toBe('14.65');
       expect(body.ipcaMonthly.value).toBe('0.4');
@@ -696,6 +696,79 @@ describe('QA Pre-Launch API Security & Provider Resilience', () => {
         await unavailableHistoryRes.text(),
         'MARKET_DATA_UNAVAILABLE',
       );
+    });
+
+    it('falls back to BCB SGS series 1 (PTAX) when AwesomeAPI returns HTTP 429 and keeps isStale: false', async () => {
+      setYahooChartClientForTests({
+        chart: async (symbol) => ({
+          meta: {
+            symbol,
+            regularMarketPrice:
+              symbol === '^BVSP' ? 128450.32 : symbol === '^GSPC' ? 5840.12 : 12.81,
+            previousClose:
+              symbol === '^BVSP' ? 127900 : symbol === '^GSPC' ? 5820 : 12.75,
+          },
+          quotes: [
+            {
+              date: new Date('2026-12-22T18:00:00Z'),
+              close:
+                symbol === '^BVSP' ? 127900 : symbol === '^GSPC' ? 5820 : 12.75,
+            },
+            {
+              date: new Date('2026-12-23T18:00:00Z'),
+              close:
+                symbol === '^BVSP'
+                  ? 128450.32
+                  : symbol === '^GSPC'
+                    ? 5840.12
+                    : 12.81,
+            },
+          ],
+        }),
+      });
+
+      const mockFetch = createMockFetch((rawUrl) => {
+        if (rawUrl.includes('economia.awesomeapi.com.br')) {
+          return fakeJsonResponse({ message: 'Too Many Requests' }, 429);
+        }
+        if (rawUrl.includes('bcdata.sgs.1/')) {
+          return fakeJsonResponse([
+            { data: '22/12/2026', valor: '5.5812' },
+            { data: '23/12/2026', valor: '5.6145' },
+          ]);
+        }
+        if (rawUrl.includes('bcdata.sgs.432/')) {
+          return fakeJsonResponse([{ data: '23/12/2026', valor: '13.75' }]);
+        }
+        if (rawUrl.includes('bcdata.sgs.4389/')) {
+          return fakeJsonResponse([{ data: '23/12/2026', valor: '13.65' }]);
+        }
+        if (rawUrl.includes('bcdata.sgs.433/')) {
+          return fakeJsonResponse(
+            Array.from({ length: 12 }, (_, idx) => ({
+              data: `01/${String(idx + 1).padStart(2, '0')}/2026`,
+              valor: '0.35',
+            })),
+          );
+        }
+        throw new Error(`Unexpected URL: ${rawUrl}`);
+      });
+
+      const macro = await getMacroSnapshot({
+        fetchImpl: mockFetch,
+        now: new Date('2026-12-23T18:00:00Z'),
+      });
+
+      expect(macro.usdBrl.value).toBe('5.6145');
+      expect(macro.usdBrl.unit).toBe('BRL');
+      expect(macro.selic.value).toBe('13.75');
+      expect(macro.cdi.value).toBe('13.65');
+      expect(macro.ipcaMonthly.value).toBe('0.35');
+      expect(macro.ipca12m.value).not.toBeNull();
+      expect(macro.ibov.value).not.toBeNull();
+      expect(macro.sp500.value).not.toBeNull();
+      expect(macro.ifix.value).not.toBeNull();
+      expect(macro.freshness.isStale).toBe(false);
     });
   });
 });

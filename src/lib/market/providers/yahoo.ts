@@ -45,6 +45,7 @@ export const HISTORY_RANGE_DAYS: Record<HistoryRange, number> = {
 export const YAHOO_INDEX_SYMBOLS = {
   IBOV: '^BVSP',
   SP500: '^GSPC',
+  USDBRL: 'BRL=X',
 } as const;
 
 export const YAHOO_IFIX_PROXY_SYMBOL = 'XFIX11.SA';
@@ -407,7 +408,7 @@ export async function getYahooQuote(
   };
 }
 
-export type YahooMacroIndex = 'IBOV' | 'SP500' | 'IFIX';
+export type YahooMacroIndex = 'IBOV' | 'SP500' | 'IFIX' | 'USDBRL';
 
 export interface YahooIndexIndicatorOptions {
   now?: Date;
@@ -468,6 +469,7 @@ export async function getYahooIndexIndicator(
     IBOV: 'Ibovespa',
     SP500: 'S&P 500',
     IFIX: 'IFIX',
+    USDBRL: 'Dólar (USD/BRL)',
   };
 
   const sparkline: DecimalString[] = parsedBars
@@ -478,7 +480,7 @@ export async function getYahooIndexIndicator(
     symbol: index,
     label: labels[index],
     value: formatDecimalRequired(priceRaw, 4),
-    unit: 'POINTS',
+    unit: index === 'USDBRL' ? 'BRL' : 'POINTS',
     changePct,
     referenceDate: latestBar?.date ?? todayCivilDate(now),
     ...(isIfix
