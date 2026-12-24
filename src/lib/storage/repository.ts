@@ -18,6 +18,7 @@ import {
   type QuarantineRecord,
   type StorageMode,
 } from './db';
+import { createDemoPortfolioState } from './demo-fixtures';
 import {
   STORAGE_SCHEMA_VERSION,
   loadAndRecoverState,
@@ -183,7 +184,10 @@ export class PortfolioRepository {
     }
 
     if (result.status === 'empty') {
-      const state = createEmptyPortfolioState(undefined, this.now());
+      const state =
+        this.mode === 'demo'
+          ? createDemoPortfolioState()
+          : createEmptyPortfolioState(undefined, this.now());
       await this.save(state, {
         recordUndo: false,
         markMutation: false,

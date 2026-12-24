@@ -164,4 +164,16 @@ describe('local-first repository (Dexie)', () => {
     await expect(repo.save(createDemoPortfolioState())).resolves.toBeDefined();
     repo.dispose();
   });
+
+  it('auto-seeds offline demo fixtures when demo database starts empty', async () => {
+    const demoRepo = new PortfolioRepository({ mode: 'demo', enableBroadcast: false });
+    const loaded = await demoRepo.load();
+    expect(loaded.status).toBe('ok');
+    if (loaded.status === 'ok') {
+      expect(loaded.source).toBe('created');
+      expect(loaded.state.assets).toHaveLength(7);
+      expect(loaded.state.orders.length).toBeGreaterThan(0);
+    }
+    demoRepo.dispose();
+  });
 });
