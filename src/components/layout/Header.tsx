@@ -25,12 +25,14 @@ import {
 } from '@/components/ui/dialog';
 import { useZenMode } from '@/hooks/useZenMode';
 import { cn } from '@/lib/utils';
+import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
 import { NAV_ITEMS } from './nav-items';
 
 export type BackupStatus = 'ok' | 'pending' | 'never';
 
 export interface HeaderProps {
   backupStatus?: BackupStatus;
+  portfolioName?: string;
   actions?: React.ReactNode;
 }
 
@@ -64,14 +66,24 @@ function useMounted(): boolean {
   );
 }
 
-export function Header({ backupStatus = 'never', actions }: HeaderProps) {
+export function Header({
+  backupStatus = 'never',
+  portfolioName,
+  actions,
+}: HeaderProps) {
   const mounted = useMounted();
   const { resolvedTheme, setTheme } = useTheme();
   const { zenMode, toggleZenMode } = useZenMode();
+  const workspace = useOptionalAppWorkspace();
 
   const isDark = mounted ? resolvedTheme !== 'light' : true;
   const backup = BACKUP_STATUS_CONFIG[backupStatus];
   const BackupIcon = backup.icon;
+  const displayPortfolioName = (
+    portfolioName ??
+    workspace?.portfolio.state?.portfolio.name ??
+    ''
+  ).trim();
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center gap-1 border-b border-border bg-surface/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-surface/80 md:px-4">
@@ -114,22 +126,35 @@ export function Header({ backupStatus = 'never', actions }: HeaderProps) {
         </DialogContent>
       </Dialog>
 
-      <Link
-        href="/"
-        className="flex items-center gap-2 rounded-md px-1.5 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:hidden"
-        aria-label="AporteLab — Visão Geral"
-      >
-        <span className="flex size-7 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-primary-foreground">
-          AL
-        </span>
-        <span className="text-sm font-semibold tracking-tight">AporteLab</span>
-      </Link>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2 rounded-md px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:hidden"
+          aria-label="AporteLab — Visão Geral"
+        >
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-primary-foreground">
+            AL
+          </span>
+          <span className="hidden text-sm font-semibold tracking-tight sm:inline">
+            AporteLab
+          </span>
+        </Link>
 
-      <div className="hidden min-w-0 flex-1 items-center md:flex">
-        <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+        <span className="hidden shrink-0 text-sm font-semibold tracking-tight text-foreground md:inline">
           AporteLab
         </span>
-        <span className="ml-2 hidden text-xs text-muted-foreground lg:inline">
+
+        {displayPortfolioName ? (
+          <span
+            data-testid="portfolio-name-badge"
+            title={displayPortfolioName}
+            className="inline-flex max-w-[140px] min-w-0 items-center rounded-full border border-border-subtle bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground sm:max-w-[200px] md:max-w-[260px]"
+          >
+            <span className="truncate">{displayPortfolioName}</span>
+          </span>
+        ) : null}
+
+        <span className="hidden truncate text-xs text-muted-foreground xl:inline">
           Controle patrimonial e critérios de aporte
         </span>
       </div>

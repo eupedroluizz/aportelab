@@ -12,10 +12,46 @@ import { portfolioEvaluator } from '@/lib/finance';
 import type { PortfolioEvaluation } from '@/lib/finance/contracts';
 import { createDemoMarketContext } from '@/lib/storage/demo-fixtures';
 
+export const ONBOARDING_DONE_KEY = 'aportelab_onboarding_done';
+const ONBOARDING_DONE_EVENT = 'aportelab:onboarding-done-change';
+
+let fallbackOnboardingDone: boolean | null = null;
+
+function readOnboardingDone(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(ONBOARDING_DONE_KEY) === 'true';
+  } catch {
+    return fallbackOnboardingDone === true;
+  }
+}
+
+function subscribeOnboardingDone(callback: () => void): () => void {
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== ONBOARDING_DONE_KEY) return;
+    callback();
+  };
+
+  window.addEventListener(ONBOARDING_DONE_EVENT, callback);
+  window.addEventListener('storage', handleStorage);
+
+  return () => {
+    window.removeEventListener(ONBOARDING_DONE_EVENT, callback);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+function getOnboardingServerSnapshot(): boolean {
+  return false;
+}
+
 export interface AppWorkspaceContextValue {
   portfolio: UsePortfolioApi;
   market: UseMarketDataResult;
   evaluation: PortfolioEvaluation | null;
+  onboardingDone: boolean;
+  markOnboardingDone: () => void;
+  clearOnboardingDone: () => void;
   isBackupModalOpen: boolean;
   openBackupModal: () => void;
   closeBackupModal: () => void;
@@ -59,6 +95,49 @@ export function AppWorkspaceProvider({
   const portfolio = usePortfolio();
   const [isBackupModalOpen, setIsBackupModalOpen] = React.useState(false);
   const demoMarketContext = React.useMemo(() => createDemoMarketContext(), []);
+  const onboardingDone = React.useSyncExternalStore(
+    subscribeOnboardingDone,
+    readOnboardingDone,
+    getOnboardingServerSnapshot,
+  );
+
+  const markOnboardingDone = React.useCallback(() => {
+    try {
+      window.localStorage.setItem(ONBOARDING_DONE_KEY, 'true');
+      fallbackOnboardingDone = null;
+    } catch {
+      fallbackOnboardingDone = true;
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(ONBOARDING_DONE_EVENT));
+    }
+  }, []);
+
+  const clearOnboardingDone = React.useCallback(() => {
+    try {
+      window.localStorage.removeItem(ONBOARDING_DONE_KEY);
+      fallbackOnboardingDone = null;
+    } catch {
+      fallbackOnboardingDone = false;
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(ONBOARDING_DONE_EVENT));
+    }
+  }, []);
+
+  const wrappedPortfolio = React.useMemo<UsePortfolioApi>(
+    () => ({
+      ...portfolio,
+      resetPortfolio: async (name?: string) => {
+        const result = await portfolio.resetPortfolio(name);
+        if (result) {
+          clearOnboardingDone();
+        }
+        return result;
+      },
+    }),
+    [portfolio, clearOnboardingDone],
+  );
 
   // Support `/?demo=1` deep-link activation without requiring a Suspense boundary.
   React.useEffect(() => {
@@ -141,16 +220,20 @@ export function AppWorkspaceProvider({
         toast.error(message);
         return;
       }
+      markOnboardingDone();
       toast.success('Backup importado e validado com sucesso.');
     },
-    [portfolio],
+    [markOnboardingDone, portfolio],
   );
 
   const value = React.useMemo<AppWorkspaceContextValue>(
     () => ({
-      portfolio,
+      portfolio: wrappedPortfolio,
       market,
       evaluation,
+      onboardingDone,
+      markOnboardingDone,
+      clearOnboardingDone,
       isBackupModalOpen,
       openBackupModal,
       closeBackupModal,
@@ -158,9 +241,12 @@ export function AppWorkspaceProvider({
       exitDemoMode,
     }),
     [
-      portfolio,
+      wrappedPortfolio,
       market,
       evaluation,
+      onboardingDone,
+      markOnboardingDone,
+      clearOnboardingDone,
       isBackupModalOpen,
       openBackupModal,
       closeBackupModal,
@@ -208,4 +294,12 @@ export function useAppWorkspace(): AppWorkspaceContextValue {
     );
   }
   return context;
+}
+
+/**
+ * Optional workspace accessor for shell chrome components that may also be
+ * rendered standalone in tests.
+ */
+export function useOptionalAppWorkspace(): AppWorkspaceContextValue | null {
+  return React.useContext(AppWorkspaceContext);
 }
