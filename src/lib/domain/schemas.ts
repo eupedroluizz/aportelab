@@ -1,0 +1,309 @@
+/**
+ * FROZEN CONTRACT (Wave 0) — Only the Coordinator may modify this file.
+ * Strict Zod schemas mirroring `src/lib/domain/types.ts` 1-to-1 + BackupEnvelopeSchema.
+ */
+
+import { z } from 'zod';
+import {
+  APP_NAME,
+  B3_TICKER_REGEX,
+  BCB_ALLOWED_SERIES,
+  CIVIL_DATE_REGEX,
+  DECIMAL_STRING_REGEX,
+  GLOBAL_TICKER_REGEX,
+  ISO_TIMESTAMP_REGEX,
+  MACRO_ALLOWED_INDICES,
+  NON_NEGATIVE_DECIMAL_STRING_REGEX,
+  POSITIVE_DECIMAL_STRING_REGEX,
+  SCHEMA_VERSION,
+} from './constants';
+
+/**
+ * Branded primitive schemas.
+ */
+export const DecimalStringSchema = z
+  .string()
+  .regex(DECIMAL_STRING_REGEX, 'Expected a valid decimal string (e.g. "12.80")')
+  .brand<'DecimalString'>();
+
+export const NonNegativeDecimalStringSchema = z
+  .string()
+  .regex(
+    NON_NEGATIVE_DECIMAL_STRING_REGEX,
+    'Expected a non-negative decimal string (e.g. "0" or "12.80")',
+  )
+  .brand<'DecimalString'>();
+
+export const PositiveDecimalStringSchema = z
+  .string()
+  .regex(
+    POSITIVE_DECIMAL_STRING_REGEX,
+    'Expected a strictly positive decimal string (e.g. "12.80")',
+  )
+  .brand<'DecimalString'>();
+
+export const CivilDateSchema = z
+  .string()
+  .regex(CIVIL_DATE_REGEX, 'Expected a Civil Date in YYYY-MM-DD format')
+  .brand<'CivilDate'>();
+
+export const TickerSymbolSchema = z
+  .string()
+  .regex(
+    GLOBAL_TICKER_REGEX,
+    'Expected an uppercase ticker symbol (1-15 alphanumeric, dot, or hyphen chars)',
+  )
+  .brand<'TickerSymbol'>();
+
+export const B3TickerSchema = z
+  .string()
+  .regex(B3_TICKER_REGEX, 'Expected a valid B3 ticker (e.g. ITSA4, MXRF11, NASD11)')
+  .brand<'TickerSymbol'>();
+
+export const AssetIdSchema = z.string().min(1).max(128).brand<'AssetId'>();
+
+export const IsoTimestampSchema = z
+  .string()
+  .regex(ISO_TIMESTAMP_REGEX, 'Expected an ISO-8601 timestamp with timezone');
+
+/**
+ * Enum schemas.
+ */
+export const GoalModeSchema = z.enum(['fixed_cycle', 'percentage']);
+
+export const AssetClassSchema = z.enum([
+  'STOCK',
+  'FII',
+  'ETF',
+  'BDR',
+  'FIXED_INCOME',
+  'INTERNATIONAL',
+  'CRYPTO',
+]);
+
+export const AssetStatusSchema = z.enum(['portfolio', 'watchlist']);
+
+export const ValuationProfileSchema = z.enum([
+  'STOCK_DIVIDEND',
+  'STOCK_GROWTH',
+  'FII_PAPER',
+  'FII_BRICK',
+  'ETF_ACCUMULATION',
+  'GENERIC_DCA',
+]);
+
+export const ValuationRuleTypeSchema = z.enum([
+  'MANUAL_CEILING',
+  'BAZIN',
+  'GRAHAM',
+  'PVP_CAP',
+  'PL_CAP',
+  'DCA_ONLY',
+]);
+
+export const BazinBasisSchema = z.enum(['AVG_5Y', 'TTM_12M']);
+
+export const CashLedgerEntryTypeSchema = z.enum([
+  'DEPOSIT',
+  'DIVIDEND_CREDIT',
+  'BUY_DEBIT',
+  'SELL_CREDIT',
+  'WITHDRAWAL',
+]);
+
+export const OrderSideSchema = z.enum(['BUY', 'SELL', 'SUBSCRIPTION']);
+
+export const OrderFundingSourceSchema = z.enum([
+  'NEW_CASH',
+  'CASH_BALANCE',
+  'MIXED',
+]);
+
+export const CorporateActionTypeSchema = z.enum([
+  'SPLIT',
+  'REVERSE_SPLIT',
+  'BONUS',
+  'AMORTIZATION',
+  'TICKER_CHANGE',
+]);
+
+export const DividendTypeSchema = z.enum(['DIVIDEND', 'JCP', 'FII_YIELD']);
+
+export const ChallengePresetSchema = z.enum([
+  '60_aportes',
+  '52_semanas',
+  'custom',
+]);
+
+export const ChallengeCellStatusSchema = z.enum(['OPEN', 'COMPLETED']);
+
+/**
+ * Route/API allowlist schemas.
+ */
+export const BcbSeriesParamSchema = z.enum(BCB_ALLOWED_SERIES);
+export const MacroIndexParamSchema = z.enum(MACRO_ALLOWED_INDICES);
+
+/**
+ * Entity schemas (strictObject prevents silent unknown fields).
+ */
+export const ValuationRuleSchema = z.strictObject({
+  type: ValuationRuleTypeSchema,
+  targetDyPct: PositiveDecimalStringSchema.optional(),
+  manualCeiling: PositiveDecimalStringSchema.optional(),
+  pvpCap: PositiveDecimalStringSchema.optional(),
+  plCap: PositiveDecimalStringSchema.optional(),
+  bazinBasis: BazinBasisSchema.optional(),
+  proximityBandPct: NonNegativeDecimalStringSchema.optional(),
+});
+
+export const AssetManualOverridesSchema = z.strictObject({
+  vpReference: PositiveDecimalStringSchema.optional(),
+  vpReferenceDate: CivilDateSchema.optional(),
+  lpa: DecimalStringSchema.optional(),
+  vpa: DecimalStringSchema.optional(),
+  dpaBase: NonNegativeDecimalStringSchema.optional(),
+  manualCeiling: PositiveDecimalStringSchema.optional(),
+  pvpCap: PositiveDecimalStringSchema.optional(),
+  updatedAt: IsoTimestampSchema.optional(),
+});
+
+export const PortfolioSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  name: z.string().min(1).max(120),
+  goalMode: GoalModeSchema,
+  cycleTargetAmount: PositiveDecimalStringSchema.optional(),
+  toleranceBandPct: NonNegativeDecimalStringSchema,
+  currency: z.literal('BRL'),
+  createdAt: IsoTimestampSchema,
+  updatedAt: IsoTimestampSchema,
+});
+
+export const AssetConfigSchema = z.strictObject({
+  id: AssetIdSchema,
+  ticker: TickerSymbolSchema,
+  tickerHistory: z.array(TickerSymbolSchema),
+  name: z.string().max(160).optional(),
+  sector: z.string().max(120).optional(),
+  assetClass: AssetClassSchema,
+  status: AssetStatusSchema,
+  valuationProfile: ValuationProfileSchema,
+  valuationRule: ValuationRuleSchema,
+  targetWeightPct: NonNegativeDecimalStringSchema,
+  targetFixedAmount: NonNegativeDecimalStringSchema.optional(),
+  priorityOrder: z.number().int().min(1).optional(),
+  phaseGroup: z.number().int().min(1).max(12).optional(),
+  manualOverrides: AssetManualOverridesSchema.optional(),
+  thesisNotes: z.string().max(4000).optional(),
+});
+
+export const CashLedgerEntrySchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  date: CivilDateSchema,
+  type: CashLedgerEntryTypeSchema,
+  amount: PositiveDecimalStringSchema,
+  sessionId: z.string().min(1).max(128).optional(),
+  orderId: z.string().min(1).max(128).optional(),
+  dividendId: z.string().min(1).max(128).optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const ContributionSessionSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  date: CivilDateSchema,
+  newCashInjected: NonNegativeDecimalStringSchema,
+  cashDelta: DecimalStringSchema,
+  sourceLabel: z.string().max(120).optional(),
+  orderIds: z.array(z.string().min(1).max(128)),
+  challengeCellIds: z.array(z.number().int().min(1)),
+  note: z.string().max(500).optional(),
+});
+
+export const OrderSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  assetId: AssetIdSchema,
+  sessionId: z.string().min(1).max(128).optional(),
+  date: CivilDateSchema,
+  side: OrderSideSchema,
+  qty: PositiveDecimalStringSchema,
+  unitPrice: PositiveDecimalStringSchema,
+  fees: NonNegativeDecimalStringSchema,
+  isEstimatedPrice: z.boolean(),
+  fundedBy: OrderFundingSourceSchema,
+  sequence: z.number().int().min(0).optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const CorporateActionSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  assetId: AssetIdSchema,
+  date: CivilDateSchema,
+  type: CorporateActionTypeSchema,
+  factor: PositiveDecimalStringSchema,
+  attributedUnitCost: NonNegativeDecimalStringSchema.optional(),
+  cashAmount: NonNegativeDecimalStringSchema.optional(),
+  unitCashAmount: NonNegativeDecimalStringSchema.optional(),
+  newTicker: TickerSymbolSchema.optional(),
+  sequence: z.number().int().min(0).optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const DividendEventSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  assetId: AssetIdSchema,
+  exDate: CivilDateSchema.optional(),
+  payDate: CivilDateSchema,
+  type: DividendTypeSchema,
+  grossAmount: NonNegativeDecimalStringSchema,
+  withholdingTax: NonNegativeDecimalStringSchema,
+  netAmount: NonNegativeDecimalStringSchema,
+  taxRate: NonNegativeDecimalStringSchema,
+  qtyAtExDate: NonNegativeDecimalStringSchema.optional(),
+  perUnitGross: NonNegativeDecimalStringSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const ChallengeCellSchema = z.strictObject({
+  id: z.number().int().min(1),
+  nominalValue: PositiveDecimalStringSchema,
+  status: ChallengeCellStatusSchema,
+  actualAmount: NonNegativeDecimalStringSchema.optional(),
+  completedDate: CivilDateSchema.optional(),
+  sessionId: z.string().min(1).max(128).optional(),
+});
+
+export const SavingsChallengeSchema = z.strictObject({
+  enabled: z.boolean(),
+  preset: ChallengePresetSchema,
+  cycleNumber: z.number().int().min(1),
+  enforceFloorRule: z.boolean(),
+  cells: z.array(ChallengeCellSchema),
+});
+
+export const AppliedPatchRecordSchema = z.strictObject({
+  patchId: z.string().min(1).max(128),
+  appliedAt: IsoTimestampSchema,
+  authorAgent: z.string().min(1).max(120),
+  summary: z.string().min(1).max(500),
+  operationCount: z.number().int().min(1),
+  appliedOperationIndexes: z.array(z.number().int().min(0)),
+});
+
+export const PortfolioStateSchema = z.strictObject({
+  portfolio: PortfolioSchema,
+  assets: z.array(AssetConfigSchema),
+  cashLedger: z.array(CashLedgerEntrySchema),
+  contributionSessions: z.array(ContributionSessionSchema),
+  orders: z.array(OrderSchema),
+  corporateActions: z.array(CorporateActionSchema),
+  dividends: z.array(DividendEventSchema),
+  challenge: SavingsChallengeSchema,
+  appliedPatches: z.array(AppliedPatchRecordSchema),
+});
+
+export const BackupEnvelopeSchema = z.strictObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  app: z.literal(APP_NAME),
+  exportedAt: IsoTimestampSchema,
+  checksumSha256: z.string().regex(/^[a-fA-F0-9]{64}$/, 'Expected a 64-char SHA-256 hex digest'),
+  payload: PortfolioStateSchema,
+});

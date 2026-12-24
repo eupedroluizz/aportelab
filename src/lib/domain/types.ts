@@ -1,0 +1,265 @@
+/**
+ * FROZEN CONTRACT (Wave 0) — Only the Coordinator may modify this file.
+ * Core domain entities and branded primitive types for AporteLab.
+ */
+
+import type * as z from 'zod';
+
+/**
+ * Branded string types for compile-time domain safety.
+ * Compatible 1-to-1 with Zod `.brand<...>()` in `src/lib/domain/schemas.ts`.
+ */
+export type DecimalString = string & z.core.$brand<'DecimalString'>;
+export type CivilDate = string & z.core.$brand<'CivilDate'>;
+export type TickerSymbol = string & z.core.$brand<'TickerSymbol'>;
+export type AssetId = string & z.core.$brand<'AssetId'>;
+
+export function asDecimalString(value: string): DecimalString {
+  return value as DecimalString;
+}
+
+export function asCivilDate(value: string): CivilDate {
+  return value as CivilDate;
+}
+
+export function asTickerSymbol(value: string): TickerSymbol {
+  return value.trim().toUpperCase() as TickerSymbol;
+}
+
+export function asAssetId(value: string): AssetId {
+  return value as AssetId;
+}
+
+/**
+ * Domain enumerations.
+ */
+export type GoalMode = 'fixed_cycle' | 'percentage';
+
+export type AssetClass =
+  | 'STOCK'
+  | 'FII'
+  | 'ETF'
+  | 'BDR'
+  | 'FIXED_INCOME'
+  | 'INTERNATIONAL'
+  | 'CRYPTO';
+
+export type AssetStatus = 'portfolio' | 'watchlist';
+
+export type ValuationProfile =
+  | 'STOCK_DIVIDEND'
+  | 'STOCK_GROWTH'
+  | 'FII_PAPER'
+  | 'FII_BRICK'
+  | 'ETF_ACCUMULATION'
+  | 'GENERIC_DCA';
+
+export type ValuationRuleType =
+  | 'MANUAL_CEILING'
+  | 'BAZIN'
+  | 'GRAHAM'
+  | 'PVP_CAP'
+  | 'PL_CAP'
+  | 'DCA_ONLY';
+
+export type BazinBasis = 'AVG_5Y' | 'TTM_12M';
+
+export type CashLedgerEntryType =
+  | 'DEPOSIT'
+  | 'DIVIDEND_CREDIT'
+  | 'BUY_DEBIT'
+  | 'SELL_CREDIT'
+  | 'WITHDRAWAL';
+
+export type OrderSide = 'BUY' | 'SELL' | 'SUBSCRIPTION';
+
+export type OrderFundingSource = 'NEW_CASH' | 'CASH_BALANCE' | 'MIXED';
+
+export type CorporateActionType =
+  | 'SPLIT'
+  | 'REVERSE_SPLIT'
+  | 'BONUS'
+  | 'AMORTIZATION'
+  | 'TICKER_CHANGE';
+
+export type DividendType = 'DIVIDEND' | 'JCP' | 'FII_YIELD';
+
+export type ChallengePreset = '60_aportes' | '52_semanas' | 'custom';
+
+export type ChallengeCellStatus = 'OPEN' | 'COMPLETED';
+
+/**
+ * Valuation configuration & user manual overrides.
+ */
+export interface ValuationRule {
+  type: ValuationRuleType;
+  targetDyPct?: DecimalString;
+  manualCeiling?: DecimalString;
+  pvpCap?: DecimalString;
+  plCap?: DecimalString;
+  bazinBasis?: BazinBasis;
+  proximityBandPct?: DecimalString;
+}
+
+export interface AssetManualOverrides {
+  vpReference?: DecimalString;
+  vpReferenceDate?: CivilDate;
+  lpa?: DecimalString;
+  vpa?: DecimalString;
+  dpaBase?: DecimalString;
+  manualCeiling?: DecimalString;
+  pvpCap?: DecimalString;
+  updatedAt?: string;
+}
+
+/**
+ * Core domain entities.
+ */
+export interface Portfolio {
+  id: string;
+  name: string;
+  goalMode: GoalMode;
+  cycleTargetAmount?: DecimalString;
+  toleranceBandPct: DecimalString;
+  currency: 'BRL';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssetConfig {
+  id: AssetId;
+  ticker: TickerSymbol;
+  tickerHistory: TickerSymbol[];
+  name?: string;
+  sector?: string;
+  assetClass: AssetClass;
+  status: AssetStatus;
+  valuationProfile: ValuationProfile;
+  valuationRule: ValuationRule;
+  targetWeightPct: DecimalString;
+  targetFixedAmount?: DecimalString;
+  priorityOrder?: number;
+  phaseGroup?: number;
+  manualOverrides?: AssetManualOverrides;
+  thesisNotes?: string;
+}
+
+export interface CashLedgerEntry {
+  id: string;
+  date: CivilDate;
+  type: CashLedgerEntryType;
+  amount: DecimalString;
+  sessionId?: string;
+  orderId?: string;
+  dividendId?: string;
+  note?: string;
+}
+
+export interface ContributionSession {
+  id: string;
+  date: CivilDate;
+  newCashInjected: DecimalString;
+  cashDelta: DecimalString;
+  sourceLabel?: string;
+  orderIds: string[];
+  challengeCellIds: number[];
+  note?: string;
+}
+
+export interface Order {
+  id: string;
+  assetId: AssetId;
+  sessionId?: string;
+  date: CivilDate;
+  side: OrderSide;
+  qty: DecimalString;
+  unitPrice: DecimalString;
+  fees: DecimalString;
+  isEstimatedPrice: boolean;
+  fundedBy: OrderFundingSource;
+  sequence?: number;
+  note?: string;
+}
+
+export interface CorporateAction {
+  id: string;
+  assetId: AssetId;
+  date: CivilDate;
+  type: CorporateActionType;
+  /**
+   * Numeric factor depending on event type:
+   * - SPLIT: k > 1 (e.g. "2" for 2:1)
+   * - REVERSE_SPLIT: 0 < k < 1 (e.g. "0.1" for 1:10)
+   * - BONUS: bonus ratio r > 0 (e.g. "0.10" for 10% bonus)
+   * - AMORTIZATION: "1" (use cashAmount or unitCashAmount)
+   * - TICKER_CHANGE: conversion ratio (typically "1")
+   */
+  factor: DecimalString;
+  attributedUnitCost?: DecimalString;
+  cashAmount?: DecimalString;
+  unitCashAmount?: DecimalString;
+  newTicker?: TickerSymbol;
+  sequence?: number;
+  note?: string;
+}
+
+export interface DividendEvent {
+  id: string;
+  assetId: AssetId;
+  exDate?: CivilDate;
+  payDate: CivilDate;
+  type: DividendType;
+  grossAmount: DecimalString;
+  withholdingTax: DecimalString;
+  netAmount: DecimalString;
+  taxRate: DecimalString;
+  qtyAtExDate?: DecimalString;
+  perUnitGross?: DecimalString;
+  note?: string;
+}
+
+export interface ChallengeCell {
+  id: number;
+  nominalValue: DecimalString;
+  status: ChallengeCellStatus;
+  actualAmount?: DecimalString;
+  completedDate?: CivilDate;
+  sessionId?: string;
+}
+
+export interface SavingsChallenge {
+  enabled: boolean;
+  preset: ChallengePreset;
+  cycleNumber: number;
+  enforceFloorRule: boolean;
+  cells: ChallengeCell[];
+}
+
+export interface AppliedPatchRecord {
+  patchId: string;
+  appliedAt: string;
+  authorAgent: string;
+  summary: string;
+  operationCount: number;
+  appliedOperationIndexes: number[];
+}
+
+export interface PortfolioState {
+  portfolio: Portfolio;
+  assets: AssetConfig[];
+  cashLedger: CashLedgerEntry[];
+  contributionSessions: ContributionSession[];
+  orders: Order[];
+  corporateActions: CorporateAction[];
+  dividends: DividendEvent[];
+  challenge: SavingsChallenge;
+  appliedPatches: AppliedPatchRecord[];
+}
+
+export interface BackupEnvelope {
+  schemaVersion: 1;
+  app: 'aportelab';
+  exportedAt: string;
+  checksumSha256: string;
+  payload: PortfolioState;
+}

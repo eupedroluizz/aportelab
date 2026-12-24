@@ -1,0 +1,267 @@
+/**
+ * FROZEN CONTRACT (Wave 0) — Only the Coordinator may modify this file.
+ * Action Patch protocol (`aportelab.patch.v1.json`) with 13 strict discriminated operations
+ * and PatchDiffReport contract for Human-in-the-Loop review.
+ */
+
+import { z } from 'zod';
+import {
+  MAX_PATCH_OPERATIONS,
+  PATCH_KIND,
+  SCHEMA_VERSION,
+} from '@/lib/domain/constants';
+import {
+  AssetClassSchema,
+  AssetIdSchema,
+  AssetManualOverridesSchema,
+  AssetStatusSchema,
+  CashLedgerEntryTypeSchema,
+  ChallengeCellStatusSchema,
+  ChallengePresetSchema,
+  CivilDateSchema,
+  CorporateActionTypeSchema,
+  DividendTypeSchema,
+  GoalModeSchema,
+  IsoTimestampSchema,
+  NonNegativeDecimalStringSchema,
+  OrderFundingSourceSchema,
+  OrderSideSchema,
+  PositiveDecimalStringSchema,
+  TickerSymbolSchema,
+  ValuationProfileSchema,
+  ValuationRuleSchema,
+} from '@/lib/domain/schemas';
+import type { DecimalString, TickerSymbol } from '@/lib/domain/types';
+import type { PortfolioEvaluation } from '@/lib/finance/contracts';
+
+/**
+ * Inline order item used inside ADD_CONTRIBUTION_SESSION.
+ */
+export const SessionOrderInputSchema = z.strictObject({
+  ticker: TickerSymbolSchema,
+  assetId: AssetIdSchema.optional(),
+  side: OrderSideSchema,
+  qty: PositiveDecimalStringSchema,
+  unitPrice: PositiveDecimalStringSchema,
+  fees: NonNegativeDecimalStringSchema,
+  isEstimatedPrice: z.boolean(),
+  fundedBy: OrderFundingSourceSchema,
+  note: z.string().max(500).optional(),
+});
+
+/**
+ * 13 closed Action Patch operations (strictObject + discriminatedUnion on `op`).
+ */
+export const UpsertAssetOpSchema = z.strictObject({
+  op: z.literal('UPSERT_ASSET'),
+  assetId: AssetIdSchema.optional(),
+  ticker: TickerSymbolSchema,
+  name: z.string().max(160).optional(),
+  sector: z.string().max(120).optional(),
+  assetClass: AssetClassSchema,
+  status: AssetStatusSchema,
+  valuationProfile: ValuationProfileSchema,
+  valuationRule: ValuationRuleSchema,
+  targetWeightPct: NonNegativeDecimalStringSchema,
+  targetFixedAmount: NonNegativeDecimalStringSchema.optional(),
+  priorityOrder: z.number().int().min(1).optional(),
+  phaseGroup: z.number().int().min(1).max(12).optional(),
+  manualOverrides: AssetManualOverridesSchema.optional(),
+  thesisNotes: z.string().max(4000).optional(),
+});
+
+export const SetAssetStatusOpSchema = z.strictObject({
+  op: z.literal('SET_ASSET_STATUS'),
+  ticker: TickerSymbolSchema,
+  assetId: AssetIdSchema.optional(),
+  status: AssetStatusSchema,
+  forceIfHasPosition: z.boolean().optional(),
+});
+
+export const AddContributionSessionOpSchema = z.strictObject({
+  op: z.literal('ADD_CONTRIBUTION_SESSION'),
+  date: CivilDateSchema,
+  newCashInjected: NonNegativeDecimalStringSchema,
+  sourceLabel: z.string().max(120).optional(),
+  orders: z.array(SessionOrderInputSchema).max(50),
+  challengeCellIds: z.array(z.number().int().min(1)).max(60),
+  note: z.string().max(500).optional(),
+});
+
+export const AddOrderOpSchema = z.strictObject({
+  op: z.literal('ADD_ORDER'),
+  ticker: TickerSymbolSchema,
+  assetId: AssetIdSchema.optional(),
+  sessionId: z.string().min(1).max(128).optional(),
+  date: CivilDateSchema,
+  side: OrderSideSchema,
+  qty: PositiveDecimalStringSchema,
+  unitPrice: PositiveDecimalStringSchema,
+  fees: NonNegativeDecimalStringSchema,
+  isEstimatedPrice: z.boolean(),
+  fundedBy: OrderFundingSourceSchema,
+  note: z.string().max(500).optional(),
+});
+
+export const UpdateOrderOpSchema = z.strictObject({
+  op: z.literal('UPDATE_ORDER'),
+  orderId: z.string().min(1).max(128),
+  date: CivilDateSchema.optional(),
+  qty: PositiveDecimalStringSchema.optional(),
+  unitPrice: PositiveDecimalStringSchema.optional(),
+  fees: NonNegativeDecimalStringSchema.optional(),
+  isEstimatedPrice: z.boolean().optional(),
+  fundedBy: OrderFundingSourceSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const DeleteOrderOpSchema = z.strictObject({
+  op: z.literal('DELETE_ORDER'),
+  orderId: z.string().min(1).max(128),
+  reason: z.string().max(300).optional(),
+});
+
+export const AddDividendOpSchema = z.strictObject({
+  op: z.literal('ADD_DIVIDEND'),
+  ticker: TickerSymbolSchema,
+  assetId: AssetIdSchema.optional(),
+  exDate: CivilDateSchema.optional(),
+  payDate: CivilDateSchema,
+  type: DividendTypeSchema,
+  grossAmount: NonNegativeDecimalStringSchema,
+  withholdingTax: NonNegativeDecimalStringSchema,
+  netAmount: NonNegativeDecimalStringSchema,
+  taxRate: NonNegativeDecimalStringSchema,
+  qtyAtExDate: NonNegativeDecimalStringSchema.optional(),
+  perUnitGross: NonNegativeDecimalStringSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const AddCashEntryOpSchema = z.strictObject({
+  op: z.literal('ADD_CASH_ENTRY'),
+  date: CivilDateSchema,
+  type: CashLedgerEntryTypeSchema,
+  amount: PositiveDecimalStringSchema,
+  sessionId: z.string().min(1).max(128).optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const AddCorporateActionOpSchema = z.strictObject({
+  op: z.literal('ADD_CORPORATE_ACTION'),
+  ticker: TickerSymbolSchema,
+  assetId: AssetIdSchema.optional(),
+  date: CivilDateSchema,
+  type: CorporateActionTypeSchema,
+  factor: PositiveDecimalStringSchema,
+  attributedUnitCost: NonNegativeDecimalStringSchema.optional(),
+  cashAmount: NonNegativeDecimalStringSchema.optional(),
+  unitCashAmount: NonNegativeDecimalStringSchema.optional(),
+  newTicker: TickerSymbolSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const UpdatePortfolioGoalsOpSchema = z.strictObject({
+  op: z.literal('UPDATE_PORTFOLIO_GOALS'),
+  name: z.string().min(1).max(120).optional(),
+  goalMode: GoalModeSchema.optional(),
+  cycleTargetAmount: PositiveDecimalStringSchema.optional(),
+  toleranceBandPct: NonNegativeDecimalStringSchema.optional(),
+});
+
+export const ConfigureChallengeOpSchema = z.strictObject({
+  op: z.literal('CONFIGURE_CHALLENGE'),
+  enabled: z.boolean(),
+  preset: ChallengePresetSchema.optional(),
+  cycleNumber: z.number().int().min(1).optional(),
+  enforceFloorRule: z.boolean().optional(),
+  customNominalValues: z.array(PositiveDecimalStringSchema).max(366).optional(),
+  preserveCompletedCells: z.boolean().optional(),
+});
+
+export const ToggleChallengeCellOpSchema = z.strictObject({
+  op: z.literal('TOGGLE_CHALLENGE_CELL'),
+  cellId: z.number().int().min(1),
+  status: ChallengeCellStatusSchema,
+  actualAmount: NonNegativeDecimalStringSchema.optional(),
+  completedDate: CivilDateSchema.optional(),
+  sessionId: z.string().min(1).max(128).optional(),
+  allowManualOverride: z.boolean().optional(),
+});
+
+export const SetManualOverridesOpSchema = z.strictObject({
+  op: z.literal('SET_MANUAL_OVERRIDES'),
+  ticker: TickerSymbolSchema,
+  assetId: AssetIdSchema.optional(),
+  overrides: AssetManualOverridesSchema,
+});
+
+export const PatchOperationSchema = z.discriminatedUnion('op', [
+  UpsertAssetOpSchema,
+  SetAssetStatusOpSchema,
+  AddContributionSessionOpSchema,
+  AddOrderOpSchema,
+  UpdateOrderOpSchema,
+  DeleteOrderOpSchema,
+  AddDividendOpSchema,
+  AddCashEntryOpSchema,
+  AddCorporateActionOpSchema,
+  UpdatePortfolioGoalsOpSchema,
+  ConfigureChallengeOpSchema,
+  ToggleChallengeCellOpSchema,
+  SetManualOverridesOpSchema,
+]);
+
+export const ActionPatchSchema = z.strictObject({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  kind: z.literal(PATCH_KIND),
+  patchId: z.string().min(1).max(128),
+  createdAt: IsoTimestampSchema,
+  authorAgent: z.string().min(1).max(120),
+  summary: z.string().min(1).max(500),
+  operations: z.array(PatchOperationSchema).min(1).max(MAX_PATCH_OPERATIONS),
+});
+
+export type SessionOrderInput = z.infer<typeof SessionOrderInputSchema>;
+export type PatchOperation = z.infer<typeof PatchOperationSchema>;
+export type ActionPatch = z.infer<typeof ActionPatchSchema>;
+
+/**
+ * Patch dry-run diff report consumed by patch-engine, PatchDiffModal, and /ia page.
+ */
+export type PatchOperationStatus = 'VALID' | 'REJECTED';
+
+export interface PatchOperationDiff {
+  index: number;
+  op: PatchOperation['op'];
+  status: PatchOperationStatus;
+  summary: string;
+  changes: string[];
+  warnings: string[];
+  error?: string;
+  affectedTickers: TickerSymbol[];
+}
+
+export interface PatchMetricDelta {
+  totalEquityBefore: DecimalString;
+  totalEquityAfter: DecimalString;
+  cashBalanceBefore: DecimalString;
+  cashBalanceAfter: DecimalString;
+  netExternalCashFlowBefore: DecimalString;
+  netExternalCashFlowAfter: DecimalString;
+  completedChallengeCellsBefore: number;
+  completedChallengeCellsAfter: number;
+}
+
+export interface PatchDiffReport {
+  patchId: string;
+  authorAgent: string;
+  summary: string;
+  isValid: boolean;
+  validCount: number;
+  rejectedCount: number;
+  operations: PatchOperationDiff[];
+  warnings: string[];
+  metrics: PatchMetricDelta;
+  beforeEvaluation: PortfolioEvaluation;
+  afterEvaluation: PortfolioEvaluation;
+}
