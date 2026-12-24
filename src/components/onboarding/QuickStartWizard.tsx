@@ -7,7 +7,10 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import {
+  ONBOARDING_DONE_KEY,
+  useAppWorkspace,
+} from '@/components/layout/AppWorkspaceProvider';
 import type { AssetClass, GoalMode } from '@/lib/domain/types';
 import { asDecimalString } from '@/lib/domain/types';
 import { createEmptyPortfolioState } from '@/lib/storage/repository';
@@ -46,7 +49,7 @@ export function QuickStartWizard({
   onOpenChange,
   onComplete,
 }: QuickStartWizardProps) {
-  const { portfolio } = useAppWorkspace();
+  const { portfolio, markOnboardingDone } = useAppWorkspace();
   const [name, setName] = React.useState('Minha Carteira');
   const [goalMode, setGoalMode] = React.useState<GoalMode>('percentage');
   const [cycleTarget, setCycleTarget] = React.useState('');
@@ -130,6 +133,13 @@ export function QuickStartWizard({
         setError('Não foi possível salvar a carteira no armazenamento local.');
         return;
       }
+
+      try {
+        window.localStorage.setItem(ONBOARDING_DONE_KEY, 'true');
+      } catch {
+        // Handled by markOnboardingDone fallback when storage is unavailable.
+      }
+      markOnboardingDone();
 
       toast.success('Carteira criada e salva no dispositivo.');
       onOpenChange(false);

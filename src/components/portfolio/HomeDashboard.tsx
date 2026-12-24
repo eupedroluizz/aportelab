@@ -58,7 +58,7 @@ function KpiCard({ testId, title, tooltip, value, footer }: KpiCardProps) {
 }
 
 export function HomeDashboard() {
-  const { portfolio, market, evaluation } = useAppWorkspace();
+  const { portfolio, market, evaluation, onboardingDone } = useAppWorkspace();
   const state = portfolio.state;
 
   const assetNames = React.useMemo(() => {
@@ -90,10 +90,12 @@ export function HomeDashboard() {
   if (
     !portfolio.isLoading &&
     !portfolio.isDemoMode &&
+    !onboardingDone &&
     state &&
     state.assets.length === 0 &&
     state.orders.length === 0 &&
-    state.cashLedger.length === 0
+    state.cashLedger.length === 0 &&
+    !state.challenge.enabled
   ) {
     return <WelcomeGate />;
   }
@@ -285,6 +287,7 @@ export function HomeDashboard() {
           positions={positions}
           quotes={market.quotes}
           assetNames={assetNames}
+          showFilters
         />
       </section>
 
@@ -305,6 +308,7 @@ export function HomeDashboard() {
             positions={watchlist}
             quotes={market.quotes}
             assetNames={assetNames}
+            showFilters={false}
             emptyMessage="Nenhum ativo na watchlist."
           />
         </section>

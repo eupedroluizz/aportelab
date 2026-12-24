@@ -82,6 +82,8 @@ export function AddAssetDialog({
   const setOpen = onOpenChange ?? setInternalOpen;
 
   const [ticker, setTicker] = React.useState('');
+  const [name, setName] = React.useState('');
+  const [sector, setSector] = React.useState('');
   const [status, setStatus] = React.useState<AssetStatus>(defaultStatus);
   const [assetClass, setAssetClass] = React.useState<AssetClass>('STOCK');
   const [profile, setProfile] = React.useState<ValuationProfile>(
@@ -103,6 +105,8 @@ export function AddAssetDialog({
 
   const resetForm = React.useCallback(() => {
     setTicker('');
+    setName('');
+    setSector('');
     setStatus(defaultStatus);
     setAssetClass('STOCK');
     setProfile('STOCK_DIVIDEND');
@@ -218,12 +222,17 @@ export function AddAssetDialog({
     const nextPriority =
       priorityOrders.length > 0 ? Math.max(...priorityOrders) + 1 : undefined;
 
+    const trimmedName = name.trim();
+    const trimmedSector = sector.trim();
+
     const newAsset: AssetConfig = {
       id: asAssetId(
         `asset-${normalizedTicker.toLowerCase()}-${Date.now().toString(36)}`,
       ),
       ticker: asTickerSymbol(normalizedTicker),
       tickerHistory: [],
+      ...(trimmedName.length > 0 ? { name: trimmedName } : {}),
+      ...(trimmedSector.length > 0 ? { sector: trimmedSector } : {}),
       assetClass,
       status,
       valuationProfile: profile,
@@ -320,6 +329,30 @@ export function AddAssetDialog({
                 <option value="portfolio">Carteira-Alvo</option>
                 <option value="watchlist">Radar (Watchlist)</option>
               </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="add-asset-name">Nome (opcional)</Label>
+              <Input
+                id="add-asset-name"
+                data-testid="add-asset-name-input"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Ex.: Itaúsa"
+                maxLength={160}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="add-asset-sector">Setor (opcional)</Label>
+              <Input
+                id="add-asset-sector"
+                data-testid="add-asset-sector-input"
+                value={sector}
+                onChange={(event) => setSector(event.target.value)}
+                placeholder="Ex.: Bancos / Logística"
+                maxLength={120}
+              />
             </div>
 
             <div className="space-y-1.5">

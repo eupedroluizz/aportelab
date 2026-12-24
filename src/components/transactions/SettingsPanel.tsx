@@ -27,7 +27,7 @@ import {
 } from './utils';
 
 export function SettingsPanel() {
-  const { portfolio, openBackupModal } = useAppWorkspace();
+  const { portfolio, openBackupModal, clearOnboardingDone } = useAppWorkspace();
   const state = portfolio.state;
 
   const [name, setName] = React.useState(state?.portfolio.name ?? 'Minha Carteira');
@@ -166,7 +166,7 @@ export function SettingsPanel() {
     return true;
   }
 
-  async function handleReset() {
+  async function handleConfirmReset() {
     if (isResetting) return;
     setIsResetting(true);
     try {
@@ -175,6 +175,7 @@ export function SettingsPanel() {
         toast.error('Não foi possível redefinir a carteira.');
         return;
       }
+      clearOnboardingDone();
       setIsResetOpen(false);
       toast.success('Carteira redefinida para o estado inicial.');
     } catch {
@@ -320,15 +321,15 @@ export function SettingsPanel() {
             onClick={() => openBackupModal()}
           >
             <Download aria-hidden="true" className="size-4" />
-            Exportar JSON compatível com conector local
+            Backup &amp; Restauração (Exportar / Importar JSON)
           </Button>
           <Badge variant="outline">Último backup: {lastBackupLabel}</Badge>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
           A exportação de backup preserva os valores reais mesmo com o Zen Mode
-          ativo. Este botão não sincroniza automaticamente com o cofre: use o
-          arquivo exportado com seu conector local ou com a vinculação opcional
-          em Arquivo Local na Central de IA.
+          ativo. Este botão não sincroniza automaticamente com ferramentas externas
+          ou backup local: use o arquivo exportado com seu conector local ou com a
+          vinculação opcional em Arquivo Local na Central de IA.
         </p>
       </section>
 
@@ -449,7 +450,7 @@ export function SettingsPanel() {
               <Button
                 type="button"
                 variant="destructive"
-                onClick={() => void handleReset()}
+                onClick={() => void handleConfirmReset()}
                 disabled={isResetting}
                 data-testid="confirm-reset-btn"
               >

@@ -133,54 +133,56 @@ export function TickerBar({ macro = null, loading = false, className }: TickerBa
       role="group"
       aria-label="Indicadores de mercado"
       className={cn(
-        'flex h-11 items-center gap-2 overflow-x-auto overscroll-x-contain border-b border-border bg-surface px-3 [scrollbar-width:none] snap-x snap-mandatory [&::-webkit-scrollbar]:hidden',
+        'flex h-11 min-w-0 items-center overflow-x-auto overscroll-x-contain border-b border-border bg-surface [scrollbar-width:none] md:overflow-x-visible [&::-webkit-scrollbar]:hidden',
         className,
       )}
     >
-      {items.map((item) => {
-        const change = describeChange(item.indicator);
-        const value = formatIndicatorValue(item.indicator);
-        const proxy = item.indicator?.isProxy === true;
+      <div className="flex shrink-0 items-center gap-1.5 pr-2 pl-3 snap-x snap-mandatory md:min-w-0 md:flex-1 md:shrink md:overflow-x-auto md:overscroll-x-contain md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
+        {items.map((item) => {
+          const change = describeChange(item.indicator);
+          const value = formatIndicatorValue(item.indicator);
+          const proxy = item.indicator?.isProxy === true;
 
-        return (
-          <div
-            key={item.key}
-            data-testid={`ticker-item-${item.key}`}
-            aria-label={`${item.label}: ${value}${change.text !== '—' ? `, variação ${change.text}` : ''}${proxy ? ', valor proxy' : ''}`}
-            className="flex shrink-0 snap-start items-center gap-2 border-r border-border px-2 last:border-r-0"
-          >
-            <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              {item.label}
-            </span>
-            <span className="text-xs font-semibold tabular-nums text-foreground">
-              {value}
-            </span>
-            <span
-              aria-hidden="true"
-              className={cn(
-                'flex items-center gap-0.5 text-[11px] font-medium tabular-nums',
-                change.tone === 'positive' && 'text-positive',
-                change.tone === 'negative' && 'text-negative',
-                change.tone === 'neutral' && 'text-muted-foreground',
-              )}
+          return (
+            <div
+              key={item.key}
+              data-testid={`ticker-item-${item.key}`}
+              aria-label={`${item.label}: ${value}${change.text !== '—' ? `, variação ${change.text}` : ''}${proxy ? ', valor proxy' : ''}`}
+              className="flex shrink-0 snap-start items-center gap-1.5 border-r border-border px-2 last:border-r-0"
             >
-              {change.arrow ? <span>{change.arrow}</span> : null}
-              <span>{change.text}</span>
-            </span>
-            {proxy ? (
-              <span
-                title={item.indicator?.proxyLabel ?? 'Valor proxy'}
-                className="rounded-full bg-warning-bg px-1.5 py-0.5 text-[10px] font-medium text-warning"
-              >
-                proxy
+              <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                {item.label}
               </span>
-            ) : null}
-          </div>
-        );
-      })}
+              <span className="text-xs font-semibold tabular-nums text-foreground">
+                {value}
+              </span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'flex items-center gap-0.5 text-[11px] font-medium tabular-nums',
+                  change.tone === 'positive' && 'text-positive',
+                  change.tone === 'negative' && 'text-negative',
+                  change.tone === 'neutral' && 'text-muted-foreground',
+                )}
+              >
+                {change.arrow ? <span>{change.arrow}</span> : null}
+                <span>{change.text}</span>
+              </span>
+              {proxy ? (
+                <span
+                  title={item.indicator?.proxyLabel ?? 'Valor proxy'}
+                  className="rounded-full bg-warning-bg px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                >
+                  proxy
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
 
       {macro ? (
-        <div className="ml-auto shrink-0 pl-2">
+        <div className="ml-auto flex shrink-0 items-center pr-4 pl-2 md:ml-0 md:border-l md:border-border md:bg-surface md:pr-4 md:pl-3">
           <FreshnessBadge meta={macro.freshness} />
         </div>
       ) : null}

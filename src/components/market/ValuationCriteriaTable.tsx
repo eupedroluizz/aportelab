@@ -9,7 +9,9 @@ import {
   Info,
   Pencil,
   Radar,
+  Search,
   Table2,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -27,9 +29,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { PositionSnapshot } from '@/lib/finance/contracts';
-import type { AssetConfig } from '@/lib/domain/types';
+import type { PositionSnapshot, ValuationStatus } from '@/lib/finance/contracts';
+import type { AssetClass, AssetConfig } from '@/lib/domain/types';
 import { cn } from '@/lib/utils';
 import { AddAssetDialog } from './AddAssetDialog';
 import { CriteriaEditorDialog } from './CriteriaEditorDialog';
@@ -41,6 +44,22 @@ import {
 import { useIsMobile } from './useMediaQuery';
 
 type CriteriaTab = 'portfolio' | 'watchlist' | 'all';
+type MarketClassFilter = 'ALL' | 'STOCK' | 'FII' | 'ETF' | 'BDR' | 'OTHER';
+type MarketStatusFilter =
+  | 'ALL'
+  | Extract<
+      ValuationStatus,
+      'BELOW_CEILING' | 'NEAR_CEILING' | 'ABOVE_CEILING' | 'DCA_NEUTRAL'
+    >;
+
+const OTHER_ASSET_CLASSES: readonly AssetClass[] = [
+  'FIXED_INCOME',
+  'INTERNATIONAL',
+  'CRYPTO',
+];
+
+const filterSelectClass =
+  'h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-auto';
 
 function StockRange({
   low,
@@ -196,14 +215,59 @@ export function ValuationCriteriaTable() {
   const { portfolio, market, evaluation } = useAppWorkspace();
   const isMobile = useIsMobile();
   const [tab, setTab] = React.useState<CriteriaTab>('portfolio');
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [classFilter, setClassFilter] = React.useState<MarketClassFilter>('ALL');
+  const [statusFilter, setStatusFilter] =
+    React.useState<MarketStatusFilter>('ALL');
   const state = portfolio.state;
 
-  const rows = React.useMemo<PositionSnapshot[]>(() => {
+  const tabRows = React.useMemo<PositionSnapshot[]>(() => {
     if (!evaluation) return [];
     if (tab === 'portfolio') return evaluation.positions;
     if (tab === 'watchlist') return evaluation.watchlist;
     return [...evaluation.positions, ...evaluation.watchlist];
   }, [evaluation, tab]);
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    classFilter !== 'ALL' ||
+    statusFilter !== 'ALL';
+
+  const rows = React.useMemo<PositionSnapshot[]>(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return tabRows.filter((position) => {
+      if (classFilter !== 'ALL') {
+        if (classFilter === 'OTHER') {
+          if (!OTHER_ASSET_CLASSES.includes(position.assetClass)) return false;
+        } else if (position.assetClass !== classFilter) {
+          return false;
+        }
+      }
+
+      if (statusFilter !== 'ALL' && position.valuation.status !== statusFilter) {
+        return false;
+      }
+
+      if (query.length > 0) {
+        const asset = state ? getAssetById(state, position.assetId) : undefined;
+        const tickerMatch = position.ticker.toLowerCase().includes(query);
+        const nameMatch = asset?.name?.toLowerCase().includes(query) ?? false;
+        const sectorMatch =
+          asset?.sector?.toLowerCase().includes(query) ?? false;
+        if (!tickerMatch && !nameMatch && !sectorMatch) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [tabRows, classFilter, statusFilter, searchQuery, state]);
+
+  const clearFilters = React.useCallback(() => {
+    setSearchQuery('');
+    setClassFilter('ALL');
+    setStatusFilter('ALL');
+  }, []);
 
   const jcpAssetIds = React.useMemo(() => {
     const ids = new Set<string>();
@@ -306,14 +370,120 @@ export function ValuationCriteriaTable() {
         <CardHeader className="sr-only">
           <h3>Tabela comparativa de critérios</h3>
         </CardHeader>
-        <CardContent className="pt-4">
+        <CardContent className="space-y-4 pt-4">
+          <div
+            role="search"
+            aria-label="Filtrar ativos da tabela de critérios"
+            className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+          >
+            <div className="relative min-w-0 flex-1 sm:min-w-[200px]">
+              <label htmlFor="market-search-input" className="sr-only">
+                Buscar por ticker, nome ou setor
+              </label>
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                id="market-search-input"
+                data-testid="market-search-input"
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Buscar ticker, nome ou setor…"
+                className="pl-8"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+              <div>
+                <label htmlFor="market-class-filter" className="sr-only">
+                  Filtrar por classe
+                </label>
+                <select
+                  id="market-class-filter"
+                  data-testid="market-class-filter"
+                  aria-label="Filtrar por classe"
+                  value={classFilter}
+                  onChange={(event) =>
+                    setClassFilter(event.target.value as MarketClassFilter)
+                  }
+                  className={filterSelectClass}
+                >
+                  <option value="ALL">Todas as classes</option>
+                  <option value="STOCK">Ações</option>
+                  <option value="FII">FIIs</option>
+                  <option value="ETF">ETFs</option>
+                  <option value="BDR">BDRs</option>
+                  <option value="OTHER">Outras</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="market-status-filter" className="sr-only">
+                  Filtrar por status vs. teto
+                </label>
+                <select
+                  id="market-status-filter"
+                  data-testid="market-status-filter"
+                  aria-label="Filtrar por status vs. teto"
+                  value={statusFilter}
+                  onChange={(event) =>
+                    setStatusFilter(event.target.value as MarketStatusFilter)
+                  }
+                  className={filterSelectClass}
+                >
+                  <option value="ALL">Todos os status</option>
+                  <option value="BELOW_CEILING">Abaixo do Teto</option>
+                  <option value="NEAR_CEILING">Próximo</option>
+                  <option value="ABOVE_CEILING">Acima</option>
+                  <option value="DCA_NEUTRAL">Sem Teto / DCA</option>
+                </select>
+              </div>
+
+              {hasActiveFilters && rows.length > 0 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="market-clear-filters-btn"
+                  onClick={clearFilters}
+                  className="justify-center sm:justify-start"
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                  Limpar filtros
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
           {rows.length === 0 ? (
-            <EmptyState
-              data-testid="valuation-empty"
-              title={emptyTitle}
-              description={emptyDescription}
-              icon={Radar}
-            />
+            hasActiveFilters && tabRows.length > 0 ? (
+              <EmptyState
+                data-testid="valuation-filter-empty"
+                title="Nenhum ativo corresponde aos filtros"
+                description="Ajuste a busca ou os filtros de classe e status para voltar a ver os ativos."
+                icon={Search}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="market-clear-filters-btn"
+                    onClick={clearFilters}
+                  >
+                    Limpar filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                data-testid="valuation-empty"
+                title={emptyTitle}
+                description={emptyDescription}
+                icon={Radar}
+              />
+            )
           ) : isMobile ? (
             <Accordion type="multiple" className="w-full">
               {rows.map((position) => {
@@ -343,6 +513,11 @@ export function ValuationCriteriaTable() {
                       </span>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-2 pb-3">
+                      {asset.name || asset.sector ? (
+                        <p className="text-xs text-muted-foreground">
+                          {[asset.name, asset.sector].filter(Boolean).join(' · ')}
+                        </p>
+                      ) : null}
                       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                         <div>
                           <dt className="text-muted-foreground">Cotação</dt>
@@ -559,9 +734,14 @@ export function ValuationCriteriaTable() {
                       >
                         <td className="py-3 pr-3">
                           <TickerLink ticker={position.ticker} />
-                          <p className="mt-0.5 max-w-[140px] truncate text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 max-w-[160px] truncate text-[11px] text-muted-foreground">
                             {asset.name ?? position.ticker}
                           </p>
+                          {asset.sector ? (
+                            <p className="max-w-[160px] truncate text-[10px] text-muted-foreground/80">
+                              {asset.sector}
+                            </p>
+                          ) : null}
                         </td>
                         <td className="py-3 pr-3 text-xs text-muted-foreground">
                           {ASSET_CLASS_LABELS[asset.assetClass]}
