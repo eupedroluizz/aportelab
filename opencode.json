@@ -9,6 +9,16 @@
         "mcp"
       ],
       "enabled": true
+    },
+    "servers": {
+      "shadcn": {
+        "type": "local",
+        "command": [
+          "npx",
+          "shadcn@latest",
+          "mcp"
+        ]
+      }
     }
   }
 }
