@@ -9,7 +9,7 @@ import {
 } from '@/lib/ai/patch-engine';
 import type { CivilDate, DecimalString, PortfolioState } from '@/lib/domain/types';
 import type { PortfolioEvaluation, PortfolioEvaluator } from '@/lib/finance/contracts';
-import { createDemoPortfolioState } from '@/lib/storage/demo-fixtures';
+import { createDemoMarketContext, createDemoPortfolioState } from '@/lib/storage/demo-fixtures';
 import { deleteDatabases } from '@/lib/storage/db';
 import { PortfolioRepository } from '@/lib/storage/repository';
 
@@ -451,5 +451,56 @@ describe('Action Patch engine', () => {
     const persisted = await applyPatchToRepository(repo, state, patch, evaluator);
     expect(persisted.persisted).toBe(false);
     repo.dispose();
+  });
+
+  it('integrates with the real decimal PortfolioEvaluator by default', () => {
+    const state = createDemoPortfolioState();
+    const market = createDemoMarketContext();
+    const patch = buildPatch([
+      {
+        op: 'ADD_CONTRIBUTION_SESSION',
+        date: '2026-12-23',
+        newCashInjected: '26.00',
+        sourceLabel: 'Freela',
+        orders: [
+          {
+            ticker: 'BANK4',
+            side: 'BUY',
+            qty: '2',
+            unitPrice: '12.80',
+            fees: '0.02',
+            isEstimatedPrice: false,
+            fundedBy: 'NEW_CASH',
+          },
+        ],
+        challengeCellIds: [26],
+      },
+    ]);
+
+    const report = simulatePatch(state, patch, undefined, market);
+    expect(report.isValid).toBe(true);
+    expect(report.validCount).toBe(1);
+    expect(report.rejectedCount).toBe(0);
+
+    // Cash balance increases by 26.00 - (2 * 12.80 + 0.02) = +0.38
+    const cashDelta = new Decimal(report.metrics.cashBalanceAfter).minus(
+      report.metrics.cashBalanceBefore,
+    );
+    expect(cashDelta.toFixed(2)).toBe('0.38');
+
+    // Net external cash flow increases by exactly +26.00
+    const netFlowDelta = new Decimal(report.metrics.netExternalCashFlowAfter).minus(
+      report.metrics.netExternalCashFlowBefore,
+    );
+    expect(netFlowDelta.toFixed(2)).toBe('26.00');
+
+    // Challenge completed cell count increments by 1
+    expect(report.metrics.completedChallengeCellsAfter).toBe(
+      report.metrics.completedChallengeCellsBefore + 1,
+    );
+
+    const applied = applyPatch(state, patch, undefined, { market });
+    expect(applied.report.isValid).toBe(true);
+    expect(applied.nextState.appliedPatches).toHaveLength(1);
   });
 });

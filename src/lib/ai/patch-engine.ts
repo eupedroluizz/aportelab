@@ -29,6 +29,7 @@ import {
   type PortfolioState,
   type TickerSymbol,
 } from '@/lib/domain/types';
+import { portfolioEvaluator } from '@/lib/finance';
 import type { PortfolioEvaluation, PortfolioEvaluator } from '@/lib/finance/contracts';
 import type { MarketContext } from '@/lib/market/contracts';
 import type { PortfolioRepository } from '@/lib/storage/repository';
@@ -112,7 +113,7 @@ function runSimulation(
   const now = options.now ?? new Date();
   const context: ApplyContext = {
     now,
-    asOfDate: options.asOfDate ?? options.market?.asOfDate,
+    asOfDate: options.asOfDate,
     market: options.market,
   };
 
@@ -217,9 +218,18 @@ function runSimulation(
 
   const validCount = diffs.filter((diff) => diff.status === 'VALID').length;
   const rejectedCount = diffs.filter((diff) => diff.status === 'REJECTED').length;
-  const beforeEvaluation = safeEvaluate(evaluator, state, context);
+  const evalContext: ApplyContext =
+    context.asOfDate !== undefined
+      ? context
+      : {
+          ...context,
+          asOfDate: resolveEvaluationAsOfDate(working, context),
+        };
+  const beforeEvaluation = safeEvaluate(evaluator, state, evalContext);
   const afterEvaluation =
-    diffs.length > 0 ? safeEvaluate(evaluator, working, context, beforeEvaluation) : beforeEvaluation;
+    diffs.length > 0
+      ? safeEvaluate(evaluator, working, evalContext, beforeEvaluation)
+      : beforeEvaluation;
 
   return {
     report: {
@@ -246,7 +256,7 @@ function runSimulation(
 export function simulatePatch(
   state: PortfolioState,
   patch: ActionPatch,
-  evaluator: PortfolioEvaluator,
+  evaluator: PortfolioEvaluator = portfolioEvaluator,
   market?: MarketContext,
   selectedIndexes?: number[],
 ): PatchDiffReport {
@@ -260,7 +270,7 @@ export function simulatePatch(
 export function applyPatch(
   state: PortfolioState,
   patch: ActionPatch,
-  evaluator: PortfolioEvaluator,
+  evaluator: PortfolioEvaluator = portfolioEvaluator,
   options: ApplyPatchOptions = {},
 ): ApplyPatchResult {
   const previousState = cloneState(state);
@@ -294,7 +304,7 @@ export async function applyPatchToRepository(
   repository: PortfolioRepository,
   state: PortfolioState,
   patch: ActionPatch,
-  evaluator: PortfolioEvaluator,
+  evaluator: PortfolioEvaluator = portfolioEvaluator,
   options: ApplyPatchOptions = {},
 ): Promise<CommitPatchResult> {
   const result = applyPatch(state, patch, evaluator, options);
@@ -1175,6 +1185,29 @@ function buildCells(
 
 function sumDecimals(values: readonly string[]): Decimal {
   return values.reduce((total, value) => total.plus(value), new Decimal(0));
+}
+
+function resolveEvaluationAsOfDate(
+  state: PortfolioState,
+  context: ApplyContext,
+): CivilDate {
+  let latest: string = context.market?.asOfDate ?? todayCivilDate(context.now);
+  const today = todayCivilDate(context.now);
+  if (today > latest) latest = today;
+
+  for (const order of state.orders) {
+    if (order.date > latest) latest = order.date;
+  }
+  for (const entry of state.cashLedger) {
+    if (entry.date > latest) latest = entry.date;
+  }
+  for (const dividend of state.dividends) {
+    if (dividend.payDate > latest) latest = dividend.payDate;
+  }
+  for (const action of state.corporateActions) {
+    if (action.date > latest) latest = action.date;
+  }
+  return asCivilDate(latest);
 }
 
 function todayCivilDate(now: Date): string {
