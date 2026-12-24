@@ -1,0 +1,156 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createDemoPortfolioState } from '@/lib/storage/demo-fixtures';
+import {
+  canonicalJsonStringify,
+  computeBackupStatus,
+  computeSha256Hex,
+  createBackupEnvelope,
+  exportBackup,
+  importBackup,
+  parseBackupJson,
+  sha256HexFallback,
+  verifyBackupChecksum,
+} from '@/lib/storage/backup';
+import { deleteDatabases, getDatabase } from '@/lib/storage/db';
+
+describe('versioned backup envelope and SHA-256 checksums', () => {
+  beforeEach(async () => {
+    await deleteDatabases();
+  });
+
+  afterEach(async () => {
+    await deleteDatabases();
+  });
+
+  it('computes the real SHA-256 digest of a known vector', async () => {
+    expect(await computeSha256Hex('abc')).toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+  });
+
+  it('matches the pure-JS fallback against Web Crypto', async () => {
+    const input = 'AporteLab backup checksum — fictional demo data';
+    expect(sha256HexFallback(input)).toBe(await computeSha256Hex(input));
+    expect(sha256HexFallback('')).toBe(
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    );
+  });
+
+  it('produces a deterministic canonical JSON across key orderings', () => {
+    const a = canonicalJsonStringify({ b: 1, a: { d: 2, c: 3 } });
+    const b = canonicalJsonStringify({ a: { c: 3, d: 2 }, b: 1 });
+    expect(a).toBe(b);
+    expect(a).toBe('{"a":{"c":3,"d":2},"b":1}');
+  });
+
+  it('exports a schema-valid envelope with a 64-char checksum and imports it back', async () => {
+    const state = createDemoPortfolioState();
+    const exported = await exportBackup(state, {
+      exportedAt: '2026-12-23T21:30:00Z',
+    });
+
+    expect(exported.envelope.schemaVersion).toBe(1);
+    expect(exported.envelope.app).toBe('aportelab');
+    expect(exported.envelope.exportedAt).toBe('2026-12-23T21:30:00Z');
+    expect(exported.envelope.checksumSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(await verifyBackupChecksum(exported.envelope)).toBe(true);
+
+    const imported = await parseBackupJson(exported.json);
+    expect(imported.status).toBe('ok');
+    if (imported.status === 'ok') {
+      expect(imported.checksumVerified).toBe(true);
+      expect(imported.state).toEqual(state);
+    }
+  });
+
+  it('rejects a tampered payload with CHECKSUM_MISMATCH', async () => {
+    const state = createDemoPortfolioState();
+    const exported = await exportBackup(state, {
+      exportedAt: '2026-12-23T21:30:00Z',
+    });
+    const envelope = JSON.parse(exported.json) as Record<string, unknown>;
+    const payload = envelope.payload as Record<string, unknown>;
+    payload.portfolio = {
+      ...(payload.portfolio as Record<string, unknown>),
+      name: 'Tampered portfolio',
+    };
+
+    const result = await parseBackupJson(JSON.stringify(envelope));
+    expect(result.status).toBe('invalid');
+    if (result.status === 'invalid') {
+      expect(result.reason).toBe('CHECKSUM_MISMATCH');
+    }
+  });
+
+  it('rejects invalid JSON and schema-invalid envelopes', async () => {
+    const badJson = await parseBackupJson('{not json');
+    expect(badJson.status).toBe('invalid');
+    if (badJson.status === 'invalid') expect(badJson.reason).toBe('INVALID_JSON');
+
+    const badSchema = await parseBackupJson(
+      JSON.stringify({ schemaVersion: 1, app: 'other-app' }),
+    );
+    expect(badSchema.status).toBe('invalid');
+    if (badSchema.status === 'invalid') expect(badSchema.reason).toBe('SCHEMA_INVALID');
+  });
+
+  it('moves rejected imports into quarantine when a database is provided', async () => {
+    const db = getDatabase('user');
+    const state = createDemoPortfolioState();
+    const exported = await exportBackup(state);
+    const tampered = JSON.parse(exported.json) as Record<string, unknown>;
+    (tampered.payload as Record<string, unknown>).portfolio = {
+      ...((tampered.payload as Record<string, unknown>).portfolio as Record<string, unknown>),
+      name: 'Tampered',
+    };
+
+    const outcome = await importBackup(JSON.stringify(tampered), { db });
+    expect(outcome.status).toBe('invalid');
+    expect(outcome.recovery).toBeDefined();
+    expect(await db.quarantine.count()).toBe(1);
+    const record = await db.quarantine.toCollection().first();
+    expect(record?.source).toBe('import');
+    expect(record?.reason).toBe('CHECKSUM_MISMATCH');
+    expect(record?.rawJson).toContain('Tampered');
+  });
+
+  it('creates envelopes with a custom timestamp and rejects invalid state', async () => {
+    const state = createDemoPortfolioState();
+    const envelope = await createBackupEnvelope(state, {
+      exportedAt: '2026-01-02T03:04:05Z',
+    });
+    expect(envelope.exportedAt).toBe('2026-01-02T03:04:05Z');
+    await expect(createBackupEnvelope({} as never)).rejects.toThrow();
+  });
+
+  it('flags backup reminders after 3 mutations or more than 14 days', () => {
+    const now = new Date('2026-12-23T12:00:00Z');
+
+    const fresh = computeBackupStatus(
+      { unexportedMutations: 1, lastExportedAt: '2026-12-20T12:00:00Z' },
+      now,
+    );
+    expect(fresh.isReminderDue).toBe(false);
+    expect(fresh.daysSinceLastExport).toBe(3);
+
+    const manyMutations = computeBackupStatus(
+      { unexportedMutations: 3, lastExportedAt: '2026-12-20T12:00:00Z' },
+      now,
+    );
+    expect(manyMutations.isReminderDue).toBe(true);
+    expect(manyMutations.reasons).toContain('UNEXPORTED_MUTATIONS');
+
+    const oldBackup = computeBackupStatus(
+      { unexportedMutations: 0, lastExportedAt: '2026-12-01T12:00:00Z' },
+      now,
+    );
+    expect(oldBackup.daysSinceLastExport).toBe(22);
+    expect(oldBackup.isReminderDue).toBe(true);
+    expect(oldBackup.reasons).toContain('DAYS_WITHOUT_BACKUP');
+
+    const never = computeBackupStatus({ unexportedMutations: 0 }, now);
+    expect(never.isReminderDue).toBe(true);
+    expect(never.reasons).toContain('NEVER_EXPORTED');
+    expect(never.daysSinceLastExport).toBeNull();
+  });
+});
