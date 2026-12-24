@@ -1,13 +1,19 @@
 # AporteLab
 
+[![CI](https://github.com/eupedroluizz/aportelab/actions/workflows/ci.yml/badge.svg)](https://github.com/eupedroluizz/aportelab/actions/workflows/ci.yml)
+[![Market Data ETL](https://github.com/eupedroluizz/aportelab/actions/workflows/etl.yml/badge.svg)](https://github.com/eupedroluizz/aportelab/actions/workflows/etl.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-aportelab.vercel.app-10B981?logo=vercel)](https://aportelab.vercel.app/?demo=1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-22%20LTS-339933.svg)](https://nodejs.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16%20App%20Router-000000.svg)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)](https://www.typescriptlang.org/)
 [![Vitest](https://img.shields.io/badge/Vitest-%E2%89%A590%25%20finance-6E9F18.svg)](./vitest.config.ts)
-[![Playwright](https://img.shields.io/badge/Playwright-E2E%204%20suites-2EAD33.svg)](./playwright.config.ts)
+[![Playwright](https://img.shields.io/badge/Playwright-E2E%205%20suites%20(24%20tests)-2EAD33.svg)](./playwright.config.ts)
 
 **AporteLab** é uma aplicação web **open-source (MIT)**, ***Local-First*** e ***AI-Agent Native*** para acompanhamento patrimonial, metas de aporte e comparação de critérios matemáticos de *valuation* no mercado brasileiro (B3) — projetada para operar com **custo de infraestrutura R$ 0/mês** na Vercel Hobby.
+
+> **Acessar app ao vivo:** https://aportelab.vercel.app  
+> **Testar em 1 clique (Modo Demo offline):** https://aportelab.vercel.app/?demo=1
 
 Sem cadastro, sem banco de dados proprietário no servidor e sem chaves de LLM expostas: **100% dos dados da carteira vivem no navegador do usuário (`IndexedDB`)**, com backup JSON versionado e assinado via SHA-256, modo demonstração offline em 1 clique e protocolo aberto *Human-in-the-Loop* para operação híbrida (manual ou via agentes de IA).
 
@@ -25,6 +31,22 @@ Sem cadastro, sem banco de dados proprietário no servidor e sem chaves de LLM e
 - **Modo Demo 100% Offline (`/?demo=1`):** testável em 1 clique com ativos fictícios (`FIIP11`, `FIIT11`, `BANK4`, `ENER3`, `SANE4`, `GROW3`, `TECH11`), armazenado em banco `IndexedDB` fisicamente separado (`aportelab_demo_db`) e **zero chamadas** para `/api/market/*`.
 - **Zen Mode Anti-Vazamento:** oculta valores em `R$` e quantidades removendo os números reais do DOM via `<MoneyValue />` (substituídos por máscaras estáveis como `R$ •••••`, sem CSS `blur` vazável no inspetor ou leitores de tela).
 - **Dark Fintech Padrão + Tema Light WCAG 2.1 AA:** tokens semânticos validados para contraste, sinais explícitos (`+`/`−`), `tabular-nums`, navegação por teclado e checagem automática com `eslint-plugin-jsx-a11y`.
+
+---
+
+## Galeria da Interface (Modo Demo)
+
+*Capturas em `1440×900` usando exclusivamente o Modo Demo (`?demo=1`, carteira 100% fictícia).*
+
+| Dark Fintech (Padrão) | Light Analítico (WCAG 2.1 AA) |
+| :---: | :---: |
+| ![Visão Geral do AporteLab em Dark Mode](./docs/screenshots/dashboard-dark.png) | ![Visão Geral do AporteLab em Light Mode WCAG 2.1 AA](./docs/screenshots/dashboard-light.png) |
+| *KPIs patrimoniais, TickerBar macro, alocação Real × Meta e déficit por ativo.* | *Tema claro de alto contraste validado para leitura prolongada.* |
+
+| Zen Mode Anti-Vazamento (DOM) | Central de IA (`Human-in-the-Loop`) |
+| :---: | :---: |
+| ![Visão Geral do AporteLab com Zen Mode ativo ocultando valores no DOM](./docs/screenshots/dashboard-zen.png) | ![Central de IA do AporteLab com Context Pack e Action Patch](./docs/screenshots/ai-hub-dark.png) |
+| *Valores em `R$` substituídos por `R$ •••••` no DOM e gráfico convertido para `% restante`.* | *Exportação de `AI Context Pack` (`full`/Zen) e revisão visual de `Action Patch` com Undo.* |
 
 ---
 
@@ -61,10 +83,10 @@ O AporteLab segue uma **política estrita de zero scraping** ([ADR-002](./docs/a
 | Dado | Plano A (Primário) | Plano B (Fallback Automático) | Plano C (Última Linha) | Cuidados Técnicos Implementados |
 | :--- | :--- | :--- | :--- | :--- |
 | **Macro BR (Selic `432`, CDI `4389`/`12`, IPCA `433`, PTAX `1`)** | Snapshot `macro-br.json` gerado pelo ETL GitHub Actions via **BCB SGS oficial** | **BrasilAPI** (`/api/taxas/v1`) + **IBGE SIDRA** (Tabela `1737` p/ IPCA) | Cache degradado / snapshot anterior com selo *stale* | Fatiamento automático de janela `<= 10 anos` (evita HTTP 406), ordenação ascendente obrigatória (`4389`), remoção de datas futuras (`432`) e anualização de taxa diária (`12`). |
-| **Dólar (USD/BRL)** | **AwesomeAPI** (`/json/last/USD-BRL`) | Snapshot ETL / cache anterior | PTAX em `macro-br.json` | Parsing estrito de strings decimais e timeout de `5000ms`. |
+| **Dólar (USD/BRL)** | **AwesomeAPI** (`/json/last/USD-BRL`) | **BCB SGS série `1` (PTAX)** → **Yahoo Finance (`BRL=X`)** | Snapshot ETL / cache anterior | Cascata automática contra rate-limit (HTTP 429), parsing estrito de strings decimais e timeout de `5000ms`. |
 | **IFIX** | Proxy explícito **`XFIX11.SA`** via `yahoo-finance2` v4 / snapshot ETL | Cache anterior | Indicador degradado | Rotulado explicitamente como *"IFIX (via ETF XFIX11)"*; `^IFIX` e `IFIX.SA` são evitados por histórico quebrado no upstream. |
 | **Cotações B3, IBOV, S&P 500 e Histórico `1d`** | **`yahoo-finance2` v4** (`new YahooFinance()` + `chart()`) atrás de Edge CDN | **`brapi.dev`** com fila serializada (`concurrency=1`) e *circuit breaker* (429/5xx) | `market-snapshot.json` (ETL) ou cache degradado | Usa **`close`** (split-adjusted) e **nunca `adjClose`** para PM/histórico; DY 12m calculado sobre `events.dividends` reais em vez do campo distorcido `dividendYield`. |
-| **VP / P/VP de FIIs** | **CVM Dados Abertos** (`inf_mensal_fii_YYYY.zip`) processado no ETL → `fii-cvm.json` | `bookValue` (> 0) da cotação | Campo `vpReference` editável (override manual) com `vpReferenceDate` | Leitor ZIP puro em `node:zlib` (zero dependência extra), CSV `latin-1` (`;`) e mapa versionado `CNPJ -> Ticker` (`scripts/etl/fii-cnpj-map.json`). |
+| **VP / P/VP de FIIs** | **CVM Dados Abertos** (`inf_mensal_fii_YYYY.zip`) processado no ETL → `fii-cvm.json` | `bookValue` (> 0) da cotação | Campo `vpReference` editável (override manual) com `vpReferenceDate` | Leitor ZIP puro em `node:zlib` (zero dependência extra), fallback automático de virada de ano (`ano atual -> ano anterior`), CSV `latin-1` (`;`) e mapa versionado `CNPJ -> Ticker` (`scripts/etl/fii-cnpj-map.json`). |
 
 ---
 
@@ -92,8 +114,8 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
 Este repositório foi construído seguindo *Spec-Driven Development* com fronteiras claras entre contratos congelados, núcleo matemático puro e interface:
 
 - **Motor Financeiro Puro (`src/lib/finance/`):** 100% livre de `float64` para valores monetários (`decimal.js`, precisão `20`, `ROUND_HALF_UP`), datas civis puras `"YYYY-MM-DD"` (algoritmo de Howard Hinnant imune a UTC-3), vigência fiscal de JCP (`15%` até `2025-12-31`, **`17,5%` a partir de `2026-01-01`** — LC nº 224/2025), guarda dupla de Graham (`LPA <= 0 || VPA <= 0`), TWR (cotas), MWR/XIRR (Brent com guarda `>= 30` dias) e invariante anti-duplicação do Desafio.
-- **Testes Unitários & *Property-Based*:** **40 testes** no motor financeiro em `src/lib/finance/__tests__/` (cobrindo todos os 27+ cenários críticos de negócio + propriedades invariantes via **`fast-check`**, com gate obrigatório de **>= 90% de cobertura** em `src/lib/finance/**`), totalizando **156 testes unitários** em 22 suítes.
-- **Testes E2E (Playwright):** **14 testes E2E** (4 suítes ponta-a-ponta rodando em desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import + fluxo `Action Patch` com Diff Modal).
+- **Testes Unitários & *Property-Based*:** **167 testes unitários** em **23 suítes** — incluindo **40 testes** no motor financeiro em `src/lib/finance/__tests__/` (**99,25% de cobertura de linhas**, gate obrigatório `>= 90%` em `src/lib/finance/**`) cobrindo todos os 27+ cenários críticos de negócio + propriedades invariantes via **`fast-check`**.
+- **Testes E2E (Playwright):** **24 testes E2E** (**5 suítes** Playwright rodando em desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import, fluxo `Action Patch` com Diff Modal e jornada exploratória pré-lançamento).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
 - **7 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
@@ -128,7 +150,7 @@ npm run typecheck          # TypeScript strict (tsc --noEmit)
 npm run lint               # ESLint + jsx-a11y
 npm run test               # Suíte Vitest (domínio, finanças, storage, IA, mercado, UI)
 npm run test:coverage      # Verifica cobertura >= 90% em src/lib/finance/**
-npm run e2e                # 4 suítes Playwright E2E com APIs mockadas
+npm run e2e                # 5 suítes Playwright E2E (24 testes desktop + mobile) com APIs mockadas
 npm run schemas:generate   # Regenera public/schemas/*.json via Zod v4 z.toJSONSchema()
 npm run build              # Build de produção Next.js 16
 ```
@@ -146,6 +168,13 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
 2. Importe o repositório na **Vercel** (plano Hobby — R$ 0/mês) com Node.js 22.
 3. Configure `APORTELAB_DATA_CDN_BASE_URL` (e opcionalmente `BRAPI_TOKEN`) em *Project Settings → Environment Variables*.
 4. Recomenda-se ativar a regra gratuita de **Rate Limiting do Vercel WAF** (`30 req / 60s` por IP em `/api/market/*`).
+
+---
+
+## Roadmap (Próximas Versões)
+
+- **`v1.1` (Em planejamento):** remodelação de UX (sidebar expansível, aba dedicada `Minha Carteira`, onboarding em 4 etapas com autocomplete B3, glossário `?` e tutorial `/ajuda`), Metas v2 (cotas fixas, data-alvo, layouts personalizáveis, renda clara de FIIs e Calendário de Proventos), Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real) e MCP Server local (`stdio`).
+- **`v1.2+`:** importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026, Planejamento Mensal opcional (`schemaVersion: 4`) e assistente interno BYOK / Ollama local.
 
 ---
 
