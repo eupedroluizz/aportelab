@@ -46,7 +46,7 @@ export function AppShell({
   const { zenMode } = useZenMode();
 
   return (
-    <div className={cn('min-h-screen bg-canvas text-foreground', className)}>
+    <div className={cn('min-h-screen overflow-x-clip bg-canvas text-foreground', className)}>
       <a
         href="#conteudo-principal"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
@@ -56,7 +56,7 @@ export function AppShell({
 
       <Sidebar />
 
-      <div className="flex min-h-screen flex-col md:pl-[68px]">
+      <div className="flex min-h-screen min-w-0 flex-col md:pl-[68px]">
         <Header backupStatus={backupStatus} actions={headerActions} />
 
         {demoMode ? (
@@ -69,7 +69,7 @@ export function AppShell({
           id="conteudo-principal"
           data-loading={loading ? 'true' : 'false'}
           data-zen-mode={zenMode ? 'true' : 'false'}
-          className="flex-1 px-3 pt-3 pb-24 md:px-5 md:pt-4 md:pb-6"
+          className="min-w-0 flex-1 px-3 pt-3 pb-24 md:px-5 md:pt-4 md:pb-6"
         >
           {children}
         </main>

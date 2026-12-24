@@ -20,7 +20,7 @@ export default function MercadoPage() {
   const { portfolio, market } = useAppWorkspace();
 
   return (
-    <main
+    <div
       data-testid="mercado-page"
       className="mx-auto w-full max-w-7xl space-y-7 px-4 py-6 md:px-6 lg:px-8"
     >
@@ -69,6 +69,6 @@ export default function MercadoPage() {
           <RebalanceSimulator />
         </>
       )}
-    </main>
+    </div>
   );
 }

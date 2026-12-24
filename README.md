@@ -92,8 +92,8 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
 Este repositório foi construído seguindo *Spec-Driven Development* com fronteiras claras entre contratos congelados, núcleo matemático puro e interface:
 
 - **Motor Financeiro Puro (`src/lib/finance/`):** 100% livre de `float64` para valores monetários (`decimal.js`, precisão `20`, `ROUND_HALF_UP`), datas civis puras `"YYYY-MM-DD"` (algoritmo de Howard Hinnant imune a UTC-3), vigência fiscal de JCP (`15%` até `2025-12-31`, **`17,5%` a partir de `2026-01-01`** — LC nº 224/2025), guarda dupla de Graham (`LPA <= 0 || VPA <= 0`), TWR (cotas), MWR/XIRR (Brent com guarda `>= 30` dias) e invariante anti-duplicação do Desafio.
-- **Testes Unitários & *Property-Based*:** **46 testes automatizados** em `src/lib/finance/__tests__/` cobrindo todos os 27+ cenários críticos de negócio + propriedades invariantes via **`fast-check`**, com gate obrigatório de **>= 90% de cobertura** (linhas, funções, branches e statements) em `src/lib/finance/**`.
-- **Testes E2E (Playwright):** 4 suítes ponta-a-ponta com `/api/market/*` mockado (Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import + fluxo `Action Patch` com Diff Modal).
+- **Testes Unitários & *Property-Based*:** **40 testes** no motor financeiro em `src/lib/finance/__tests__/` (cobrindo todos os 27+ cenários críticos de negócio + propriedades invariantes via **`fast-check`**, com gate obrigatório de **>= 90% de cobertura** em `src/lib/finance/**`), totalizando **156 testes unitários** em 22 suítes.
+- **Testes E2E (Playwright):** **14 testes E2E** (4 suítes ponta-a-ponta rodando em desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import + fluxo `Action Patch` com Diff Modal).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
 - **7 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
@@ -114,7 +114,7 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
 
 ### Execução Local
 ```bash
-git clone https://github.com/<seu-usuario>/aportelab.git
+git clone https://github.com/eupedroluizz/aportelab.git
 cd aportelab
 npm ci
 npm run dev

@@ -19,7 +19,7 @@ export default function MetasPage() {
   const { portfolio } = useAppWorkspace();
 
   return (
-    <main
+    <div
       data-testid="metas-page"
       className="mx-auto w-full max-w-7xl space-y-7 px-4 py-6 md:px-6 lg:px-8"
     >
@@ -60,6 +60,6 @@ export default function MetasPage() {
           <ChallengeGrid />
         </>
       )}
-    </main>
+    </div>
   );
 }
