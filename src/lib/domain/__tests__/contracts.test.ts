@@ -10,6 +10,7 @@ import {
   normalizeB3Ticker,
 } from '@/lib/domain/constants';
 import {
+  B3TickerSchema,
   BackupEnvelopeSchema,
   PortfolioStateSchema,
 } from '@/lib/domain/schemas';
@@ -40,10 +41,14 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
     expect(getJcpTaxRate('2026-12-23')).toBe('0.175');
   });
 
-  it('normalizes B3 fractional tickers cleanly', () => {
+  it('normalizes B3 fractional tickers cleanly and accepts alphanumeric root tickers like B3SA3', () => {
     expect(normalizeB3Ticker('  itsa4f ')).toBe('ITSA4');
     expect(normalizeB3Ticker('mxrf11')).toBe('MXRF11');
     expect(normalizeB3Ticker('wegE3F')).toBe('WEGE3');
+    expect(normalizeB3Ticker('b3sa3f')).toBe('B3SA3');
+    expect(B3TickerSchema.safeParse('B3SA3').success).toBe(true);
+    expect(B3TickerSchema.safeParse('B3SA3F').success).toBe(true);
+    expect(B3TickerSchema.safeParse('12343').success).toBe(false);
   });
 
   it('validates a complete BackupEnvelope v1 and rejects unknown fields', () => {

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
-import { AppShell } from '@/components/layout/AppShell';
+import { AppWorkspaceProvider } from '@/components/layout/AppWorkspaceProvider';
 import { Providers } from '@/components/layout/Providers';
 import { LOCAL_STORAGE_KEYS } from '@/lib/domain/constants';
 
@@ -54,7 +54,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <Providers>
-          <AppShell>{children}</AppShell>
+          <AppWorkspaceProvider>{children}</AppWorkspaceProvider>
         </Providers>
       </body>
     </html>

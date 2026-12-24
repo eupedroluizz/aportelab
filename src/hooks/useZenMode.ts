@@ -34,12 +34,28 @@ function readStoredZenMode(): boolean {
 }
 
 function subscribe(callback: () => void): () => void {
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== LOCAL_STORAGE_KEYS.ZEN_MODE) {
+      return;
+    }
+
+    try {
+      const stored = window.localStorage.getItem(LOCAL_STORAGE_KEYS.ZEN_MODE);
+      document.documentElement.dataset.zenMode =
+        stored === 'true' ? 'true' : 'false';
+    } catch {
+      // Storage disabled in private browsing: keep existing dataset attribute.
+    }
+
+    callback();
+  };
+
   window.addEventListener(ZEN_MODE_EVENT, callback);
-  window.addEventListener('storage', callback);
+  window.addEventListener('storage', handleStorage);
 
   return () => {
     window.removeEventListener(ZEN_MODE_EVENT, callback);
-    window.removeEventListener('storage', callback);
+    window.removeEventListener('storage', handleStorage);
   };
 }
 
