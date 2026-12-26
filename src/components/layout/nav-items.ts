@@ -1,6 +1,8 @@
 import {
+  BookOpen,
   LayoutDashboard,
   LineChart,
+  ReceiptText,
   Sparkles,
   Target,
   TrendingUp,
@@ -26,6 +28,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'Visão',
     icon: LayoutDashboard,
     testId: 'nav-link-visao-geral',
+  },
+  {
+    id: 'carteira',
+    href: '/carteira',
+    label: 'Minha Carteira',
+    shortLabel: 'Carteira',
+    icon: Wallet,
+    testId: 'nav-link-carteira',
   },
   {
     id: 'mercado',
@@ -56,7 +66,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: '/lancamentos',
     label: 'Lançamentos',
     shortLabel: 'Lançar',
-    icon: Wallet,
+    icon: ReceiptText,
     testId: 'nav-link-lancamentos',
   },
   {
@@ -66,6 +76,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'IA',
     icon: Sparkles,
     testId: 'nav-link-ia',
+  },
+];
+
+/** Secondary links shown in the lower section of the desktop sidebar. */
+export const SECONDARY_NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: 'ajuda',
+    href: '/ajuda',
+    label: 'Tutorial & Glossário',
+    shortLabel: 'Ajuda',
+    icon: BookOpen,
+    testId: 'nav-link-ajuda',
   },
 ];
 
