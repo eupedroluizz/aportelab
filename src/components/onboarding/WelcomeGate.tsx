@@ -55,7 +55,7 @@ export function WelcomeGate({ onStartScratch }: WelcomeGateProps) {
         </p>
       </div>
 
-      <div className="mt-6 grid gap-3 md:grid-cols-3">
+      <div className="mt-6 grid gap-3 lg:grid-cols-3">
         <div className="flex flex-col rounded-xl border border-border-subtle bg-background p-4">
           <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <PlayCircle aria-hidden="true" className="size-5" />
@@ -67,7 +67,7 @@ export function WelcomeGate({ onStartScratch }: WelcomeGateProps) {
           </p>
           <Button
             type="button"
-            className="mt-4 w-full"
+            className="mt-4 h-auto w-full whitespace-normal py-2 text-center"
             data-testid="welcome-scratch-btn"
             onClick={handleStartScratch}
           >
@@ -87,7 +87,7 @@ export function WelcomeGate({ onStartScratch }: WelcomeGateProps) {
           <Button
             type="button"
             variant="secondary"
-            className="mt-4 w-full"
+            className="mt-4 h-auto w-full whitespace-normal py-2 text-center"
             data-testid="welcome-demo-btn"
             onClick={handleDemo}
           >
@@ -107,11 +107,11 @@ export function WelcomeGate({ onStartScratch }: WelcomeGateProps) {
           <Button
             type="button"
             variant="outline"
-            className="mt-4 w-full"
+            className="mt-4 h-auto w-full whitespace-normal py-2 text-center"
             data-testid="welcome-import-btn"
             onClick={() => openBackupModal()}
           >
-            <Upload aria-hidden="true" className="size-4" />
+            <Upload aria-hidden="true" className="mr-2 size-4" />
             Importar Backup JSON
           </Button>
         </div>
