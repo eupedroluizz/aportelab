@@ -9,8 +9,9 @@ import { BottomNav } from './BottomNav';
 import { CvmFooter } from './CvmFooter';
 import { DemoBanner } from './DemoBanner';
 import { Header, type BackupStatus } from './Header';
-import { Sidebar } from './Sidebar';
+import { Sidebar, useSidebarExpanded } from './Sidebar';
 import { TickerBar } from './TickerBar';
+import { LocalLockGate } from '@/components/onboarding/LocalLockGate';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -44,9 +45,11 @@ export function AppShell({
   className,
 }: AppShellProps) {
   const { zenMode } = useZenMode();
+  const [sidebarExpanded] = useSidebarExpanded();
 
   return (
-    <div className={cn('min-h-screen overflow-x-clip bg-canvas text-foreground', className)}>
+    <LocalLockGate demoMode={demoMode}>
+      <div className={cn('min-h-screen overflow-x-clip bg-canvas text-foreground', className)}>
       <a
         href="#conteudo-principal"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
@@ -56,7 +59,12 @@ export function AppShell({
 
       <Sidebar />
 
-      <div className="flex min-h-screen min-w-0 flex-col md:pl-[68px]">
+      <div
+        className={cn(
+          'flex min-h-screen min-w-0 flex-col transition-[padding] duration-200',
+          sidebarExpanded ? 'md:pl-[220px]' : 'md:pl-[68px]',
+        )}
+      >
         <Header backupStatus={backupStatus} actions={headerActions} />
 
         {demoMode ? (
@@ -78,6 +86,7 @@ export function AppShell({
       </div>
 
       <BottomNav />
-    </div>
+      </div>
+    </LocalLockGate>
   );
 }

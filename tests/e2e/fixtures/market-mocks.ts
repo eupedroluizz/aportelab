@@ -13,6 +13,7 @@ import type {
   MarketQuotesMap,
 } from '@/lib/market/contracts';
 import { createDemoMarketContext } from '@/lib/storage/demo-fixtures';
+import { getSeedB3Catalog } from '@/lib/market/b3-catalog-seed';
 
 const MOCK_FETCHED_AT = '2026-12-19T18:00:00Z';
 const MOCK_REF_DATE = asCivilDate('2026-12-19');
@@ -217,6 +218,11 @@ export async function installMarketMocks(page: Page): Promise<MarketMockTracker>
       return;
     }
 
+    if (pathname === '/api/market/catalog') {
+      await fulfillJson(route, getSeedB3Catalog());
+      return;
+    }
+
     const historyMatch = /^\/api\/market\/history\/([^/]+)$/.exec(pathname);
     if (historyMatch?.[1]) {
       const ticker = decodeURIComponent(historyMatch[1]);
@@ -301,4 +307,41 @@ export async function navigateToSection(
   }
 
   await page.getByTestId(`bottom-nav-${section}`).click();
+}
+
+export interface QuickStartOptions {
+  name: string;
+  tickers?: string[];
+  enableChallenge?: boolean;
+}
+
+/**
+ * Walks through the 4-step v1.1a QuickStartWizard cleanly.
+ */
+export async function completeQuickStartWizard(
+  page: Page,
+  options: QuickStartOptions,
+): Promise<void> {
+  // Step 1: Profile & Wallet Name
+  await page.getByTestId('quick-start-name-input').fill(options.name);
+  await page.getByTestId('quick-start-next-btn').click();
+
+  // Step 2: Optional initial assets via B3 autocomplete
+  if (options.tickers && options.tickers.length > 0) {
+    const tickerInput = page.getByTestId('quick-start-ticker-input');
+    for (const ticker of options.tickers) {
+      await tickerInput.fill(ticker);
+      await page.getByRole('button', { name: new RegExp(ticker, 'i') }).first().click();
+    }
+  }
+  await page.getByTestId('quick-start-next-btn').click();
+
+  // Step 3: Goals & Challenge
+  if (options.enableChallenge) {
+    await page.getByTestId('quick-start-challenge-checkbox').check();
+  }
+  await page.getByTestId('quick-start-next-btn').click();
+
+  // Step 4: Summary & Submit
+  await page.getByTestId('quick-start-submit-btn').click();
 }

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import {
+  completeQuickStartWizard,
   installMarketMocks,
   navigateToSection,
   resetBrowserStorage,
@@ -21,10 +22,10 @@ test.describe('Backup export and restore fidelity', () => {
     await page.getByTestId('welcome-scratch-btn').click();
     await expect(page.getByTestId('quick-start-wizard')).toBeVisible();
 
-    await page.getByTestId('quick-start-name-input').fill('Carteira Backup E2E');
-    await page.getByTestId('quick-start-ticker-input').fill('ITSA4');
-    await page.getByTestId('quick-start-asset-class-select').selectOption('STOCK');
-    await page.getByTestId('quick-start-submit-btn').click();
+    await completeQuickStartWizard(page, {
+      name: 'Carteira Backup E2E',
+      tickers: ['ITSA4'],
+    });
     await expect(page.getByTestId('home-dashboard')).toBeVisible();
 
     await navigateToSection(page, 'lancamentos');

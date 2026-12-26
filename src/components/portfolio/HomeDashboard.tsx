@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 
 import { AllocationComparisonChart } from '@/components/charts/AllocationComparisonChart';
 import { GoalDeficitBarChart } from '@/components/charts/GoalDeficitBarChart';
@@ -13,6 +14,7 @@ import type {
   GoalDeficitItem,
 } from '@/components/charts/chart-types';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { AddAssetDialog } from '@/components/market/AddAssetDialog';
 import { WelcomeGate } from '@/components/onboarding/WelcomeGate';
 import { EducationalTooltip } from '@/components/shared/EducationalTooltip';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -22,8 +24,9 @@ import {
   KpiSkeleton,
   TableSkeleton,
 } from '@/components/shared/Skeletons';
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Plus } from 'lucide-react';
 
 import { PositionsTable } from './PositionsTable';
 
@@ -134,14 +137,35 @@ export function HomeDashboard() {
 
   return (
     <div data-testid="home-dashboard" className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">
-          Visão Geral
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Patrimônio, critérios de teto e evolução dos seus aportes em um só
-          lugar.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">
+            Visão Geral
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Patrimônio, critérios de teto e evolução dos seus aportes em um só
+            lugar.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link
+              href="/lancamentos?novo=1"
+              data-testid="home-new-contribution-btn"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Novo Aporte
+            </Link>
+          </Button>
+          <AddAssetDialog
+            trigger={
+              <Button type="button" size="sm" data-testid="home-add-asset-btn">
+                <Plus aria-hidden="true" className="size-4" />
+                Adicionar Ativo
+              </Button>
+            }
+          />
+        </div>
       </header>
 
       <section aria-label="Indicadores principais">

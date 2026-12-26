@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { AssetAutocomplete } from '@/components/shared/AssetAutocomplete';
 import {
   B3_TICKER_REGEX,
   DEFAULT_PROXIMITY_BAND_PCT,
@@ -292,17 +293,19 @@ export function AddAssetDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="add-asset-ticker">Ticker</Label>
-              <Input
+              <AssetAutocomplete
                 id="add-asset-ticker"
                 data-testid="add-asset-ticker"
+                isDemo={portfolio.isDemoMode}
                 value={ticker}
-                onChange={(event) => setTicker(event.target.value.toUpperCase())}
-                placeholder="Ex.: ITSA4"
-                autoComplete="off"
+                onChange={setTicker}
+                onSelect={(entry) => {
+                  setTicker(entry.ticker);
+                  setName(entry.name);
+                  handleClassChange(entry.assetClass as AssetClass);
+                  setSector(entry.sector);
+                }}
                 aria-invalid={Boolean(errors.ticker)}
-                aria-describedby={
-                  errors.ticker ? 'add-asset-ticker-error' : undefined
-                }
               />
               {errors.ticker ? (
                 <p
