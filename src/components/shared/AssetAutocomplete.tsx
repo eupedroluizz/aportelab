@@ -51,7 +51,13 @@ export function AssetAutocomplete({
 
   // Fetch full catalog in background (if not in demo mode)
   React.useEffect(() => {
-    if (isDemo) return;
+    if (
+      isDemo ||
+      (typeof window !== 'undefined' &&
+        window.location.search.includes('demo=1'))
+    ) {
+      return;
+    }
 
     fetch('/api/market/catalog')
       .then((res) => (res.ok ? res.json() : null))

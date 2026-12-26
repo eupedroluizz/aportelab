@@ -8,7 +8,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16%20App%20Router-000000.svg)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)](https://www.typescriptlang.org/)
 [![Vitest](https://img.shields.io/badge/Vitest-%E2%89%A590%25%20finance-6E9F18.svg)](./vitest.config.ts)
-[![Playwright](https://img.shields.io/badge/Playwright-E2E%205%20suites%20(24%20tests)-2EAD33.svg)](./playwright.config.ts)
+[![Playwright](https://img.shields.io/badge/Playwright-E2E%206%20suites%20(31%20passed)-2EAD33.svg)](./playwright.config.ts)
 
 **AporteLab** é uma aplicação web **open-source (MIT)**, ***Local-First*** e ***AI-Agent Native*** para acompanhamento patrimonial, metas de aporte e comparação de critérios matemáticos de *valuation* no mercado brasileiro (B3) — projetada para operar com **custo de infraestrutura R$ 0/mês** na Vercel Hobby.
 
@@ -114,8 +114,8 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
 Este repositório foi construído seguindo *Spec-Driven Development* com fronteiras claras entre contratos congelados, núcleo matemático puro e interface:
 
 - **Motor Financeiro Puro (`src/lib/finance/`):** 100% livre de `float64` para valores monetários (`decimal.js`, precisão `20`, `ROUND_HALF_UP`), datas civis puras `"YYYY-MM-DD"` (algoritmo de Howard Hinnant imune a UTC-3), vigência fiscal de JCP (`15%` até `2025-12-31`, **`17,5%` a partir de `2026-01-01`** — LC nº 224/2025), guarda dupla de Graham (`LPA <= 0 || VPA <= 0`), TWR (cotas), MWR/XIRR (Brent com guarda `>= 30` dias) e invariante anti-duplicação do Desafio.
-- **Testes Unitários & *Property-Based*:** **167 testes unitários** em **23 suítes** — incluindo **40 testes** no motor financeiro em `src/lib/finance/__tests__/` (**99,25% de cobertura de linhas**, gate obrigatório `>= 90%` em `src/lib/finance/**`) cobrindo todos os 27+ cenários críticos de negócio + propriedades invariantes via **`fast-check`**.
-- **Testes E2E (Playwright):** **24 testes E2E** (**5 suítes** Playwright rodando em desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import, fluxo `Action Patch` com Diff Modal e jornada exploratória pré-lançamento).
+- **Testes Unitários & *Property-Based*:** **175 testes unitários** em **25 suítes** — incluindo **40 testes** no motor financeiro em `src/lib/finance/__tests__/` (**99,25% de cobertura de linhas**, gate obrigatório `>= 90%` em `src/lib/finance/**`) cobrindo todos os 27+ cenários críticos de negócio + propriedades invariantes via **`fast-check`**.
+- **Testes E2E (Playwright):** **6 suítes Playwright** (**31 testes aprovados + 1 desktop-only**, desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import, fluxo `Action Patch` com Diff Modal, jornada exploratória pré-lançamento e UX `v1.1a` — sidebar expansível, `/carteira`, onboarding 4 etapas com autocomplete B3 e `/ajuda`).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
 - **7 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
@@ -150,7 +150,7 @@ npm run typecheck          # TypeScript strict (tsc --noEmit)
 npm run lint               # ESLint + jsx-a11y
 npm run test               # Suíte Vitest (domínio, finanças, storage, IA, mercado, UI)
 npm run test:coverage      # Verifica cobertura >= 90% em src/lib/finance/**
-npm run e2e                # 5 suítes Playwright E2E (24 testes desktop + mobile) com APIs mockadas
+npm run e2e                # 6 suítes Playwright E2E (31 passed desktop + mobile) com APIs mockadas
 npm run schemas:generate   # Regenera public/schemas/*.json via Zod v4 z.toJSONSchema()
 npm run build              # Build de produção Next.js 16
 ```
@@ -171,9 +171,15 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
 
 ---
 
-## Roadmap (Próximas Versões)
+## Novidades & Roadmap
 
-- **`v1.1` (Em planejamento):** remodelação de UX (sidebar expansível, aba dedicada `Minha Carteira`, onboarding em 4 etapas com autocomplete B3, glossário `?` e tutorial `/ajuda`), Metas v2 (cotas fixas, data-alvo, layouts personalizáveis, renda clara de FIIs e Calendário de Proventos), Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real) e MCP Server local (`stdio`).
+- **`v1.1a` (Implementado na branch `feat/v1.1a-ux-onboarding-wallet`):**
+  - **Sidebar expansível no desktop** (persistida em `localStorage`) e navegação mobile limpa (4 abas + FAB `+ Aporte` sem overflow em `375px`).
+  - **Nova rota `/carteira` (`Minha Carteira`)** com sub-abas `Comprados (Qtd > 0)` | `Favoritos (Radar)` | `Todos`, busca, filtros por classe/setor, ordenação e `+ Adicionar ativo`.
+  - **Catálogo B3 offline + `/api/market/catalog` (`b3-catalog.json` no ETL):** 347 ativos populares da B3 com `<AssetAutocomplete />` instantâneo (0ms, zero chamadas `/api/market/*` no Modo Demo).
+  - **Onboarding remodelado em 4 etapas opcionais e puláveis** com trava local por PIN/senha opcional (SHA-256 em `localStorage` via `<LocalLockGate />`, nunca bloqueando `/?demo=1`), seleção multi-ativos e escolha livre do intervalo do Desafio.
+  - **Glossário educativo (`<GlossaryHelp />`)** em linguagem simples + nova rota **`/ajuda` (`Tutorial & Glossário`)** com guia visual em 5 passos e glossário pesquisável 100% compatível com CVM Res. 19/20.
+- **`v1.1b+` (Em planejamento):** Metas v2 (`schemaVersion: 2`, cotas fixas, data-alvo, layouts personalizáveis, renda clara de FIIs e Calendário de Proventos), Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real) e MCP Server local (`stdio`).
 - **`v1.2+`:** importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026, Planejamento Mensal opcional (`schemaVersion: 4`) e assistente interno BYOK / Ollama local.
 
 ---

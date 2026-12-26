@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  completeQuickStartWizard,
   installMarketMocks,
   navigateToSection,
   waitForAppReady,
@@ -20,11 +21,11 @@ test.describe('Portfolio CRUD, Challenge toggle, and Undo workflow', () => {
     await page.getByTestId('welcome-scratch-btn').click();
     await expect(page.getByTestId('quick-start-wizard')).toBeVisible();
 
-    await page.getByTestId('quick-start-name-input').fill('Carteira E2E AporteLab');
-    await page.getByTestId('quick-start-ticker-input').fill('ITSA4');
-    await page.getByTestId('quick-start-asset-class-select').selectOption('STOCK');
-    await page.getByTestId('quick-start-challenge-checkbox').check();
-    await page.getByTestId('quick-start-submit-btn').click();
+    await completeQuickStartWizard(page, {
+      name: 'Carteira E2E AporteLab',
+      tickers: ['ITSA4'],
+      enableChallenge: true,
+    });
 
     await expect(page.getByTestId('quick-start-wizard')).toBeHidden();
     await expect(page.getByTestId('home-dashboard')).toBeVisible();

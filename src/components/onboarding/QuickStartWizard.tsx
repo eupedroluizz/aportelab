@@ -135,19 +135,32 @@ export function QuickStartWizard({
         updatedAt: now,
       };
 
-      // 3. Add Selected Assets
+      // 3. Add Selected Assets (distribute 100% evenly when added to portfolio)
+      const count = selectedAssets.length;
+      const baseWeight = count > 0 ? Math.floor((10000 / count)) / 100 : 0;
+      const remainder =
+        count > 0 ? Math.round((100 - baseWeight * count) * 100) / 100 : 0;
+
       selectedAssets.forEach((entry, index) => {
+        const weight =
+          assetStatus === 'portfolio' && count > 0
+            ? String(
+                index === 0
+                  ? Math.round((baseWeight + remainder) * 100) / 100
+                  : baseWeight,
+              )
+            : '0';
         const asset = createDefaultAsset({
           ticker: entry.ticker,
           assetClass: entry.assetClass as AssetClass,
-          targetWeightPct: '0',
+          targetWeightPct: weight,
           priorityOrder: index + 1,
         });
         // Manually set extra fields from catalog
         asset.name = entry.name;
         asset.sector = entry.sector;
         asset.status = assetStatus;
-        
+
         next.assets.push(asset);
       });
 
@@ -244,6 +257,7 @@ export function QuickStartWizard({
                   <Label htmlFor="wiz-wallet-name">Nome da Carteira</Label>
                   <Input
                     id="wiz-wallet-name"
+                    data-testid="quick-start-name-input"
                     value={walletName}
                     onChange={(e) => setWalletName(e.target.value)}
                     placeholder="Ex.: Minha Aposentadoria"
@@ -301,6 +315,8 @@ export function QuickStartWizard({
                   <div className="flex-1 space-y-1.5">
                     <Label>Buscar Ticker (B3)</Label>
                     <AssetAutocomplete
+                      data-testid="quick-start-ticker-input"
+                      isDemo={portfolio.isDemoMode}
                       value={currentTicker}
                       onChange={setCurrentTicker}
                       onSelect={addAsset}
@@ -359,49 +375,65 @@ export function QuickStartWizard({
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setGoalMode('percentage')}
+                <div
                   className={cn(
                     'relative flex flex-col items-start rounded-xl border p-4 text-left transition-all',
                     goalMode === 'percentage'
                       ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                      : 'border-border-subtle hover:border-primary/50'
+                      : 'border-border-subtle hover:border-primary/50',
                   )}
                 >
-                  <div className="flex w-full items-center justify-between">
-                    <span className="font-semibold">Percentual Alvo</span>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGoalMode('percentage')}
+                      className="flex-1 text-left font-semibold focus-visible:outline-none focus-visible:underline"
+                    >
+                      Percentual Alvo
+                    </button>
                     <GlossaryHelp termKey="percentual" />
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                    Defina pesos (ex: 5% por ativo) e receba sugestões para rebalancear.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setGoalMode('percentage')}
+                    className="mt-2 text-left text-xs leading-relaxed text-muted-foreground"
+                  >
+                    Defina pesos (ex: 5% por ativo) e visualize desvios para rebalancear.
+                  </button>
                   {goalMode === 'percentage' && (
                     <CheckCircle2 className="absolute -right-2 -top-2 size-5 fill-primary text-white" />
                   )}
-                </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => setGoalMode('fixed_cycle')}
+                <div
                   className={cn(
                     'relative flex flex-col items-start rounded-xl border p-4 text-left transition-all',
                     goalMode === 'fixed_cycle'
                       ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                      : 'border-border-subtle hover:border-primary/50'
+                      : 'border-border-subtle hover:border-primary/50',
                   )}
                 >
-                  <div className="flex w-full items-center justify-between">
-                    <span className="font-semibold">Ciclo Fixo</span>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGoalMode('fixed_cycle')}
+                      className="flex-1 text-left font-semibold focus-visible:outline-none focus-visible:underline"
+                    >
+                      Ciclo Fixo
+                    </button>
                     <GlossaryHelp termKey="ciclo_fixo" />
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+                  <button
+                    type="button"
+                    onClick={() => setGoalMode('fixed_cycle')}
+                    className="mt-2 text-left text-xs leading-relaxed text-muted-foreground"
+                  >
                     Meta de valor total por aporte. Ideal para foco em acumulação bruta.
-                  </p>
+                  </button>
                   {goalMode === 'fixed_cycle' && (
                     <CheckCircle2 className="absolute -right-2 -top-2 size-5 fill-primary text-white" />
                   )}
-                </button>
+                </div>
               </div>
 
               <div className={cn(
@@ -415,6 +447,7 @@ export function QuickStartWizard({
                   </div>
                   <input
                     type="checkbox"
+                    data-testid="quick-start-challenge-checkbox"
                     checked={enableChallenge}
                     onChange={(e) => setEnableChallenge(e.target.checked)}
                     className="size-5 accent-primary"
@@ -532,16 +565,30 @@ export function QuickStartWizard({
           <div className="flex gap-2">
             {step < 4 ? (
               <>
-                <Button variant="ghost" onClick={skipStep} disabled={isSaving}>
+                <Button
+                  variant="ghost"
+                  data-testid="quick-start-skip-btn"
+                  onClick={skipStep}
+                  disabled={isSaving}
+                >
                   Pular etapa
                 </Button>
-                <Button onClick={nextStep} disabled={isSaving}>
+                <Button
+                  data-testid="quick-start-next-btn"
+                  onClick={nextStep}
+                  disabled={isSaving}
+                >
                   Avançar
                   <ArrowRight className="ml-2 size-4" />
                 </Button>
               </>
             ) : (
-              <Button onClick={handleFinish} disabled={isSaving} className="min-w-[140px]">
+              <Button
+                data-testid="quick-start-submit-btn"
+                onClick={handleFinish}
+                disabled={isSaving}
+                className="min-w-[140px]"
+              >
                 {isSaving ? (
                   'Configurando...'
                 ) : (

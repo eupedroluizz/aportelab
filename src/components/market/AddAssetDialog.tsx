@@ -296,6 +296,7 @@ export function AddAssetDialog({
               <AssetAutocomplete
                 id="add-asset-ticker"
                 data-testid="add-asset-ticker"
+                isDemo={portfolio.isDemoMode}
                 value={ticker}
                 onChange={setTicker}
                 onSelect={(entry) => {
