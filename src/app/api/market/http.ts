@@ -18,6 +18,8 @@ export const CDN_CACHE_HISTORY =
   'public, s-maxage=3600, stale-while-revalidate=86400';
 export const CDN_CACHE_FII_CVM =
   'public, s-maxage=86400, stale-while-revalidate=604800';
+export const CDN_CACHE_CATALOG =
+  'public, s-maxage=86400, stale-while-revalidate=604800';
 
 export function jsonResponse<T>(
   data: T,

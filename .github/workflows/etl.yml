@@ -43,6 +43,11 @@ jobs:
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
         run: npx tsx scripts/etl/fetch-market-snapshot.ts
 
+      - name: Fetch B3 autocomplete catalog
+        env:
+          BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
+        run: npx tsx scripts/etl/fetch-b3-catalog.ts
+
       - name: Publish JSON snapshots to data branch
         run: |
           set -euo pipefail
@@ -60,6 +65,7 @@ jobs:
           - `macro-br.json` — macro snapshot (BCB SGS, AwesomeAPI, Yahoo indices)
           - `fii-cvm.json` — CVM FII monthly equity per share mapped by CNPJ
           - `market-snapshot.json` — Plan C quote fallback snapshot
+          - `b3-catalog.json` — B3 autocomplete catalog (~300+ Stocks, FIIs, ETFs, BDRs)
           EOF
           git add ./*.json README.md
           git commit -m "chore(data): refresh market snapshots [skip ci]"

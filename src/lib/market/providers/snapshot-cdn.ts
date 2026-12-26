@@ -9,10 +9,16 @@ import type {
   MacroSnapshot,
   MarketQuote,
 } from '@/lib/market/contracts';
+import type {
+  B3CatalogAssetClass,
+  B3CatalogEntry,
+  B3CatalogFile,
+} from '@/lib/market/b3-catalog-seed';
 
 export const MACRO_SNAPSHOT_FILE = 'macro-br.json';
 export const FII_CVM_SNAPSHOT_FILE = 'fii-cvm.json';
 export const MARKET_SNAPSHOT_FILE = 'market-snapshot.json';
+export const B3_CATALOG_SNAPSHOT_FILE = 'b3-catalog.json';
 
 export interface MarketSnapshotFile {
   generatedAt: string;
@@ -119,5 +125,47 @@ export async function fetchFiiCvmFromCdn(
         ? payload.generatedAt
         : new Date(0).toISOString(),
     records: payload.records as FiiCvmDataset['records'],
+  };
+}
+
+const VALID_CATALOG_CLASSES = new Set<B3CatalogAssetClass>([
+  'STOCK',
+  'FII',
+  'ETF',
+  'BDR',
+]);
+
+function isValidCatalogEntry(value: unknown): value is B3CatalogEntry {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.ticker === 'string' &&
+    value.ticker.trim().length > 0 &&
+    typeof value.name === 'string' &&
+    value.name.trim().length > 0 &&
+    typeof value.sector === 'string' &&
+    typeof value.assetClass === 'string' &&
+    VALID_CATALOG_CLASSES.has(value.assetClass as B3CatalogAssetClass)
+  );
+}
+
+export async function fetchB3CatalogFromCdn(
+  fetchImpl: typeof fetch = fetch,
+): Promise<B3CatalogFile | null> {
+  const payload = await fetchSnapshotJson(B3_CATALOG_SNAPSHOT_FILE, fetchImpl);
+  if (!isRecord(payload) || !Array.isArray(payload.items)) {
+    return null;
+  }
+  const items = payload.items.filter(isValidCatalogEntry);
+  if (items.length === 0) {
+    return null;
+  }
+  return {
+    generatedAt:
+      typeof payload.generatedAt === 'string'
+        ? payload.generatedAt
+        : new Date().toISOString(),
+    source: 'cdn',
+    count: items.length,
+    items,
   };
 }
