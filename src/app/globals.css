@@ -1,0 +1,212 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * AporteLab Semantic Design Tokens — Validated WCAG 2.1 AA (>= 4.5:1)
+ * Light Analitico (:root) & Dark Fintech (.dark — default theme via next-themes)
+ */
+:root {
+  /* Semantic surface & text tokens (Light Analitico) */
+  --bg-canvas: #F5F7F8;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #D8E0E6;
+  --text-primary: #0F172A;
+  --text-muted: #475569;
+
+  /* Semantic financial status tokens (WCAG 2.1 AA validated on #FFFFFF / #F5F7F8) */
+  --positive-fg: #047857;
+  --positive-bg: #ECFDF5;
+  --warning-fg: #B45309;
+  --warning-bg: #FFFBEB;
+  --negative-fg: #BE123C;
+  --negative-bg: #FFF1F2;
+  --neutral-fg: #0369A1;
+  --neutral-bg: #F0F9FF;
+
+  /* shadcn/ui theme variables mapped to WCAG tokens */
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-primary);
+  --primary: #047857;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E2E8F0;
+  --secondary-foreground: #0F172A;
+  --muted: #EBF0F3;
+  --muted-foreground: var(--text-muted);
+  --accent: #E2E8F0;
+  --accent-foreground: #0F172A;
+  --destructive: var(--negative-fg);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: #047857;
+  --radius: 0.625rem;
+
+  /* Chart series palette (Light) */
+  --chart-1: #047857;
+  --chart-2: #0369A1;
+  --chart-3: #B45309;
+  --chart-4: #6D28D9;
+  --chart-5: #BE123C;
+
+  /* Sidebar tokens */
+  --sidebar: var(--bg-surface);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  /* Semantic surface & text tokens (Dark Fintech — default) */
+  --bg-canvas: #070B0E;
+  --bg-surface: #0E151B;
+  --border-subtle: #1E2B36;
+  --text-primary: #F1F5F9;
+  --text-muted: #94A3B8;
+
+  /* Semantic financial status tokens (WCAG 2.1 AA/AAA validated on #0E151B) */
+  --positive-fg: #2CE59B;
+  --positive-bg: rgba(44, 229, 155, 0.12);
+  --warning-fg: #FBBF24;
+  --warning-bg: rgba(251, 191, 36, 0.14);
+  --negative-fg: #F0626E;
+  --negative-bg: rgba(240, 98, 110, 0.14);
+  --neutral-fg: #38BDF8;
+  --neutral-bg: rgba(56, 189, 248, 0.14);
+
+  /* shadcn/ui theme variables mapped to WCAG tokens */
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-primary);
+  /* Primary emerald solid buttons use dark #070B0E text for high contrast */
+  --primary: #2CE59B;
+  --primary-foreground: #070B0E;
+  --secondary: #16212B;
+  --secondary-foreground: #F1F5F9;
+  --muted: #131D26;
+  --muted-foreground: var(--text-muted);
+  --accent: #16212B;
+  --accent-foreground: #F1F5F9;
+  --destructive: #F0626E;
+  --destructive-foreground: #070B0E;
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: #2CE59B;
+
+  /* Chart series palette (Dark) */
+  --chart-1: #2CE59B;
+  --chart-2: #38BDF8;
+  --chart-3: #FBBF24;
+  --chart-4: #A78BFA;
+  --chart-5: #F0626E;
+
+  /* Sidebar tokens */
+  --sidebar: var(--bg-surface);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--ring);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-border-subtle: var(--border-subtle);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+
+  --color-positive: var(--positive-fg);
+  --color-positive-bg: var(--positive-bg);
+  --color-warning: var(--warning-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-negative: var(--negative-fg);
+  --color-negative-bg: var(--negative-bg);
+  --color-neutral: var(--neutral-fg);
+  --color-neutral-bg: var(--neutral-bg);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

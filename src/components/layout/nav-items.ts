@@ -1,0 +1,80 @@
+import {
+  LayoutDashboard,
+  LineChart,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavItem {
+  id: string;
+  href: string;
+  label: string;
+  shortLabel: string;
+  icon: LucideIcon;
+  /** Stable agent-facing attribute from the DOM contract. */
+  testId: string;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: 'visao-geral',
+    href: '/',
+    label: 'Visão Geral',
+    shortLabel: 'Visão',
+    icon: LayoutDashboard,
+    testId: 'nav-link-visao-geral',
+  },
+  {
+    id: 'mercado',
+    href: '/mercado',
+    label: 'Mercado',
+    shortLabel: 'Mercado',
+    icon: TrendingUp,
+    testId: 'nav-link-mercado',
+  },
+  {
+    id: 'evolucao',
+    href: '/evolucao',
+    label: 'Evolução',
+    shortLabel: 'Evolução',
+    icon: LineChart,
+    testId: 'nav-link-evolucao',
+  },
+  {
+    id: 'metas',
+    href: '/metas',
+    label: 'Metas',
+    shortLabel: 'Metas',
+    icon: Target,
+    testId: 'nav-link-metas',
+  },
+  {
+    id: 'lancamentos',
+    href: '/lancamentos',
+    label: 'Lançamentos',
+    shortLabel: 'Lançar',
+    icon: Wallet,
+    testId: 'nav-link-lancamentos',
+  },
+  {
+    id: 'ia',
+    href: '/ia',
+    label: 'Central de IA',
+    shortLabel: 'IA',
+    icon: Sparkles,
+    testId: 'nav-link-ia',
+  },
+];
+
+/** Four primary mobile tabs (Evolução and IA live in the mobile menu/header). */
+export const BOTTOM_NAV_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) =>
+  ['visao-geral', 'mercado', 'metas', 'lancamentos'].includes(item.id),
+);
+
+export function isNavItemActive(pathname: string, href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

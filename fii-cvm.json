@@ -1,0 +1,437 @@
+{
+  "generatedAt": "2026-12-26T02:24:12.260Z",
+  "records": {
+    "MXRF11": {
+      "ticker": "MXRF11",
+      "cnpj": "97.521.225/0001-25",
+      "name": "FII MAXI RENDA RL",
+      "segment": "Logística",
+      "vpPerShare": "9.294155",
+      "netEquity": "5271703285.17",
+      "sharesIssued": "567206273",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "GARE11": {
+      "ticker": "GARE11",
+      "cnpj": "37.295.919/0001-60",
+      "name": "FII GUARDIAL LOGISTICA",
+      "segment": "Multicategoria",
+      "vpPerShare": "9.82799",
+      "netEquity": "2842121320.35",
+      "sharesIssued": "289186438",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "CPSH11": {
+      "ticker": "CPSH11",
+      "cnpj": "47.896.665/0001-99",
+      "name": "FII CAPITÂNIA SHOPP",
+      "segment": "Shoppings",
+      "vpPerShare": "11.171417",
+      "netEquity": "1375914651.26",
+      "sharesIssued": "123163844",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "HGLG11": {
+      "ticker": "HGLG11",
+      "cnpj": "11.728.688/0001-47",
+      "name": "PÁTRIA LOG - FUNDO DE INVESTIMENTO IMOBILIÁRIO",
+      "segment": "Multicategoria",
+      "vpPerShare": "166.908162",
+      "netEquity": "7799558815.17",
+      "sharesIssued": "46729643",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "XPML11": {
+      "ticker": "XPML11",
+      "cnpj": "28.757.546/0001-00",
+      "name": "XP MALLS FII",
+      "segment": "Shoppings",
+      "vpPerShare": "104.7579",
+      "netEquity": "7109211779.28",
+      "sharesIssued": "67863252",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "KNCR11": {
+      "ticker": "KNCR11",
+      "cnpj": "16.706.958/0001-32",
+      "name": "KINEA RENDIMENTOS IMOBILIARIOS FII RESPONSABILIDADE LIMITADA",
+      "segment": "Multicategoria",
+      "vpPerShare": "102.397361",
+      "netEquity": "12685640162.14",
+      "sharesIssued": "123886397",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "VISC11": {
+      "ticker": "VISC11",
+      "cnpj": "17.554.274/0001-25",
+      "name": "VINCI SHOPPING CENTERS FUNDO DE INVESTIMENTO IMOBILIÁRIO-FII",
+      "segment": "Shoppings",
+      "vpPerShare": "116.696077",
+      "netEquity": "3364189207.34",
+      "sharesIssued": "28828640",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "BTLG11": {
+      "ticker": "BTLG11",
+      "cnpj": "11.839.593/0001-09",
+      "name": "BTGP LOGISTICA FII",
+      "segment": "Multicategoria",
+      "vpPerShare": "106.198822",
+      "netEquity": "8337919049.71",
+      "sharesIssued": "78512350",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "KNRI11": {
+      "ticker": "KNRI11",
+      "cnpj": "12.005.956/0001-65",
+      "name": "KINEA RENDA IMOBILIARIA FII RESPONSABILIDADE LIMITADA",
+      "segment": "Multicategoria",
+      "vpPerShare": "163.665555",
+      "netEquity": "4616030992.26",
+      "sharesIssued": "28204047",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "XPLG11": {
+      "ticker": "XPLG11",
+      "cnpj": "26.502.794/0001-85",
+      "name": "XP LOG FII RL",
+      "segment": "Logística",
+      "vpPerShare": "104.095382",
+      "netEquity": "5349471884.6",
+      "sharesIssued": "51390097.8938",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "BCRI11": {
+      "ticker": "BCRI11",
+      "cnpj": "22.219.335/0001-38",
+      "name": "BANESTES RECEBIVEIS IMOBILIARIOS FII",
+      "segment": "Outros",
+      "vpPerShare": "83.928314",
+      "netEquity": "525212731.02",
+      "sharesIssued": "6257873",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "HFOF11": {
+      "ticker": "HFOF11",
+      "cnpj": "18.307.582/0001-19",
+      "name": "HEDGE TOP FOFII 3 FUNDO DE INVESTIMENTO IMOBILIÁRIO",
+      "segment": "Multicategoria",
+      "vpPerShare": "7.317249",
+      "netEquity": "1583086735.56",
+      "sharesIssued": "216350000",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "HGRE11": {
+      "ticker": "HGRE11",
+      "cnpj": "09.072.017/0001-29",
+      "name": "PÁTRIA ESCRITÓRIOS FUNDO DE INVESTIMENTO IMOBILIÁRIO",
+      "segment": "Escritórios",
+      "vpPerShare": "149.886044",
+      "netEquity": "2160403180.14",
+      "sharesIssued": "14413638",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "HGRU11": {
+      "ticker": "HGRU11",
+      "cnpj": "29.641.226/0001-53",
+      "name": "PÁTRIA RENDA URBANA - FUNDO DE INVESTIMENTO IMOBILIÁRIO",
+      "segment": "Outros",
+      "vpPerShare": "127.388534",
+      "netEquity": "3212000475.93",
+      "sharesIssued": "25214204",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "HGCR11": {
+      "ticker": "HGCR11",
+      "cnpj": "11.160.521/0001-22",
+      "name": "PÁTRIA RECEBÍVEIS IMOBILIÁRIOS - FII",
+      "segment": "Outros",
+      "vpPerShare": "98.737373",
+      "netEquity": "1522343279.7",
+      "sharesIssued": "15418106",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "JSRE11": {
+      "ticker": "JSRE11",
+      "cnpj": "13.371.132/0001-71",
+      "name": "JS REAL ESTATE MULTIGESTÃO FUNDO DE INVESTIMENTO IMOBILIÁRIO",
+      "segment": "Multicategoria",
+      "vpPerShare": "101.446223",
+      "netEquity": "2106766995.2",
+      "sharesIssued": "20767328",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "BRCR11": {
+      "ticker": "BRCR11",
+      "cnpj": "08.924.783/0001-01",
+      "name": "BC FUND FII",
+      "segment": "Multicategoria",
+      "vpPerShare": "78.286711",
+      "netEquity": "2085417223.31",
+      "sharesIssued": "26638202",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "CPTS11": {
+      "ticker": "CPTS11",
+      "cnpj": "18.979.895/0001-13",
+      "name": "CAPITANIA SEC II FII",
+      "segment": "Outros",
+      "vpPerShare": "8.273292",
+      "netEquity": "3007367768.29",
+      "sharesIssued": "363503147",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "RBRR11": {
+      "ticker": "RBRR11",
+      "cnpj": "29.467.977/0001-03",
+      "name": "PATRIA HIGH G FII",
+      "segment": "Multicategoria",
+      "vpPerShare": "70.443582",
+      "netEquity": "1148249753.64",
+      "sharesIssued": "16300275",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "RBRP11": {
+      "ticker": "RBRP11",
+      "cnpj": "21.408.063/0001-51",
+      "name": "FUNDO DE INVESTIMENTO IMOBILIARIO PÁTRIA PROPERTIES",
+      "segment": "Outros",
+      "vpPerShare": "81.943928",
+      "netEquity": "998010421.55",
+      "sharesIssued": "12179186.9381",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "FEXC11": {
+      "ticker": "FEXC11",
+      "cnpj": "09.552.812/0001-14",
+      "name": "BTG CRÉDITO IMOB FII",
+      "segment": "Outros",
+      "vpPerShare": "10.007598",
+      "netEquity": "995967889.54",
+      "sharesIssued": "99521172",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "DEVA11": {
+      "ticker": "DEVA11",
+      "cnpj": "37.087.810/0001-37",
+      "name": "DEVANT RECEBÍVEIS IMOBILIÁRIOS FII",
+      "segment": "Multicategoria",
+      "vpPerShare": "95.610385",
+      "netEquity": "1342839057.6",
+      "sharesIssued": "14044908",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "BRCO11": {
+      "ticker": "BRCO11",
+      "cnpj": "20.748.515/0001-81",
+      "name": "BRESCO LOGISTICA FUNDO DE INVESTIMENTO IMOBILIÁRIO",
+      "segment": "Logística",
+      "vpPerShare": "114.208283",
+      "netEquity": "2058182081.65",
+      "sharesIssued": "18021303.0001",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "VILG11": {
+      "ticker": "VILG11",
+      "cnpj": "24.853.044/0001-22",
+      "name": "VINCI LOGISTICA FUNDO DE INVESTIMENTO IMOBILIARIO",
+      "segment": "Logística",
+      "vpPerShare": "108.386912",
+      "netEquity": "1625521438.38",
+      "sharesIssued": "14997396",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "ALZR11": {
+      "ticker": "ALZR11",
+      "cnpj": "28.737.771/0001-85",
+      "name": "ALIANZA TRUST FII RL",
+      "segment": "Multicategoria",
+      "vpPerShare": "10.540281",
+      "netEquity": "1730814141.48",
+      "sharesIssued": "164209488",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "IRIM11": {
+      "ticker": "IRIM11",
+      "cnpj": "41.076.564/0001-95",
+      "name": "IRIDIUM CRI FII RL",
+      "segment": "Multicategoria",
+      "vpPerShare": "82.506943",
+      "netEquity": "2906385198.13",
+      "sharesIssued": "35225947",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    },
+    "RBRX11": {
+      "ticker": "RBRX11",
+      "cnpj": "41.088.458/0001-21",
+      "name": "PATRIA PLUS MULT FII",
+      "segment": "Multicategoria",
+      "vpPerShare": "9.140652",
+      "netEquity": "1337773780.64",
+      "sharesIssued": "146354302",
+      "dataBaseVP": "2026-11-01",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-26T02:24:12.260Z",
+        "referenceDate": "2026-11-01",
+        "isStale": false
+      }
+    }
+  }
+}
