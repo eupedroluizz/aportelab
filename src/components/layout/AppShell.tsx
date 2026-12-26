@@ -9,7 +9,7 @@ import { BottomNav } from './BottomNav';
 import { CvmFooter } from './CvmFooter';
 import { DemoBanner } from './DemoBanner';
 import { Header, type BackupStatus } from './Header';
-import { Sidebar } from './Sidebar';
+import { Sidebar, useSidebarExpanded } from './Sidebar';
 import { TickerBar } from './TickerBar';
 
 export interface AppShellProps {
@@ -44,6 +44,7 @@ export function AppShell({
   className,
 }: AppShellProps) {
   const { zenMode } = useZenMode();
+  const [sidebarExpanded] = useSidebarExpanded();
 
   return (
     <div className={cn('min-h-screen overflow-x-clip bg-canvas text-foreground', className)}>
@@ -56,7 +57,12 @@ export function AppShell({
 
       <Sidebar />
 
-      <div className="flex min-h-screen min-w-0 flex-col md:pl-[68px]">
+      <div
+        className={cn(
+          'flex min-h-screen min-w-0 flex-col transition-[padding] duration-200',
+          sidebarExpanded ? 'md:pl-[220px]' : 'md:pl-[68px]',
+        )}
+      >
         <Header backupStatus={backupStatus} actions={headerActions} />
 
         {demoMode ? (

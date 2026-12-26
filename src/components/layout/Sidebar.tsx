@@ -1,63 +1,219 @@
 'use client';
 
+import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
-import { isNavItemActive, NAV_ITEMS } from './nav-items';
+import {
+  isNavItemActive,
+  NAV_ITEMS,
+  SECONDARY_NAV_ITEMS,
+  type NavItem,
+} from './nav-items';
+
+export const SIDEBAR_STORAGE_KEY = 'aportelab:sidebar-expanded';
+export const SIDEBAR_COLLAPSED_WIDTH = 68;
+export const SIDEBAR_EXPANDED_WIDTH = 220;
+const SIDEBAR_EXPANDED_EVENT = 'aportelab:sidebar-expanded-change';
+
+let fallbackSidebarExpanded = false;
+
+function readSidebarExpanded(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+  } catch {
+    return fallbackSidebarExpanded;
+  }
+}
+
+function subscribeSidebarExpanded(callback: () => void): () => void {
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== SIDEBAR_STORAGE_KEY) return;
+    callback();
+  };
+
+  window.addEventListener(SIDEBAR_EXPANDED_EVENT, callback);
+  window.addEventListener('storage', handleStorage);
+
+  return () => {
+    window.removeEventListener(SIDEBAR_EXPANDED_EVENT, callback);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
 
 /**
- * Thin desktop icon rail (`hidden md:flex`). Owns the canonical
- * `nav-link-*` data-testid contract for browser agents.
+ * Persists the desktop sidebar expanded/collapsed state in `localStorage` and
+ * keeps every consumer (Sidebar and AppShell content offset) in sync.
+ */
+export function useSidebarExpanded(): [boolean, () => void] {
+  const expanded = React.useSyncExternalStore(
+    subscribeSidebarExpanded,
+    readSidebarExpanded,
+    () => false,
+  );
+
+  const toggle = React.useCallback(() => {
+    const next = !readSidebarExpanded();
+    fallbackSidebarExpanded = next;
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+    } catch {
+      // Storage unavailable: keep the in-memory fallback state.
+    }
+    window.dispatchEvent(new Event(SIDEBAR_EXPANDED_EVENT));
+  }, []);
+
+  return [expanded, toggle];
+}
+
+function SidebarLink({
+  item,
+  active,
+  expanded,
+}: {
+  item: NavItem;
+  active: boolean;
+  expanded: boolean;
+}) {
+  const Icon = item.icon;
+
+  return (
+    <Link
+      href={item.href}
+      data-testid={item.testId}
+      aria-label={item.label}
+      aria-current={active ? 'page' : undefined}
+      title={item.label}
+      className={cn(
+        'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+        expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
+        active &&
+          'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
+      )}
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
+      {expanded ? (
+        <span className="truncate text-sm font-medium">{item.label}</span>
+      ) : (
+        <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
+          {item.label}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/**
+ * Desktop navigation sidebar (`hidden md:flex`). Collapsed by default as a
+ * 68px icon rail and expandable to 220px with icon + label, persisting the
+ * preference in `localStorage`. Owns the canonical `nav-link-*` data-testid
+ * contract for browser agents.
  */
 export function Sidebar() {
   const pathname = usePathname();
+  const [expanded, toggleExpanded] = useSidebarExpanded();
 
   return (
     <aside
       aria-label="Navegação principal"
-      className="fixed inset-y-0 left-0 z-40 hidden w-[68px] flex-col items-center border-r border-sidebar-border bg-sidebar md:flex"
+      data-expanded={expanded ? 'true' : 'false'}
+      style={{
+        width: expanded ? SIDEBAR_EXPANDED_WIDTH : SIDEBAR_COLLAPSED_WIDTH,
+      }}
+      className={cn(
+        'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex',
+        expanded ? 'items-stretch' : 'items-center',
+      )}
     >
       <Link
         href="/"
         aria-label="AporteLab — Visão Geral"
-        className="flex h-14 w-full items-center justify-center border-b border-sidebar-border outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
+        className={cn(
+          'flex h-14 w-full shrink-0 items-center border-b border-sidebar-border outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+          expanded ? 'justify-start gap-2.5 px-3' : 'justify-center',
+        )}
       >
-        <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
           AL
         </span>
+        {expanded ? (
+          <span className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
+            AporteLab
+          </span>
+        ) : null}
       </Link>
 
-      <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto py-3">
-        {NAV_ITEMS.map((item) => {
-          const active = isNavItemActive(pathname, item.href);
-          const Icon = item.icon;
-
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              data-testid={item.testId}
-              aria-label={item.label}
-              aria-current={active ? 'page' : undefined}
-              title={item.label}
-              className={cn(
-                'group relative flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
-                active &&
-                  'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
-              )}
-            >
-              <Icon aria-hidden="true" className="size-5" />
-              <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
+      <nav
+        aria-label="Seções principais"
+        className={cn(
+          'flex w-full min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-3',
+          expanded ? 'items-stretch px-2' : 'items-center',
+        )}
+      >
+        {NAV_ITEMS.map((item) => (
+          <SidebarLink
+            key={item.id}
+            item={item}
+            active={isNavItemActive(pathname, item.href)}
+            expanded={expanded}
+          />
+        ))}
       </nav>
 
-      <div className="flex flex-col items-center gap-1 pb-3">
-        <span className="text-[10px] font-medium text-muted-foreground">v1.0</span>
+      <div
+        className={cn(
+          'flex w-full flex-col gap-1 border-t border-sidebar-border pt-2 pb-2',
+          expanded ? 'items-stretch px-2' : 'items-center',
+        )}
+      >
+        {SECONDARY_NAV_ITEMS.map((item) => (
+          <SidebarLink
+            key={item.id}
+            item={item}
+            active={isNavItemActive(pathname, item.href)}
+            expanded={expanded}
+          />
+        ))}
+      </div>
+
+      <div
+        className={cn(
+          'flex w-full flex-col gap-1 pb-3',
+          expanded ? 'items-stretch px-2' : 'items-center',
+        )}
+      >
+        <button
+          type="button"
+          data-testid="sidebar-toggle"
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Recolher menu lateral' : 'Expandir menu lateral'}
+          title={expanded ? 'Recolher menu lateral' : 'Expandir menu lateral'}
+          onClick={toggleExpanded}
+          className={cn(
+            'flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+            expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
+          )}
+        >
+          {expanded ? (
+            <>
+              <PanelLeftClose aria-hidden="true" className="size-5 shrink-0" />
+              <span className="truncate text-sm font-medium">Recolher</span>
+            </>
+          ) : (
+            <PanelLeftOpen aria-hidden="true" className="size-5 shrink-0" />
+          )}
+        </button>
+        <span
+          className={cn(
+            'text-[10px] font-medium text-muted-foreground',
+            expanded && 'px-3',
+          )}
+        >
+          v1.0
+        </span>
       </div>
     </aside>
   );

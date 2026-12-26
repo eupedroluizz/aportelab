@@ -9,11 +9,13 @@ import {
   EyeOff,
   Menu,
   Moon,
+  Plus,
   ShieldCheck,
   Sparkles,
   Sun,
 } from 'lucide-react';
 
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -26,7 +28,7 @@ import {
 import { useZenMode } from '@/hooks/useZenMode';
 import { cn } from '@/lib/utils';
 import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
-import { NAV_ITEMS } from './nav-items';
+import { NAV_ITEMS, SECONDARY_NAV_ITEMS } from './nav-items';
 
 export type BackupStatus = 'ok' | 'pending' | 'never';
 
@@ -122,6 +124,21 @@ export function Header({
                 </Link>
               );
             })}
+            <div className="my-1 h-px bg-border" aria-hidden="true" />
+            {SECONDARY_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  data-testid={`mobile-nav-${item.id}`}
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
         </DialogContent>
       </Dialog>
@@ -163,6 +180,17 @@ export function Header({
         {actions}
 
         <Link
+          href="/lancamentos?novo=1"
+          data-testid="header-new-contribution-link"
+          aria-label="Novo Aporte"
+          title="Novo Aporte"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-primary transition-colors outline-none hover:bg-primary/10 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <Plus aria-hidden="true" className="size-5" />
+          <span className="hidden xl:inline">Novo Aporte</span>
+        </Link>
+
+        <Link
           href="/ia"
           data-testid="header-ai-link"
           aria-label="Abrir Central de IA"
@@ -172,19 +200,22 @@ export function Header({
           <Sparkles aria-hidden="true" className="size-5" />
         </Link>
 
-        <Link
-          href="/lancamentos#backup"
-          data-testid="backup-status-badge"
-          aria-label={`Status de backup: ${backup.label}`}
-          title={backup.label}
-          className={cn(
-            'hidden items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap sm:inline-flex',
-            backup.className,
-          )}
-        >
-          <BackupIcon aria-hidden="true" className="size-3" />
-          <span className="hidden lg:inline">{backup.label}</span>
-        </Link>
+        <div className="hidden items-center gap-1 sm:flex">
+          <Link
+            href="/lancamentos#backup"
+            data-testid="backup-status-badge"
+            aria-label={`Status de backup: ${backup.label}`}
+            title={backup.label}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+              backup.className,
+            )}
+          >
+            <BackupIcon aria-hidden="true" className="size-3" />
+            <span className="hidden lg:inline">{backup.label}</span>
+          </Link>
+          <GlossaryHelp termKey="sem_backup" side="bottom" align="end" />
+        </div>
 
         <Button
           type="button"
