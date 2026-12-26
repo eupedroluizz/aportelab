@@ -95,23 +95,25 @@ export function WalletPage() {
     return map;
   }, [state]);
 
-  const ownedRows = React.useMemo<WalletRow[]>(() => {
+  const portfolioRows = React.useMemo<WalletRow[]>(() => {
     if (!evaluation) return [];
-    return evaluation.positions
-      .filter((position) => {
-        const qty = parseDecimalSafe(position.qty);
-        return qty !== null && qty.gt(0);
-      })
-      .map((snapshot) => {
-        const asset = assetById.get(snapshot.assetId);
-        return {
-          snapshot,
-          name: asset?.name,
-          sector: asset?.sector,
-          inWatchlist: false,
-        };
-      });
+    return evaluation.positions.map((snapshot) => {
+      const asset = assetById.get(snapshot.assetId);
+      return {
+        snapshot,
+        name: asset?.name,
+        sector: asset?.sector,
+        inWatchlist: false,
+      };
+    });
   }, [evaluation, assetById]);
+
+  const ownedRows = React.useMemo<WalletRow[]>(() => {
+    return portfolioRows.filter((row) => {
+      const qty = parseDecimalSafe(row.snapshot.qty);
+      return qty !== null && qty.gt(0);
+    });
+  }, [portfolioRows]);
 
   const watchlistRows = React.useMemo<WalletRow[]>(() => {
     if (!evaluation) return [];
@@ -129,13 +131,13 @@ export function WalletPage() {
   const allRows = React.useMemo<WalletRow[]>(() => {
     const seen = new Set<string>();
     const rows: WalletRow[] = [];
-    for (const row of [...ownedRows, ...watchlistRows]) {
+    for (const row of [...portfolioRows, ...watchlistRows]) {
       if (seen.has(row.snapshot.assetId)) continue;
       seen.add(row.snapshot.assetId);
       rows.push(row);
     }
     return rows;
-  }, [ownedRows, watchlistRows]);
+  }, [portfolioRows, watchlistRows]);
 
   const baseRows = tab === 'owned' ? ownedRows : tab === 'watchlist' ? watchlistRows : allRows;
 

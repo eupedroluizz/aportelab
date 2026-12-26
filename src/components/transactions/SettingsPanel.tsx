@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { clearLocalProfile } from '@/components/onboarding/local-profile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -176,6 +177,7 @@ export function SettingsPanel() {
         return;
       }
       clearOnboardingDone();
+      clearLocalProfile();
       setIsResetOpen(false);
       toast.success('Carteira redefinida para o estado inicial.');
     } catch {

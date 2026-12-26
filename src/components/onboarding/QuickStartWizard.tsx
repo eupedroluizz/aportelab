@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,6 +38,7 @@ import {
 import {
   hashPinSha256,
   saveLocalProfile,
+  unlockSession,
 } from './local-profile';
 
 export interface QuickStartWizardProps {
@@ -47,11 +49,16 @@ export interface QuickStartWizardProps {
 
 type WizardStep = 1 | 2 | 3 | 4;
 
+interface SelectedWizardAsset extends B3CatalogEntry {
+  status: AssetStatus;
+}
+
 export function QuickStartWizard({
   open,
   onOpenChange,
   onComplete,
 }: QuickStartWizardProps) {
+  const router = useRouter();
   const { portfolio, markOnboardingDone } = useAppWorkspace();
   const [step, setStep] = React.useState<WizardStep>(1);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -64,7 +71,9 @@ export function QuickStartWizard({
   const [pin, setPin] = React.useState('');
 
   // Step 2: Assets
-  const [selectedAssets, setSelectedAssets] = React.useState<B3CatalogEntry[]>([]);
+  const [selectedAssets, setSelectedAssets] = React.useState<
+    SelectedWizardAsset[]
+  >([]);
   const [assetStatus, setAssetStatus] = React.useState<AssetStatus>('portfolio');
   const [currentTicker, setCurrentTicker] = React.useState('');
 
@@ -101,7 +110,7 @@ export function QuickStartWizard({
       toast.error('Este ativo já foi adicionado.');
       return;
     }
-    setSelectedAssets([...selectedAssets, entry]);
+    setSelectedAssets([...selectedAssets, { ...entry, status: assetStatus }]);
     setCurrentTicker('');
   };
 
@@ -109,7 +118,7 @@ export function QuickStartWizard({
     setSelectedAssets(selectedAssets.filter((a) => a.ticker !== ticker));
   };
 
-  async function handleFinish() {
+  async function handleFinish(options?: { redirectToHelp?: boolean }) {
     setIsSaving(true);
     setError(null);
 
@@ -123,11 +132,14 @@ export function QuickStartWizard({
         pinHashSha256: pinHash,
         hasLocalLock: !!pin,
       });
+      if (pin) {
+        unlockSession();
+      }
 
       // 2. Create Portfolio State
       const now = new Date().toISOString();
       const next = createEmptyPortfolioState(walletName || 'Minha Carteira');
-      
+
       next.portfolio = {
         ...next.portfolio,
         name: walletName || 'Minha Carteira',
@@ -135,21 +147,32 @@ export function QuickStartWizard({
         updatedAt: now,
       };
 
-      // 3. Add Selected Assets (distribute 100% evenly when added to portfolio)
-      const count = selectedAssets.length;
-      const baseWeight = count > 0 ? Math.floor((10000 / count)) / 100 : 0;
+      // 3. Add Selected Assets (distribute 100% evenly among portfolio assets)
+      const portfolioAssets = selectedAssets.filter(
+        (item) => item.status === 'portfolio',
+      );
+      const portfolioCount = portfolioAssets.length;
+      const baseWeight =
+        portfolioCount > 0 ? Math.floor(10000 / portfolioCount) / 100 : 0;
       const remainder =
-        count > 0 ? Math.round((100 - baseWeight * count) * 100) / 100 : 0;
+        portfolioCount > 0
+          ? Math.round((100 - baseWeight * portfolioCount) * 100) / 100
+          : 0;
 
+      let portfolioIndex = 0;
       selectedAssets.forEach((entry, index) => {
+        const isPortfolio = entry.status === 'portfolio';
         const weight =
-          assetStatus === 'portfolio' && count > 0
+          isPortfolio && portfolioCount > 0
             ? String(
-                index === 0
+                portfolioIndex === 0
                   ? Math.round((baseWeight + remainder) * 100) / 100
                   : baseWeight,
               )
             : '0';
+        if (isPortfolio) {
+          portfolioIndex += 1;
+        }
         const asset = createDefaultAsset({
           ticker: entry.ticker,
           assetClass: entry.assetClass as AssetClass,
@@ -159,7 +182,7 @@ export function QuickStartWizard({
         // Manually set extra fields from catalog
         asset.name = entry.name;
         asset.sector = entry.sector;
-        asset.status = assetStatus;
+        asset.status = entry.status;
 
         next.assets.push(asset);
       });
@@ -195,6 +218,9 @@ export function QuickStartWizard({
       toast.success('Onboarding concluído! Bem-vindo.');
       onOpenChange(false);
       onComplete?.();
+      if (options?.redirectToHelp) {
+        router.push('/ajuda');
+      }
     } catch (err) {
       console.error(err);
       setError('Não foi possível salvar as configurações. Tente novamente.');
@@ -219,16 +245,28 @@ export function QuickStartWizard({
             </div>
             <h2 className="text-sm font-semibold">Configuração Inicial ({step}/4)</h2>
           </div>
-          <div className="flex gap-1">
-            {[1, 2, 3, 4].map((s) => (
-              <div
-                key={s}
-                className={cn(
-                  'h-1.5 w-6 rounded-full transition-colors',
-                  s <= step ? 'bg-primary' : 'bg-muted'
-                )}
-              />
-            ))}
+          <div className="flex items-center gap-3">
+            <div className="flex gap-1">
+              {[1, 2, 3, 4].map((s) => (
+                <div
+                  key={s}
+                  className={cn(
+                    'h-1.5 w-6 rounded-full transition-colors',
+                    s <= step ? 'bg-primary' : 'bg-muted',
+                  )}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              data-testid="quick-start-close-btn"
+              aria-label="Cancelar e fechar configuração inicial"
+              onClick={() => onOpenChange(false)}
+              disabled={isSaving}
+              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
           </div>
         </div>
 
@@ -346,10 +384,16 @@ export function QuickStartWizard({
                       {selectedAssets.map((asset) => (
                         <div
                           key={asset.ticker}
+                          data-testid={`wizard-chip-${asset.ticker}`}
                           className="flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5"
                         >
                           <span className="text-sm font-bold">{asset.ticker}</span>
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            {asset.status === 'portfolio' ? 'Carteira' : 'Radar'}
+                          </span>
                           <button
+                            type="button"
+                            aria-label={`Remover ${asset.ticker}`}
                             onClick={() => removeAsset(asset.ticker)}
                             className="rounded-full p-0.5 hover:bg-negative/10 hover:text-negative"
                           >
@@ -530,9 +574,12 @@ export function QuickStartWizard({
 
               <div className="flex flex-col gap-2">
                 <Button
+                  type="button"
                   variant="outline"
+                  data-testid="quick-start-tutorial-btn"
                   className="w-full"
-                  onClick={() => window.open('/ajuda', '_blank')}
+                  disabled={isSaving}
+                  onClick={() => void handleFinish({ redirectToHelp: true })}
                 >
                   Ver Tutorial Completo
                 </Button>
@@ -585,7 +632,7 @@ export function QuickStartWizard({
             ) : (
               <Button
                 data-testid="quick-start-submit-btn"
-                onClick={handleFinish}
+                onClick={() => void handleFinish()}
                 disabled={isSaving}
                 className="min-w-[140px]"
               >
