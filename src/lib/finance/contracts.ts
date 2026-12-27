@@ -5,10 +5,12 @@
 
 import type {
   AssetClass,
+  AssetCurrency,
   AssetGoalBasis,
   AssetId,
   AssetStatus,
   CivilDate,
+  CustodyJurisdiction,
   CustomGoalType,
   DecimalString,
   PortfolioState,
@@ -269,12 +271,21 @@ export interface SimulationPlan {
 }
 
 /**
- * Brazilian IRPF 2026 tax bucket types (IN RFB 1.585/2015, LC 224/2025, Lei 15.270/2025).
+ * Brazilian IRPF 2026 tax bucket types (IN RFB 1.585/2015, Lei 14.754/2023,
+ * LC 224/2025, Lei 15.270/2025).
  */
-export type TaxBucket = 'COMMON_SWING' | 'DAY_TRADE' | 'FII';
+export type TaxBucket =
+  | 'COMMON_SWING'
+  | 'DAY_TRADE'
+  | 'FII'
+  | 'CRYPTO_BR'
+  | 'OFFSHORE_ANNUAL'
+  | 'WITHHELD_SOURCE';
+
+export type TaxDarfCode = '6015' | '4600' | null;
 
 export interface MonthlyTaxSummary {
-  /** YYYY-MM */
+  /** YYYY-MM (or YYYY for annual offshore bucket summaries) */
   month: string;
   bucket: TaxBucket;
   grossSales: DecimalString;
@@ -287,7 +298,161 @@ export interface MonthlyTaxSummary {
   darfAccumulatedIn: DecimalString;
   darfPayableNow: DecimalString;
   darfCarryForwardOut: DecimalString;
-  darfCode: '6015';
+  darfCode: TaxDarfCode;
+}
+
+export type TaxDomainId =
+  | 'B3_DARF_6015'
+  | 'CRYPTO_BR_4600'
+  | 'OFFSHORE_ANNUAL_15'
+  | 'WITHHELD_SOURCE';
+
+export interface TaxDomainSummary {
+  domain: TaxDomainId;
+  label: string;
+  darfCode: TaxDarfCode;
+  periodicity: 'MONTHLY' | 'ANNUAL' | 'AT_SOURCE';
+  totalGrossSales: DecimalString;
+  totalNetGain: DecimalString;
+  totalTaxableBase: DecimalString;
+  totalTaxDue: DecimalString;
+  totalDarfPayable: DecimalString;
+  carryForwardLossEnd: DecimalString;
+  darfCarryForwardEnd: DecimalString;
+  monthlySummaries: MonthlyTaxSummary[];
+}
+
+export interface BensEDireitosItem {
+  assetId: AssetId;
+  ticker: TickerSymbol;
+  name?: string;
+  assetClass: AssetClass;
+  cnpj?: string;
+  qty: DecimalString;
+  averagePrice: DecimalString;
+  fiscalCostBasisBrl: DecimalString;
+  currency: AssetCurrency;
+  custodyJurisdiction?: CustodyJurisdiction;
+  discriminationText: string;
+}
+
+export interface DividendTaxAlert {
+  /** YYYY-MM */
+  month: string;
+  assetId: AssetId;
+  ticker: TickerSymbol;
+  kind: 'DIVIDEND_50K_THRESHOLD' | 'JCP_WITHHOLDING_2026';
+  grossAmount: DecimalString;
+  withholdingTax: DecimalString;
+  netAmount: DecimalString;
+  taxRate: DecimalString;
+  thresholdExceeded: boolean;
+  message: string;
+}
+
+export interface DividendAnnualSummary {
+  taxYear: number;
+  exemptDividendsTotal: DecimalString;
+  fiiYieldsTotal: DecimalString;
+  jcpGrossTotal: DecimalString;
+  jcpWithholdingTotal: DecimalString;
+  jcpNetTotal: DecimalString;
+  foreignWithholdingTotal: DecimalString;
+  alerts: DividendTaxAlert[];
+}
+
+export interface FullTaxReport {
+  taxYear: number;
+  asOfDate: CivilDate;
+  b3Monthly: MonthlyTaxSummary[];
+  domains: TaxDomainSummary[];
+  bensEDireitos: BensEDireitosItem[];
+  dividendsSummary: DividendAnnualSummary;
+}
+
+/**
+ * Monthly planning & waterfall allocation contracts (v1.2a).
+ */
+export interface WaterfallStepAllocation {
+  stepId: string;
+  priority: number;
+  label: string;
+  targetPiggyBankId: string;
+  targetAmount: DecimalString | null;
+  alreadyFilled: DecimalString;
+  allocatedAmount: DecimalString;
+  remainingToFill: DecimalString;
+  isRemainder: boolean;
+}
+
+export interface WaterfallAllocationResult {
+  waterfallId: string;
+  receivedAmount: DecimalString;
+  totalAllocated: DecimalString;
+  unallocatedRemainder: DecimalString;
+  steps: WaterfallStepAllocation[];
+}
+
+export type MonthlyAuditIssueCode =
+  | 'DISTRIBUTION_MISMATCH'
+  | 'LEAD_TIME_VIOLATION'
+  | 'PROJECTED_NEGATIVE_BALANCE'
+  | 'ORIGIN_RESTRICTION_VIOLATION';
+
+export interface MonthlyAuditIssue {
+  code: MonthlyAuditIssueCode;
+  severity: 'WARNING' | 'CRITICAL';
+  /** YYYY-MM */
+  yearMonth: string;
+  piggyBankId?: string;
+  ruleId?: string;
+  templateId?: string;
+  shortfallAmount?: DecimalString;
+  message: string;
+}
+
+export interface MonthlyProjectionPoint {
+  /** YYYY-MM */
+  yearMonth: string;
+  totalInflows: DecimalString;
+  totalOutflows: DecimalString;
+  netFlow: DecimalString;
+  endingBalanceByPiggyBank: Record<string, DecimalString>;
+  totalEndingBalance: DecimalString;
+}
+
+export interface MonthlyChecklistItem {
+  ruleId: string;
+  name: string;
+  piggyBankId: string;
+  dueDayOfMonth?: number;
+  plannedAmount: DecimalString;
+  actualAmount: DecimalString | null;
+  savingsAmount: DecimalString;
+  completed: boolean;
+  executionId?: string;
+}
+
+export interface MonthlyChecklist {
+  /** YYYY-MM */
+  yearMonth: string;
+  plannedWithdrawals: MonthlyChecklistItem[];
+  totalPlannedWithdrawals: DecimalString;
+  totalActualWithdrawals: DecimalString;
+  totalSavings: DecimalString;
+  plannedInflows: DecimalString;
+  recordedInflows: DecimalString;
+}
+
+export interface MonthlyPlanEvaluation {
+  enabled: boolean;
+  asOfDate: CivilDate;
+  /** YYYY-MM */
+  currentYearMonth: string;
+  checklist: MonthlyChecklist;
+  issues: MonthlyAuditIssue[];
+  projection: MonthlyProjectionPoint[];
+  isShielded: boolean;
 }
 
 /**

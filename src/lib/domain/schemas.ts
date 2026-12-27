@@ -17,6 +17,7 @@ import {
   POSITIVE_DECIMAL_STRING_REGEX,
   SAFE_ENTITY_ID_REGEX,
   SCHEMA_VERSION,
+  YEAR_MONTH_REGEX,
 } from './constants';
 
 function isValidCivilDate(date: string): boolean {
@@ -87,6 +88,10 @@ export const IsoTimestampSchema = z
   .string()
   .regex(ISO_TIMESTAMP_REGEX, 'Expected an ISO-8601 timestamp with timezone');
 
+export const YearMonthSchema = z
+  .string()
+  .regex(YEAR_MONTH_REGEX, 'Expected a YearMonth in YYYY-MM format');
+
 /**
  * Enum schemas.
  */
@@ -98,9 +103,78 @@ export const AssetClassSchema = z.enum([
   'ETF',
   'BDR',
   'FIXED_INCOME',
+  'FUND',
   'INTERNATIONAL',
   'CRYPTO',
 ]);
+
+export const AssetCurrencySchema = z.enum(['BRL', 'USD']);
+
+export const CustodyJurisdictionSchema = z.enum([
+  'BR_EXCHANGE',
+  'FOREIGN_EXCHANGE',
+  'SELF_CUSTODY',
+]);
+
+export const FixedIncomeSubTypeSchema = z.enum([
+  'TESOURO_SELIC',
+  'TESOURO_IPCA',
+  'TESOURO_PREFIXADO',
+  'TESOURO_RENDA_MAIS',
+  'TESOURO_EDUCA_MAIS',
+  'CDB',
+  'RDB',
+  'LCI',
+  'LCA',
+  'CRI',
+  'CRA',
+  'DEBENTURE',
+  'DEBENTURE_INCENTIVADA',
+]);
+
+export const FixedIncomeIndexerSchema = z.enum([
+  'CDI',
+  'SELIC',
+  'IPCA',
+  'PREFIXADO',
+  'IGPM',
+]);
+
+export const FixedIncomeRateModeSchema = z.enum(['PCT_CDI', 'SPREAD', 'FIXED']);
+
+export const FixedIncomeLiquiditySchema = z.enum([
+  'DAILY',
+  'MATURITY',
+  'GRACE_PERIOD',
+]);
+
+export const FixedIncomeSpecSchema = z.strictObject({
+  subType: FixedIncomeSubTypeSchema,
+  indexer: FixedIncomeIndexerSchema,
+  rateMode: FixedIncomeRateModeSchema,
+  ratePct: DecimalStringSchema,
+  maturityDate: CivilDateSchema.optional(),
+  issueDate: CivilDateSchema.optional(),
+  issuer: z.string().max(160).optional(),
+  liquidity: FixedIncomeLiquiditySchema.optional(),
+  isTaxExempt: z.boolean().optional(),
+  tesouroCode: z.string().max(64).optional(),
+  manualUnitPrice: PositiveDecimalStringSchema.optional(),
+});
+
+export const FundTaxRegimeSchema = z.enum([
+  'LONG_TERM',
+  'SHORT_TERM',
+  'EQUITY_FUND',
+  'PGBL',
+  'VGBL',
+]);
+
+export const FundSpecSchema = z.strictObject({
+  cnpj: z.string().min(11).max(20),
+  fundTaxRegime: FundTaxRegimeSchema,
+  hasComeCotas: z.boolean(),
+});
 
 export const AssetStatusSchema = z.enum(['portfolio', 'watchlist']);
 
@@ -146,6 +220,7 @@ export const CorporateActionTypeSchema = z.enum([
   'BONUS',
   'AMORTIZATION',
   'TICKER_CHANGE',
+  'COME_COTAS',
 ]);
 
 export const DividendTypeSchema = z.enum(['DIVIDEND', 'JCP', 'FII_YIELD']);
@@ -201,6 +276,17 @@ export const PiggyBankEntryTypeSchema = z.enum([
 ]);
 
 export const CustodyPoolStatusSchema = z.enum(['ACTIVE', 'DISBANDED']);
+
+export const IncomeSourceKindSchema = z.enum([
+  'FIXED_RECURRING',
+  'EXTRA_VARIABLE',
+]);
+
+export const MonthlyExecutionKindSchema = z.enum([
+  'WATERFALL',
+  'DISTRIBUTION',
+  'EXPENSE_CHECKLIST',
+]);
 
 /**
  * Route/API allowlist schemas.
@@ -309,6 +395,142 @@ export const PiggyBankEntrySchema = z.strictObject({
   note: z.string().max(500).optional(),
 });
 
+export const IncomeSourceSchema = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
+  name: z.string().min(1).max(160),
+  kind: IncomeSourceKindSchema,
+  expectedAmount: PositiveDecimalStringSchema.optional(),
+  expectedDayOfMonth: z.number().int().min(1).max(31).optional(),
+  active: z.boolean(),
+  note: z.string().max(500).optional(),
+});
+
+export const WaterfallStepSchema = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
+  priority: z.number().int().min(1),
+  label: z.string().min(1).max(160),
+  targetPiggyBankId: z.string().min(1).max(128),
+  targetAmount: PositiveDecimalStringSchema.optional(),
+  isRemainder: z.boolean().optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const IncomeWaterfallSchema = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
+  name: z.string().min(1).max(160),
+  incomeSourceId: z.string().min(1).max(128).optional(),
+  originKind: IncomeOriginKindSchema,
+  steps: z.array(WaterfallStepSchema).max(50),
+  active: z.boolean(),
+  note: z.string().max(500).optional(),
+});
+
+export const ScheduledAmountChangeSchema = z.strictObject({
+  effectiveFromYearMonth: YearMonthSchema,
+  amount: PositiveDecimalStringSchema,
+  note: z.string().max(500).optional(),
+});
+
+export const PlannedExpenseRuleSchema = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
+  name: z.string().min(1).max(160),
+  piggyBankId: z.string().min(1).max(128),
+  amount: PositiveDecimalStringSchema,
+  dueDayOfMonth: z.number().int().min(1).max(31).optional(),
+  leadTimeMonths: z.number().int().min(0).max(24),
+  activeMonthsOfYear: z.array(z.number().int().min(1).max(12)).max(12).optional(),
+  excludedYearMonths: z.array(YearMonthSchema).max(60).optional(),
+  scheduledChanges: z.array(ScheduledAmountChangeSchema).max(24).optional(),
+  active: z.boolean(),
+  note: z.string().max(500).optional(),
+});
+
+export const MonthlyDistributionSliceSchema = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
+  piggyBankId: z.string().min(1).max(128),
+  amount: PositiveDecimalStringSchema,
+  originKind: IncomeOriginKindSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const MonthlyPlanTemplateSchema = z.strictObject({
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
+  name: z.string().min(1).max(160),
+  incomeSourceId: z.string().min(1).max(128).optional(),
+  slices: z.array(MonthlyDistributionSliceSchema).max(50),
+  active: z.boolean(),
+  note: z.string().max(500).optional(),
+});
+
+export const MonthlyExecutionRecordSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  yearMonth: YearMonthSchema,
+  date: CivilDateSchema,
+  kind: MonthlyExecutionKindSchema,
+  waterfallId: z.string().min(1).max(128).optional(),
+  templateId: z.string().min(1).max(128).optional(),
+  ruleId: z.string().min(1).max(128).optional(),
+  incomeSourceId: z.string().min(1).max(128).optional(),
+  plannedAmount: NonNegativeDecimalStringSchema.optional(),
+  actualAmount: NonNegativeDecimalStringSchema,
+  savingsAmount: NonNegativeDecimalStringSchema.optional(),
+  savingsRedirectPiggyBankId: z.string().min(1).max(128).optional(),
+  generatedEntryIds: z.array(z.string().min(1).max(128)),
+  note: z.string().max(500).optional(),
+});
+
+export const MonthlyPlanningStateSchema = z.strictObject({
+  enabled: z.boolean(),
+  defaultWithdrawalDay: z.number().int().min(1).max(31),
+  incomeSources: z.array(IncomeSourceSchema),
+  waterfalls: z.array(IncomeWaterfallSchema),
+  expenseRules: z.array(PlannedExpenseRuleSchema),
+  planTemplates: z.array(MonthlyPlanTemplateSchema),
+  executions: z.array(MonthlyExecutionRecordSchema),
+});
+
 export const PortfolioSchema = z.strictObject({
   id: z.string().min(1).max(128),
   name: z.string().min(1).max(120),
@@ -341,6 +563,10 @@ export const AssetConfigSchema = z.strictObject({
   targetDate: CivilDateSchema.optional(),
   priorityOrder: z.number().int().min(1).optional(),
   phaseGroup: z.number().int().min(1).max(12).optional(),
+  fixedIncomeSpec: FixedIncomeSpecSchema.optional(),
+  fundSpec: FundSpecSchema.optional(),
+  currency: AssetCurrencySchema.optional(),
+  custodyJurisdiction: CustodyJurisdictionSchema.optional(),
   manualOverrides: AssetManualOverridesSchema.optional(),
   thesisNotes: z.string().max(4000).optional(),
 });
@@ -380,6 +606,9 @@ export const OrderSchema = z.strictObject({
   fees: NonNegativeDecimalStringSchema,
   isEstimatedPrice: z.boolean(),
   fundedBy: OrderFundingSourceSchema,
+  currency: AssetCurrencySchema.optional(),
+  fxRateToBrl: PositiveDecimalStringSchema.optional(),
+  foreignWithholdingTax: NonNegativeDecimalStringSchema.optional(),
   sequence: z.number().int().min(0).optional(),
   note: z.string().max(500).optional(),
 });
@@ -410,6 +639,9 @@ export const DividendEventSchema = z.strictObject({
   taxRate: NonNegativeDecimalStringSchema,
   qtyAtExDate: NonNegativeDecimalStringSchema.optional(),
   perUnitGross: NonNegativeDecimalStringSchema.optional(),
+  currency: AssetCurrencySchema.optional(),
+  fxRateToBrl: PositiveDecimalStringSchema.optional(),
+  foreignWithholdingTax: NonNegativeDecimalStringSchema.optional(),
   note: z.string().max(500).optional(),
 });
 
@@ -452,6 +684,7 @@ export const PortfolioStateSchema = z.strictObject({
   piggyBanks: z.array(PiggyBankSchema),
   custodyPools: z.array(CustodyPoolSchema),
   piggyBankEntries: z.array(PiggyBankEntrySchema),
+  monthlyPlanning: MonthlyPlanningStateSchema,
   appliedPatches: z.array(AppliedPatchRecordSchema),
 });
 

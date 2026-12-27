@@ -4,8 +4,8 @@
  */
 
 export const APP_NAME = 'aportelab' as const;
-export const SCHEMA_VERSION = 3 as const;
-export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3] as const;
+export const SCHEMA_VERSION = 4 as const;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4] as const;
 export const PATCH_KIND = 'aportelab.patch' as const;
 export const DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID = 'default-investment-cash' as const;
 
@@ -39,7 +39,11 @@ export const STOCK_SWING_EXEMPTION_MONTHLY_BRL = '20000.00' as const;
 export const DIVIDEND_MONTHLY_EXEMPTION_PER_COMPANY_BRL = '50000.00' as const;
 export const DIVIDEND_EXCESS_WITHHOLDING_RATE = '0.10' as const;
 export const DARF_CODE = '6015' as const;
+export const DARF_CRYPTO_CODE = '4600' as const;
 export const DARF_MIN_AMOUNT = '10.00' as const;
+export const CRYPTO_BR_EXEMPTION_MONTHLY_BRL = '35000' as const;
+export const TAX_RATE_CRYPTO_BR = '0.15' as const;
+export const OFFSHORE_ANNUAL_TAX_RATE = '0.15' as const;
 
 /**
  * Returns the legal IRRF rate for JCP based on Civil Date ("YYYY-MM-DD").
@@ -58,6 +62,7 @@ export const B3_TICKER_REGEX = /^[A-Z][A-Z0-9]{3}(3|4|5|6|11|31|32|33|34|35|39)F
 export const GLOBAL_TICKER_REGEX = /^[A-Z0-9][A-Z0-9.-]{0,14}$/;
 export const SAFE_ENTITY_ID_REGEX = /^[a-zA-Z0-9._-]+$/;
 export const CIVIL_DATE_REGEX = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+export const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const DECIMAL_STRING_REGEX = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
 export const NON_NEGATIVE_DECIMAL_STRING_REGEX = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
 export const POSITIVE_DECIMAL_STRING_REGEX = /^(?:0*[1-9]\d*(?:\.\d+)?|0*\.0*[1-9]\d*)$/;

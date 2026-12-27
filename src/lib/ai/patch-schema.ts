@@ -26,7 +26,9 @@ import {
   DividendTypeSchema,
   GoalModeSchema,
   IncomeOriginKindSchema,
+  IncomeSourceKindSchema,
   IsoTimestampSchema,
+  MonthlyDistributionSliceSchema,
   NonNegativeDecimalStringSchema,
   OrderFundingSourceSchema,
   OrderSideSchema,
@@ -34,9 +36,12 @@ import {
   PiggyBankEntryTypeSchema,
   PiggyBankScopeSchema,
   PositiveDecimalStringSchema,
+  ScheduledAmountChangeSchema,
   TickerSymbolSchema,
   ValuationProfileSchema,
   ValuationRuleSchema,
+  WaterfallStepSchema,
+  YearMonthSchema,
 } from '@/lib/domain/schemas';
 import type { DecimalString, TickerSymbol } from '@/lib/domain/types';
 import type { PortfolioEvaluation } from '@/lib/finance/contracts';
@@ -285,6 +290,56 @@ export const ReconcileCustodyPoolOpSchema = z.strictObject({
   note: z.string().max(500).optional(),
 });
 
+export const UpsertIncomeSourceOpSchema = z.strictObject({
+  op: z.literal('UPSERT_INCOME_SOURCE'),
+  id: z.string().min(1).max(128).regex(SAFE_ENTITY_ID_REGEX).optional(),
+  name: z.string().min(1).max(160),
+  kind: IncomeSourceKindSchema,
+  expectedAmount: PositiveDecimalStringSchema.optional(),
+  expectedDayOfMonth: z.number().int().min(1).max(31).optional(),
+  active: z.boolean().optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const UpsertIncomeWaterfallOpSchema = z.strictObject({
+  op: z.literal('UPSERT_INCOME_WATERFALL'),
+  id: z.string().min(1).max(128).regex(SAFE_ENTITY_ID_REGEX).optional(),
+  name: z.string().min(1).max(160),
+  incomeSourceId: z.string().min(1).max(128).optional(),
+  originKind: IncomeOriginKindSchema,
+  steps: z.array(WaterfallStepSchema).max(50),
+  active: z.boolean().optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const UpsertMonthlyRuleOpSchema = z.strictObject({
+  op: z.literal('UPSERT_MONTHLY_RULE'),
+  id: z.string().min(1).max(128).regex(SAFE_ENTITY_ID_REGEX).optional(),
+  name: z.string().min(1).max(160),
+  piggyBankId: z.string().min(1).max(128),
+  amount: PositiveDecimalStringSchema,
+  dueDayOfMonth: z.number().int().min(1).max(31).optional(),
+  leadTimeMonths: z.number().int().min(0).max(24),
+  activeMonthsOfYear: z.array(z.number().int().min(1).max(12)).max(12).optional(),
+  excludedYearMonths: z.array(YearMonthSchema).max(60).optional(),
+  scheduledChanges: z.array(ScheduledAmountChangeSchema).max(24).optional(),
+  active: z.boolean().optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const ExecuteMonthlyDistributionOpSchema = z.strictObject({
+  op: z.literal('EXECUTE_MONTHLY_DISTRIBUTION'),
+  yearMonth: YearMonthSchema,
+  date: CivilDateSchema,
+  waterfallId: z.string().min(1).max(128).optional(),
+  templateId: z.string().min(1).max(128).optional(),
+  incomeSourceId: z.string().min(1).max(128).optional(),
+  receivedAmount: PositiveDecimalStringSchema.optional(),
+  slices: z.array(MonthlyDistributionSliceSchema).min(1).max(50).optional(),
+  originKind: IncomeOriginKindSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
 export const PatchOperationSchema = z.discriminatedUnion('op', [
   UpsertAssetOpSchema,
   SetAssetStatusOpSchema,
@@ -306,10 +361,14 @@ export const PatchOperationSchema = z.discriminatedUnion('op', [
   AddPiggyBankEntryOpSchema,
   TransferPiggyBankOpSchema,
   ReconcileCustodyPoolOpSchema,
+  UpsertIncomeSourceOpSchema,
+  UpsertIncomeWaterfallOpSchema,
+  UpsertMonthlyRuleOpSchema,
+  ExecuteMonthlyDistributionOpSchema,
 ]);
 
 export const ActionPatchSchema = z.strictObject({
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   kind: z.literal(PATCH_KIND),
   patchId: z.string().min(1).max(128),
   createdAt: IsoTimestampSchema,

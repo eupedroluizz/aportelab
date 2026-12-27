@@ -24,6 +24,7 @@ export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
   ETF: 'ETF',
   BDR: 'BDR',
   FIXED_INCOME: 'Renda Fixa',
+  FUND: 'Fundo',
   INTERNATIONAL: 'Internacional',
   CRYPTO: 'Cripto',
 };
@@ -43,6 +44,7 @@ export const DEFAULT_PROFILE_BY_CLASS: Record<AssetClass, ValuationProfile> = {
   ETF: 'ETF_ACCUMULATION',
   BDR: 'STOCK_GROWTH',
   FIXED_INCOME: 'GENERIC_DCA',
+  FUND: 'GENERIC_DCA',
   INTERNATIONAL: 'GENERIC_DCA',
   CRYPTO: 'GENERIC_DCA',
 };

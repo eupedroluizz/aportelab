@@ -152,10 +152,11 @@ export function BackupModal({
         nextPreview.app !== 'aportelab' ||
         (nextPreview.schemaVersion !== 1 &&
           nextPreview.schemaVersion !== 2 &&
-          nextPreview.schemaVersion !== 3)
+          nextPreview.schemaVersion !== 3 &&
+          nextPreview.schemaVersion !== 4)
       ) {
         setParseError(
-          'Envelope não reconhecido. Esperado app "aportelab" com schemaVersion 1, 2 ou 3.',
+          'Envelope não reconhecido. Esperado app "aportelab" com schemaVersion 1, 2, 3 ou 4.',
         );
         return;
       }
@@ -171,7 +172,8 @@ export function BackupModal({
     preview.app === 'aportelab' &&
     (preview.schemaVersion === 1 ||
       preview.schemaVersion === 2 ||
-      preview.schemaVersion === 3);
+      preview.schemaVersion === 3 ||
+      preview.schemaVersion === 4);
 
   const handleImport = async () => {
     if (!file || !previewIsValid || !onImport) return;

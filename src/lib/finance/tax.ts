@@ -81,6 +81,11 @@ function getBucketTaxRate(bucket: TaxBucket): Decimal {
       return D(TAX_RATE_DAY_TRADE);
     case 'FII':
       return D(TAX_RATE_FII);
+    case 'CRYPTO_BR':
+    case 'OFFSHORE_ANNUAL':
+      return D('0.15');
+    case 'WITHHELD_SOURCE':
+      return ZERO;
   }
 }
 
@@ -164,12 +169,18 @@ export function evaluateTaxLedger(
     COMMON_SWING: clampMinZero(D(initialCarryForwardLosses?.COMMON_SWING ?? '0')),
     DAY_TRADE: clampMinZero(D(initialCarryForwardLosses?.DAY_TRADE ?? '0')),
     FII: clampMinZero(D(initialCarryForwardLosses?.FII ?? '0')),
+    CRYPTO_BR: clampMinZero(D(initialCarryForwardLosses?.CRYPTO_BR ?? '0')),
+    OFFSHORE_ANNUAL: clampMinZero(D(initialCarryForwardLosses?.OFFSHORE_ANNUAL ?? '0')),
+    WITHHELD_SOURCE: ZERO,
   };
 
   const darfPool: Record<TaxBucket, Decimal> = {
     COMMON_SWING: clampMinZero(D(initialDarfCarryForward?.COMMON_SWING ?? '0')),
     DAY_TRADE: clampMinZero(D(initialDarfCarryForward?.DAY_TRADE ?? '0')),
     FII: clampMinZero(D(initialDarfCarryForward?.FII ?? '0')),
+    CRYPTO_BR: clampMinZero(D(initialDarfCarryForward?.CRYPTO_BR ?? '0')),
+    OFFSHORE_ANNUAL: clampMinZero(D(initialDarfCarryForward?.OFFSHORE_ANNUAL ?? '0')),
+    WITHHELD_SOURCE: ZERO,
   };
 
   const stockExemptionLimit = D(STOCK_SWING_EXEMPTION_MONTHLY_BRL);

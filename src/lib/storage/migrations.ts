@@ -15,7 +15,11 @@ import {
   SCHEMA_VERSION,
 } from '@/lib/domain/constants';
 import { PortfolioStateSchema } from '@/lib/domain/schemas';
-import type { PiggyBank, PortfolioState } from '@/lib/domain/types';
+import type {
+  MonthlyPlanningState,
+  PiggyBank,
+  PortfolioState,
+} from '@/lib/domain/types';
 import type {
   AporteLabDatabase,
   QuarantineRecord,
@@ -185,11 +189,61 @@ const migrationV2ToV3: MigrationStep = {
   },
 };
 
+/**
+ * Creates the canonical default `MonthlyPlanningState` (opt-in disabled by default).
+ */
+export function createDefaultMonthlyPlanningState(): MonthlyPlanningState {
+  return {
+    enabled: false,
+    defaultWithdrawalDay: 1,
+    incomeSources: [],
+    waterfalls: [],
+    expenseRules: [],
+    planTemplates: [],
+    executions: [],
+  };
+}
+
+/**
+ * v3 → v4: introduces opt-in monthly planning (`monthlyPlanning`) without
+ * altering any v1/v2/v3 portfolio, cash ledger, or piggy bank records.
+ */
+const migrationV3ToV4: MigrationStep = {
+  from: 3,
+  to: 4,
+  description: 'Initialize opt-in monthlyPlanning state for schema v4',
+  migrate: (raw) => {
+    const next = cloneRecord(raw);
+    if (!next.monthlyPlanning || typeof next.monthlyPlanning !== 'object' || Array.isArray(next.monthlyPlanning)) {
+      next.monthlyPlanning = createDefaultMonthlyPlanningState();
+    } else {
+      const mp = next.monthlyPlanning as Record<string, unknown>;
+      next.monthlyPlanning = {
+        enabled: typeof mp.enabled === 'boolean' ? mp.enabled : false,
+        defaultWithdrawalDay:
+          typeof mp.defaultWithdrawalDay === 'number' &&
+          Number.isInteger(mp.defaultWithdrawalDay) &&
+          mp.defaultWithdrawalDay >= 1 &&
+          mp.defaultWithdrawalDay <= 31
+            ? mp.defaultWithdrawalDay
+            : 1,
+        incomeSources: Array.isArray(mp.incomeSources) ? mp.incomeSources : [],
+        waterfalls: Array.isArray(mp.waterfalls) ? mp.waterfalls : [],
+        expenseRules: Array.isArray(mp.expenseRules) ? mp.expenseRules : [],
+        planTemplates: Array.isArray(mp.planTemplates) ? mp.planTemplates : [],
+        executions: Array.isArray(mp.executions) ? mp.executions : [],
+      };
+    }
+    return next;
+  },
+};
+
 /** Ordered registry of available migration steps. */
 export const MIGRATIONS: readonly MigrationStep[] = [
   migrationV0ToV1,
   migrationV1ToV2,
   migrationV2ToV3,
+  migrationV3ToV4,
 ];
 
 export class MigrationPathError extends Error {

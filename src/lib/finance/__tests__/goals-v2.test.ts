@@ -144,6 +144,15 @@ function makeState(options: {
     piggyBanks: [],
     custodyPools: [],
     piggyBankEntries: [],
+    monthlyPlanning: {
+      enabled: false,
+      defaultWithdrawalDay: 1,
+      incomeSources: [],
+      waterfalls: [],
+      expenseRules: [],
+      planTemplates: [],
+      executions: [],
+    },
     appliedPatches: [],
   };
 }

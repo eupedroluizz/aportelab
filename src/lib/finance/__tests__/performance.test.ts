@@ -255,6 +255,15 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
       piggyBanks: [],
       custodyPools: [],
       piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
       appliedPatches: [],
     };
 
@@ -637,6 +646,15 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
       piggyBanks: [],
       custodyPools: [],
       piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
       appliedPatches: [],
     });
 
@@ -799,6 +817,15 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
       ],
       custodyPools: [],
       piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
       appliedPatches: [],
     });
 

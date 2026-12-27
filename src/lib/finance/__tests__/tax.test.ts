@@ -253,6 +253,15 @@ describe('Brazilian IRPF 2026 Tax Engine (Official Spec Tests #25–#27 + Edge C
       piggyBanks: [],
       custodyPools: [],
       piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
       appliedPatches: [],
     };
 
@@ -543,6 +552,15 @@ describe('Brazilian IRPF 2026 Tax Engine (Official Spec Tests #25–#27 + Edge C
       piggyBanks: [],
       custodyPools: [],
       piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
       appliedPatches: [],
     };
 
