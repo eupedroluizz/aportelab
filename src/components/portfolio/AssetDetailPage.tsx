@@ -2,9 +2,18 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import Decimal from 'decimal.js';
 import { AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
 
 import { AssetHistoryChart } from '@/components/charts/AssetHistoryChart';
+import { DividendCalendar } from '@/components/calendar/DividendCalendar';
+import {
+  buildConfirmedEntries,
+  buildProjectedEntries,
+  dividendPerUnit,
+  medianPerUnitLast12m,
+  nextProbablePayDate,
+} from '@/components/calendar/dividend-estimates';
 import {
   clampPct,
   formatCivilDateShort,
@@ -22,6 +31,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
 import { cn } from '@/lib/utils';
 import type { AssetHistorySeries } from '@/lib/market/contracts';
 
@@ -277,6 +287,43 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
     )
     .slice()
     .sort((a, b) => b.payDate.localeCompare(a.payDate));
+
+  // Renda Clara: "Quanto recebo e quando?" — neutral mathematical estimates.
+  const incomeToday = getTodayCivilDateSaoPaulo();
+  const lastDividend = assetDividends[0] ?? null;
+  const lastPerUnit = lastDividend ? dividendPerUnit(lastDividend) : null;
+  const medianPerUnit12m = medianPerUnitLast12m(assetDividends, incomeToday);
+  const heldQty = (() => {
+    try {
+      const qty = new Decimal(snapshot.qty);
+      return qty.isFinite() && qty.gt(0) ? qty : null;
+    } catch {
+      return null;
+    }
+  })();
+  const estimatedMonthlyIncome =
+    medianPerUnit12m && heldQty ? heldQty.times(medianPerUnit12m) : null;
+  const nextProbablePay = nextProbablePayDate(assetDividends, incomeToday);
+  const confirmedCalendarEntries = buildConfirmedEntries(
+    assetDividends,
+    (assetId) =>
+      state.assets.find((item) => item.id === assetId)?.ticker ?? '—',
+  );
+  const calendarEntries = [
+    ...confirmedCalendarEntries,
+    ...buildProjectedEntries(
+      [
+        {
+          assetId: asset.id,
+          ticker: asset.ticker,
+          qty: snapshot.qty,
+          dividends: assetDividends,
+        },
+      ],
+      confirmedCalendarEntries,
+      incomeToday,
+    ),
+  ];
 
   return (
     <div
@@ -548,6 +595,117 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
             </div>
           </AssetKpiCard>
         </div>
+      </section>
+
+      <section
+        aria-label={`Quanto recebo e quando — ${asset.ticker}`}
+        data-testid="asset-income-when"
+        className="rounded-xl border border-primary/40 bg-surface p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">
+              Quanto recebo e quando?
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Renda de proventos com base nos seus registros e no histórico
+              recente do ativo.
+            </p>
+          </div>
+          <Badge variant="neutral" data-testid="asset-income-estimate-badge">
+            Estimativa matemática com base no histórico recente
+          </Badge>
+        </div>
+
+        {assetDividends.length === 0 ? (
+          <p
+            data-testid="asset-income-empty"
+            className="mt-3 rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground"
+          >
+            Nenhum provento registrado para este ativo ainda. Registre proventos
+            em Lançamentos para estimar a renda mensal e projetar o calendário de
+            pagamentos.
+          </p>
+        ) : (
+          <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border-subtle bg-background p-3">
+                <p className="text-xs text-muted-foreground">
+                  Último rendimento por cota
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums">
+                  <MoneyValue
+                    value={lastPerUnit ? lastPerUnit.toFixed(4) : null}
+                    maximumFractionDigits={4}
+                    placeholder="—"
+                  />
+                </p>
+                {lastDividend ? (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Pago em {formatCivilDateShort(lastDividend.payDate)} ·{' '}
+                    {DIVIDEND_TYPE_LABELS[lastDividend.type] ?? lastDividend.type}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="rounded-lg border border-border-subtle bg-background p-3">
+                <p className="text-xs text-muted-foreground">
+                  Renda mensal estimada (Qtd atual × Mediana 12m)
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums">
+                  <MoneyValue
+                    value={estimatedMonthlyIncome?.toFixed(2) ?? null}
+                    placeholder="—"
+                  />
+                </p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                  Qtd atual{' '}
+                  <MoneyValue value={snapshot.qty} kind="quantity" />
+                  {medianPerUnit12m ? (
+                    <>
+                      {' '}
+                      × mediana 12m de{' '}
+                      <MoneyValue
+                        value={medianPerUnit12m.toFixed(4)}
+                        maximumFractionDigits={4}
+                      />
+                    </>
+                  ) : null}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-border-subtle bg-background p-3">
+                <p className="text-xs text-muted-foreground">
+                  Próxima data provável de pagamento
+                </p>
+                {nextProbablePay ? (
+                  <p className="mt-1 text-sm font-semibold tabular-nums">
+                    {formatCivilDateShort(nextProbablePay)}{' '}
+                    <Badge variant="outline">Projetado</Badge>
+                  </p>
+                ) : (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Sem histórico de datas suficiente para estimar a próxima
+                    data de pagamento.
+                  </p>
+                )}
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Baseada no dia típico dos últimos pagamentos registrados.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-border-subtle bg-background p-3">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                Calendário de Proventos (DOM–SÁB)
+              </p>
+              <DividendCalendar
+                entries={calendarEntries}
+                data-testid="asset-dividend-calendar"
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="rounded-xl border border-border bg-surface p-4">
