@@ -9,7 +9,6 @@ import type {
   AssetConfig,
   CivilDate,
   CustomGoal,
-  DecimalString,
   PortfolioState,
 } from '@/lib/domain/types';
 import type {
@@ -41,14 +40,15 @@ import {
 } from './decimal';
 import { computeAssetPosition } from './position';
 import {
+  computeAssetGoalMetrics,
   computeAssetTotalReturn,
   computeCashBalance,
-  computeGoalDeficit,
   computeMonthlyEvolution,
   computeNetExternalCashFlow,
   computePortfolioGlobalReturn,
   computeYieldOnCostPct,
 } from './returns';
+import { resolveDefaultInvestmentCashId } from '@/lib/storage/migrations';
 import { simulateContributionPlan } from './simulator';
 import { evaluateAssetValuation } from './valuation';
 
@@ -114,139 +114,7 @@ export function computeGoalDeadlineMetrics(params: {
   };
 }
 
-interface AssetGoalMetrics {
-  goalTargetAmount: Decimal;
-  remainingToGoalAmount: Decimal;
-  goalProgressPct: Decimal;
-  targetShares: DecimalString | null;
-  remainingSharesToGoal: DecimalString | null;
-  includedInOverall: boolean;
-  achievedAmount: Decimal;
-}
-
-function computeAssetGoalMetrics(params: {
-  asset: AssetConfig;
-  goalMode: PortfolioState['portfolio']['goalMode'];
-  targetWeight: Decimal;
-  cycleTargetAmount?: Decimal;
-  totalEquity: Decimal;
-  marketValue: Decimal;
-  contributedAmount: Decimal;
-  qty: Decimal;
-  currentPrice: Decimal | null;
-}): AssetGoalMetrics {
-  const {
-    asset,
-    goalMode,
-    targetWeight,
-    cycleTargetAmount,
-    totalEquity,
-    marketValue,
-    contributedAmount,
-    qty,
-    currentPrice,
-  } = params;
-
-  const basis = asset.goalBasis ?? 'WEIGHT';
-
-  if (basis === 'NONE') {
-    return {
-      goalTargetAmount: ZERO,
-      remainingToGoalAmount: ZERO,
-      goalProgressPct: ZERO,
-      targetShares: asset.targetShares ?? null,
-      remainingSharesToGoal: null,
-      includedInOverall: false,
-      achievedAmount: ZERO,
-    };
-  }
-
-  if (basis === 'VALUE') {
-    const target =
-      asset.targetFixedAmount !== undefined
-        ? maxDecimal(ZERO, D(asset.targetFixedAmount))
-        : ZERO;
-    const remaining = clampMinZero(target.minus(marketValue));
-    const progress = target.gt(ZERO)
-      ? marketValue.div(target).times(HUNDRED)
-      : ZERO;
-    return {
-      goalTargetAmount: target,
-      remainingToGoalAmount: remaining,
-      goalProgressPct: progress,
-      targetShares: asset.targetShares ?? null,
-      remainingSharesToGoal: null, // filled with estimated shares below
-      includedInOverall: target.gt(ZERO),
-      achievedAmount: minDecimal(marketValue, target),
-    };
-  }
-
-  if (basis === 'SHARES') {
-    const configuredShares =
-      asset.targetShares !== undefined
-        ? maxDecimal(ZERO, D(asset.targetShares))
-        : null;
-    if (configuredShares === null || configuredShares.lte(ZERO)) {
-      return {
-        goalTargetAmount: ZERO,
-        remainingToGoalAmount: ZERO,
-        goalProgressPct: ZERO,
-        targetShares: asset.targetShares ?? null,
-        remainingSharesToGoal:
-          configuredShares !== null ? toDecimalString(ZERO) : null,
-        includedInOverall: false,
-        achievedAmount: ZERO,
-      };
-    }
-
-    const remainingShares = clampMinZero(configuredShares.minus(qty));
-    const targetAmount =
-      currentPrice !== null ? configuredShares.times(currentPrice) : ZERO;
-    const remainingAmount =
-      currentPrice !== null ? remainingShares.times(currentPrice) : ZERO;
-    const rawProgress = qty.div(configuredShares).times(HUNDRED);
-    const progress = minDecimal(HUNDRED, maxDecimal(ZERO, rawProgress));
-
-    return {
-      goalTargetAmount: targetAmount,
-      remainingToGoalAmount: remainingAmount,
-      goalProgressPct: progress,
-      targetShares: toDecimalString(configuredShares),
-      remainingSharesToGoal: toDecimalString(remainingShares),
-      includedInOverall: targetAmount.gt(ZERO),
-      achievedAmount: minDecimal(marketValue, targetAmount),
-    };
-  }
-
-  // WEIGHT — legacy v1 behavior via computeGoalDeficit.
-  const goal = computeGoalDeficit({
-    goalMode,
-    targetWeightPct: targetWeight,
-    targetFixedAmount:
-      asset.targetFixedAmount !== undefined
-        ? D(asset.targetFixedAmount)
-        : undefined,
-    cycleTargetAmount,
-    totalEquity,
-    marketValue,
-    contributedAmount,
-  });
-
-  const achieved =
-    goalMode === 'fixed_cycle'
-      ? minDecimal(contributedAmount, goal.goalTargetAmount)
-      : minDecimal(marketValue, goal.goalTargetAmount);
-
-  return {
-    goalTargetAmount: goal.goalTargetAmount,
-    remainingToGoalAmount: goal.remainingToGoalAmount,
-    goalProgressPct: goal.goalProgressPct,
-    targetShares: asset.targetShares ?? null,
-    remainingSharesToGoal: null, // filled with estimated shares below
-    includedInOverall: goal.goalTargetAmount.gt(ZERO),
-    achievedAmount: achieved,
-  };
-}
+export { computeAssetGoalMetrics, type AssetGoalMetrics } from './returns';
 
 function computeChallengeSummary(
   state: PortfolioState,
@@ -281,14 +149,50 @@ function computeChallengeSummary(
     : roundMoney(ZERO);
 
   // Verify accounting invariant: sum(new cash deposited) >= sum(completed cell nominals).
+  // Exclude internal INVESTMENT_CASH <-> INVESTMENT_CASH pairs (same linkedTransferId
+  // appearing as both WITHDRAWAL and DEPOSIT in cashLedger), as they cancel out.
+  const defaultCashId = resolveDefaultInvestmentCashId(state.piggyBanks);
+  const investmentCashIds = new Set(
+    state.piggyBanks
+      .filter((pb) => pb.scope === 'INVESTMENT_CASH')
+      .map((pb) => pb.id),
+  );
+  investmentCashIds.add(defaultCashId);
+
+  const withdrawalLinkedIds = new Set<string>();
+  const depositLinkedIds = new Set<string>();
+  for (const entry of state.cashLedger) {
+    if (compareCivilDates(entry.date, asOfDate) > 0) continue;
+    if (!entry.linkedTransferId) continue;
+    const pbId = entry.piggyBankId ?? defaultCashId;
+    if (!investmentCashIds.has(pbId)) continue;
+    if (entry.type === 'WITHDRAWAL') {
+      withdrawalLinkedIds.add(entry.linkedTransferId);
+    } else if (entry.type === 'DEPOSIT') {
+      depositLinkedIds.add(entry.linkedTransferId);
+    }
+  }
+
+  const internalTransferIds = new Set<string>();
+  for (const lid of depositLinkedIds) {
+    if (withdrawalLinkedIds.has(lid)) {
+      internalTransferIds.add(lid);
+    }
+  }
+
   let totalDeposits = ZERO;
   let hasDepositEntries = false;
   for (const entry of state.cashLedger) {
     if (compareCivilDates(entry.date, asOfDate) > 0) continue;
-    if (entry.type === 'DEPOSIT') {
-      hasDepositEntries = true;
-      totalDeposits = totalDeposits.plus(D(entry.amount));
+    if (entry.type !== 'DEPOSIT') continue;
+    if (
+      entry.linkedTransferId &&
+      internalTransferIds.has(entry.linkedTransferId)
+    ) {
+      continue;
     }
+    hasDepositEntries = true;
+    totalDeposits = totalDeposits.plus(D(entry.amount));
   }
 
   if (!hasDepositEntries) {

@@ -177,8 +177,22 @@ export function evaluateTaxLedger(
   const sortedMonths = Array.from(allMonths).sort((a, b) => a.localeCompare(b));
   const summaries: MonthlyTaxSummary[] = [];
 
+  interface PendingBucketDraft {
+    bucket: TaxBucket;
+    grossSales: Decimal;
+    netGainBeforeLossOffset: Decimal;
+    isExempt: boolean;
+    lossConsumed: Decimal;
+    carryForwardLossEnd: Decimal;
+    taxableBase: Decimal;
+    taxDue: Decimal;
+    darfIn: Decimal;
+    pending: Decimal;
+  }
+
   for (const month of sortedMonths) {
     const perBucket = monthBuckets.get(month)!;
+    const monthDrafts: PendingBucketDraft[] = [];
 
     for (const bucket of BUCKET_ORDER) {
       const acc = perBucket.get(bucket);
@@ -244,35 +258,81 @@ export function evaluateTaxLedger(
       const taxDue = taxableBase.gt(ZERO)
         ? roundDecimal(taxableBase.times(rate), 2)
         : ZERO;
+      const pending = darfIn.plus(taxDue);
 
-      const totalDarfPending = darfIn.plus(taxDue);
-      let darfPayableNow = ZERO;
-      let darfCarryForwardOut = ZERO;
+      monthDrafts.push({
+        bucket,
+        grossSales: acc.grossSales,
+        netGainBeforeLossOffset: acc.netGain,
+        isExempt,
+        lossConsumed,
+        carryForwardLossEnd: lossPool[bucket],
+        taxableBase,
+        taxDue,
+        darfIn,
+        pending,
+      });
+    }
 
-      if (totalDarfPending.gte(darfMin)) {
-        darfPayableNow = totalDarfPending;
-        darfCarryForwardOut = ZERO;
-      } else {
-        darfPayableNow = ZERO;
-        darfCarryForwardOut = totalDarfPending;
+    // Consolidate DARF 6015 R$ 10.00 minimum monthly over the sum of all 3 buckets
+    // (including carry-forward DARF balances from buckets with no disposal this month).
+    const activeBuckets = new Set(monthDrafts.map((d) => d.bucket));
+    let totalMonthDarfPending = ZERO;
+    for (const draft of monthDrafts) {
+      totalMonthDarfPending = totalMonthDarfPending.plus(draft.pending);
+    }
+    for (const bucket of BUCKET_ORDER) {
+      if (!activeBuckets.has(bucket) && darfPool[bucket].gt(ZERO)) {
+        totalMonthDarfPending = totalMonthDarfPending.plus(darfPool[bucket]);
       }
-      darfPool[bucket] = darfCarryForwardOut;
+    }
+
+    const meetsDarfFloor = totalMonthDarfPending.gte(darfMin);
+
+    for (const draft of monthDrafts) {
+      const darfPayableNow = meetsDarfFloor ? draft.pending : ZERO;
+      const darfCarryForwardOut = meetsDarfFloor ? ZERO : draft.pending;
+      darfPool[draft.bucket] = darfCarryForwardOut;
 
       summaries.push({
         month,
-        bucket,
-        grossSales: roundMoney(acc.grossSales),
-        netGainBeforeLossOffset: roundMoney(acc.netGain),
-        isExempt,
-        lossConsumed: roundMoney(lossConsumed),
-        carryForwardLossEnd: roundMoney(lossPool[bucket]),
-        taxableBase: roundMoney(taxableBase),
-        taxDue: roundMoney(taxDue),
-        darfAccumulatedIn: roundMoney(darfIn),
+        bucket: draft.bucket,
+        grossSales: roundMoney(draft.grossSales),
+        netGainBeforeLossOffset: roundMoney(draft.netGainBeforeLossOffset),
+        isExempt: draft.isExempt,
+        lossConsumed: roundMoney(draft.lossConsumed),
+        carryForwardLossEnd: roundMoney(draft.carryForwardLossEnd),
+        taxableBase: roundMoney(draft.taxableBase),
+        taxDue: roundMoney(draft.taxDue),
+        darfAccumulatedIn: roundMoney(draft.darfIn),
         darfPayableNow: roundMoney(darfPayableNow),
         darfCarryForwardOut: roundMoney(darfCarryForwardOut),
         darfCode: DARF_CODE,
       });
+    }
+
+    if (meetsDarfFloor) {
+      for (const bucket of BUCKET_ORDER) {
+        if (!activeBuckets.has(bucket) && darfPool[bucket].gt(ZERO)) {
+          const carried = darfPool[bucket];
+          darfPool[bucket] = ZERO;
+          summaries.push({
+            month,
+            bucket,
+            grossSales: roundMoney(ZERO),
+            netGainBeforeLossOffset: roundMoney(ZERO),
+            isExempt: false,
+            lossConsumed: roundMoney(ZERO),
+            carryForwardLossEnd: roundMoney(lossPool[bucket]),
+            taxableBase: roundMoney(ZERO),
+            taxDue: roundMoney(ZERO),
+            darfAccumulatedIn: roundMoney(carried),
+            darfPayableNow: roundMoney(carried),
+            darfCarryForwardOut: roundMoney(ZERO),
+            darfCode: DARF_CODE,
+          });
+        }
+      }
     }
   }
 

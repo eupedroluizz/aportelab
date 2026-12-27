@@ -329,9 +329,11 @@ export function computeAssetPosition(
             const qBonif = qty.times(factor).floor();
             if (qBonif.gt(ZERO)) {
               const bonusCost = qBonif.times(attributedUnitCost);
+              const bonusFactor = qty.plus(qBonif).div(qty);
               fiscalCostBasis = fiscalCostBasis.plus(bonusCost);
               qty = qty.plus(qBonif);
               averagePrice = fiscalCostBasis.div(qty);
+              scaleTrailingPerShareMetrics(bonusFactor);
               // netExternalCostBasis intentionally NOT increased (IN RFB 1.585/2015).
             }
           }

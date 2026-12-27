@@ -11,11 +11,14 @@
 
 import { MIN_XIRR_HORIZON_DAYS } from '@/lib/domain/constants';
 import type {
+  AssetConfig,
   CashLedgerEntry,
   CivilDate,
+  DecimalString,
   DividendEvent,
   GoalMode,
   Order,
+  PortfolioState,
   ValuationProfile,
 } from '@/lib/domain/types';
 import type { MonthlyEvolutionPoint } from '@/lib/finance/contracts';
@@ -30,6 +33,8 @@ import {
   compareCivilDates,
   daysBetweenCivilDates,
   getCivilDateMonth,
+  maxDecimal,
+  minDecimal,
   roundMoney,
   toDecimalString,
   type Decimal,
@@ -130,8 +135,11 @@ export function computeNetExternalCashFlow(
   const filteredLedger = asOfDate
     ? cashLedger.filter((e) => compareCivilDates(e.date, asOfDate) <= 0)
     : cashLedger;
+  const hasExternalLedgerEntries = filteredLedger.some(
+    (e) => e.type === 'DEPOSIT' || e.type === 'WITHDRAWAL',
+  );
 
-  if (filteredLedger.length > 0) {
+  if (hasExternalLedgerEntries) {
     let netExternal = ZERO;
     for (const entry of filteredLedger) {
       if (entry.type === 'DEPOSIT') {
@@ -254,6 +262,144 @@ export function computeGoalDeficit(params: {
   return { goalTargetAmount, remainingToGoalAmount, goalProgressPct };
 }
 
+export interface AssetGoalMetrics {
+  goalTargetAmount: Decimal;
+  remainingToGoalAmount: Decimal;
+  goalProgressPct: Decimal;
+  targetShares: DecimalString | null;
+  remainingSharesToGoal: DecimalString | null;
+  includedInOverall: boolean;
+  achievedAmount: Decimal;
+}
+
+/**
+ * Computes per-asset goal metrics across all goalBasis modes:
+ * WEIGHT (legacy percentage/fixed_cycle), VALUE, SHARES, and NONE.
+ */
+export function computeAssetGoalMetrics(params: {
+  asset: AssetConfig;
+  goalMode: PortfolioState['portfolio']['goalMode'];
+  targetWeight: Decimal;
+  cycleTargetAmount?: Decimal;
+  totalEquity: Decimal;
+  marketValue: Decimal;
+  contributedAmount: Decimal;
+  qty: Decimal;
+  currentPrice: Decimal | null;
+}): AssetGoalMetrics {
+  const {
+    asset,
+    goalMode,
+    targetWeight,
+    cycleTargetAmount,
+    totalEquity,
+    marketValue,
+    contributedAmount,
+    qty,
+    currentPrice,
+  } = params;
+
+  const basis = asset.goalBasis ?? 'WEIGHT';
+
+  if (basis === 'NONE') {
+    return {
+      goalTargetAmount: ZERO,
+      remainingToGoalAmount: ZERO,
+      goalProgressPct: ZERO,
+      targetShares: asset.targetShares ?? null,
+      remainingSharesToGoal: null,
+      includedInOverall: false,
+      achievedAmount: ZERO,
+    };
+  }
+
+  if (basis === 'VALUE') {
+    const target =
+      asset.targetFixedAmount !== undefined
+        ? maxDecimal(ZERO, D(asset.targetFixedAmount))
+        : ZERO;
+    const remaining = clampMinZero(target.minus(marketValue));
+    const progress = target.gt(ZERO)
+      ? marketValue.div(target).times(HUNDRED)
+      : ZERO;
+    return {
+      goalTargetAmount: target,
+      remainingToGoalAmount: remaining,
+      goalProgressPct: progress,
+      targetShares: asset.targetShares ?? null,
+      remainingSharesToGoal: null,
+      includedInOverall: target.gt(ZERO),
+      achievedAmount: minDecimal(marketValue, target),
+    };
+  }
+
+  if (basis === 'SHARES') {
+    const configuredShares =
+      asset.targetShares !== undefined
+        ? maxDecimal(ZERO, D(asset.targetShares))
+        : null;
+    if (configuredShares === null || configuredShares.lte(ZERO)) {
+      return {
+        goalTargetAmount: ZERO,
+        remainingToGoalAmount: ZERO,
+        goalProgressPct: ZERO,
+        targetShares: asset.targetShares ?? null,
+        remainingSharesToGoal:
+          configuredShares !== null ? toDecimalString(ZERO) : null,
+        includedInOverall: false,
+        achievedAmount: ZERO,
+      };
+    }
+
+    const remainingShares = clampMinZero(configuredShares.minus(qty));
+    const targetAmount =
+      currentPrice !== null ? configuredShares.times(currentPrice) : ZERO;
+    const remainingAmount =
+      currentPrice !== null ? remainingShares.times(currentPrice) : ZERO;
+    const rawProgress = qty.div(configuredShares).times(HUNDRED);
+    const progress = minDecimal(HUNDRED, maxDecimal(ZERO, rawProgress));
+
+    return {
+      goalTargetAmount: targetAmount,
+      remainingToGoalAmount: remainingAmount,
+      goalProgressPct: progress,
+      targetShares: toDecimalString(configuredShares),
+      remainingSharesToGoal: toDecimalString(remainingShares),
+      includedInOverall: targetAmount.gt(ZERO),
+      achievedAmount: minDecimal(marketValue, targetAmount),
+    };
+  }
+
+  // WEIGHT — legacy v1 behavior via computeGoalDeficit.
+  const goal = computeGoalDeficit({
+    goalMode,
+    targetWeightPct: targetWeight,
+    targetFixedAmount:
+      asset.targetFixedAmount !== undefined
+        ? D(asset.targetFixedAmount)
+        : undefined,
+    cycleTargetAmount,
+    totalEquity,
+    marketValue,
+    contributedAmount,
+  });
+
+  const achieved =
+    goalMode === 'fixed_cycle'
+      ? minDecimal(contributedAmount, goal.goalTargetAmount)
+      : minDecimal(marketValue, goal.goalTargetAmount);
+
+  return {
+    goalTargetAmount: goal.goalTargetAmount,
+    remainingToGoalAmount: goal.remainingToGoalAmount,
+    goalProgressPct: goal.goalProgressPct,
+    targetShares: asset.targetShares ?? null,
+    remainingSharesToGoal: null,
+    includedInOverall: goal.goalTargetAmount.gt(ZERO),
+    achievedAmount: achieved,
+  };
+}
+
 /**
  * Builds chronological monthly evolution series of cumulative net external
  * contributions and monthly/cumulative net dividends.
@@ -273,8 +419,11 @@ export function computeMonthlyEvolution(params: {
   const filteredLedger = asOfDate
     ? cashLedger.filter((e) => compareCivilDates(e.date, asOfDate) <= 0)
     : cashLedger;
+  const hasExternalLedgerEntries = filteredLedger.some(
+    (e) => e.type === 'DEPOSIT' || e.type === 'WITHDRAWAL',
+  );
 
-  if (filteredLedger.length > 0) {
+  if (hasExternalLedgerEntries) {
     for (const entry of filteredLedger) {
       if (entry.type !== 'DEPOSIT' && entry.type !== 'WITHDRAWAL') continue;
       const month = getCivilDateMonth(entry.date);
@@ -341,8 +490,12 @@ export function computeMonthlyEvolution(params: {
 }
 
 /**
- * Time-Weighted Return (TWR) via Quota Method (start-of-day cash flow convention).
- * Immune to large external inflows; freezes daily return at 0 when V_{t-1} + CF_t <= 0.
+ * Time-Weighted Return (TWR) via Quota Method:
+ * - Contributions (`cf > 0`) assumed at start of day: denom = prevEndValue + cf.
+ * - Withdrawals (`cf < 0`) assumed at end of day: denom = prevEndValue.
+ * - Supports optional `initialValue` for subperiod curves.
+ * - Guards against irreversible collapse to 0.0000 (-100%) on total withdrawals
+ *   or zero-capital periods.
  */
 export interface TwrDailyPoint {
   date: CivilDate;
@@ -363,7 +516,10 @@ export interface TwrResult {
   series: TwrQuotaPoint[];
 }
 
-export function computeTWR(dailyPoints: ReadonlyArray<TwrDailyPoint>): TwrResult {
+export function computeTWR(
+  dailyPoints: ReadonlyArray<TwrDailyPoint>,
+  initialValue?: DecimalInput,
+): TwrResult {
   if (dailyPoints.length === 0) {
     return { totalReturn: ZERO, finalQuota: HUNDRED, series: [] };
   }
@@ -373,7 +529,7 @@ export function computeTWR(dailyPoints: ReadonlyArray<TwrDailyPoint>): TwrResult
   );
 
   let quota = HUNDRED;
-  let prevEndValue = ZERO;
+  let prevEndValue = initialValue !== undefined ? D(initialValue) : ZERO;
   const series: TwrQuotaPoint[] = [];
 
   for (let i = 0; i < sorted.length; i++) {
@@ -382,19 +538,22 @@ export function computeTWR(dailyPoints: ReadonlyArray<TwrDailyPoint>): TwrResult
     const cf = point.externalCashFlow !== undefined ? D(point.externalCashFlow) : ZERO;
 
     let dailyReturn = ZERO;
-    if (i === 0) {
-      if (cf.gt(ZERO)) {
-        dailyReturn = endVal.minus(cf).div(cf);
-      } else {
+    if (cf.gt(ZERO)) {
+      const denominator = prevEndValue.plus(cf);
+      dailyReturn = denominator.gt(ZERO)
+        ? endVal.minus(prevEndValue).minus(cf).div(denominator)
+        : ZERO;
+    } else if (cf.lt(ZERO)) {
+      dailyReturn = prevEndValue.gt(ZERO)
+        ? endVal.minus(cf).minus(prevEndValue).div(prevEndValue)
+        : ZERO;
+      if (endVal.isZero() && dailyReturn.lte(ONE.neg())) {
         dailyReturn = ZERO;
       }
     } else {
-      const denominator = prevEndValue.plus(cf);
-      if (denominator.lte(ZERO)) {
-        dailyReturn = ZERO;
-      } else {
-        dailyReturn = endVal.minus(prevEndValue).minus(cf).div(denominator);
-      }
+      dailyReturn = prevEndValue.gt(ZERO)
+        ? endVal.minus(prevEndValue).div(prevEndValue)
+        : ZERO;
     }
 
     quota = quota.times(ONE.plus(dailyReturn));
@@ -493,7 +652,8 @@ function evaluateXnpv(
 export function computeXIRR(
   cashFlows: ReadonlyArray<XirrCashFlow>,
 ): XirrResult {
-  if (cashFlows.length < 2) {
+  const nonZeroFlows = cashFlows.filter((cf) => !D(cf.amount).isZero());
+  if (nonZeroFlows.length < 2) {
     return {
       annualizedRate: null,
       reason: 'INVALID_CASH_FLOWS',
@@ -503,7 +663,7 @@ export function computeXIRR(
     };
   }
 
-  const sorted = [...cashFlows].sort((a, b) =>
+  const sorted = [...nonZeroFlows].sort((a, b) =>
     compareCivilDates(a.date, b.date),
   );
 
@@ -770,7 +930,11 @@ export function computeCdiBase100(
   dailySgs12Points: ReadonlyArray<BcbSeriesPoint>,
   startAfterDate?: CivilDate,
 ): CdiBase100Point[] {
-  const sorted = [...dailySgs12Points].sort((a, b) =>
+  const dedupedByDate = new Map<CivilDate, BcbSeriesPoint>();
+  for (const point of dailySgs12Points) {
+    dedupedByDate.set(point.date, point);
+  }
+  const sorted = Array.from(dedupedByDate.values()).sort((a, b) =>
     compareCivilDates(a.date, b.date),
   );
 

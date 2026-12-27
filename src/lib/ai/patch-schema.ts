@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   MAX_PATCH_OPERATIONS,
   PATCH_KIND,
+  SAFE_ENTITY_ID_REGEX,
 } from '@/lib/domain/constants';
 import {
   AssetClassSchema,
@@ -223,7 +224,7 @@ export const DeleteCustomGoalOpSchema = z.strictObject({
 
 export const UpsertPiggyBankOpSchema = z.strictObject({
   op: z.literal('UPSERT_PIGGY_BANK'),
-  id: z.string().min(1).max(128).optional(),
+  id: z.string().min(1).max(128).regex(SAFE_ENTITY_ID_REGEX).optional(),
   name: z.string().min(1).max(160),
   scope: PiggyBankScopeSchema,
   category: PiggyBankCategorySchema,
@@ -243,7 +244,7 @@ export const UpsertPiggyBankOpSchema = z.strictObject({
 
 export const UpsertCustodyPoolOpSchema = z.strictObject({
   op: z.literal('UPSERT_CUSTODY_POOL'),
-  id: z.string().min(1).max(128).optional(),
+  id: z.string().min(1).max(128).regex(SAFE_ENTITY_ID_REGEX).optional(),
   name: z.string().min(1).max(160),
   institution: z.string().max(120).optional(),
   yieldRateCdiPct: PositiveDecimalStringSchema.optional(),

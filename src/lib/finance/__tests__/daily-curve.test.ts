@@ -326,11 +326,11 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
     expect(result.points[3]?.ibovBase100).toBe('100.5000');
     expect(result.points.map((p) => p.ipcaBase100)).toEqual([
       '100.0000',
-      '100.0000',
-      '100.0000',
-      '101.0000',
+      '100.5000',
+      '100.5000',
+      '101.5050',
     ]);
-    expect(result.points[3]?.realPortfolioBase100).toBe('118.8119');
+    expect(result.points[3]?.realPortfolioBase100).toBe('118.2208');
     expect(result.points[3]?.twrCumulativePct).toBe('20.00');
 
     expect(result.metrics).toMatchObject({
@@ -340,9 +340,9 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
       mwrSimpleReturnPct: '20.00',
       mwrHorizonDays: 3,
       horizonDays: 3,
-      accumulatedIpcaPct: '1.00',
-      ipcaPeriodPct: '1.00',
-      realReturnPct: '18.81',
+      accumulatedIpcaPct: '1.51',
+      ipcaPeriodPct: '1.51',
+      realReturnPct: '18.22',
       cdiPeriodPct: '0.30',
       ibovPeriodPct: '0.50',
       ipcaLagNote: IPCA_LAG_NOTE,
@@ -422,7 +422,7 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
     expect(Number(result.points.at(-1)?.cdiBase100)).toBeGreaterThan(100);
     expect(Number(result.points.at(-1)?.ibovBase100)).toBeGreaterThan(100);
     expect(Number(result.points.at(-1)?.ipcaBase100)).toBeGreaterThan(100);
-    expect(result.metrics.ipcaPeriodPct).toBe('0.42');
+    expect(result.metrics.ipcaPeriodPct).toBe('0.41');
     expect(result.metrics.cdiPeriodPct).not.toBe('0.00');
     expect(DEFAULT_SYNTHETIC_IBOV_ANNUAL_PCT).toBe('10');
 
@@ -553,7 +553,7 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
       '2026-01-03',
     ]);
     expect(later.points[0]?.equity).toBe('0.00');
-    expect(later.points[1]?.equity).toBe('20.00');
+    expect(later.points[1]?.equity).toBe('10.00');
     expect(later.points[2]?.equity).toBe('20.00');
     expect(later.assetClassBreakdown).toEqual([
       { assetClass: 'STOCK', value: '20.00', weightPct: '100.00' },
@@ -679,7 +679,7 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
     });
     expect(first).toEqual(second);
     expect(first.points.length).toBeGreaterThan(300);
-    expect(Number(first.points[0]?.portfolioBase100)).toBeGreaterThan(100);
+    expect(Number(first.points[0]?.portfolioBase100)).toBe(100);
     expect(first.points[0]?.date).toBe('2025-01-06');
     expect(first.assetClassBreakdown.map((item) => item.assetClass)).toContain('FII');
     expect(first.assetClassBreakdown.map((item) => item.assetClass)).toContain('STOCK');
@@ -691,5 +691,98 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
     expect(first.metrics.benchmarkSources.ibov).toBe('SYNTHETIC_FALLBACK');
     expect(first.metrics.benchmarkSources.ipca).toBe('MACRO_FALLBACK');
     expect(Number.isFinite(Number(first.metrics.twrPct))).toBe(true);
+  });
+
+  it('v1.1c-hardening: 365d calendar compounding, IPCA guards, PERSONAL_GOAL isolation, subperiod initialEquity, pre-SPLIT no look-ahead & TICKER_CHANGE quote', () => {
+    const asset = makeAsset({
+      ticker: 'OLD3',
+      id: asAssetId('asset-tc'),
+    });
+    const state = makeState({
+      assets: [asset],
+      orders: [order('o1', asset.id, '2025-01-01', 'BUY', '10', '100.00')],
+      cashLedger: [
+        cash('c1', '2025-01-01', 'DEPOSIT', '1000.00'),
+        cash('c2', '2025-01-01', 'BUY_DEBIT', '1000.00'),
+      ],
+      corporateActions: [
+        split('ca-split', asset.id, '2025-06-01', '10'),
+        {
+          id: 'ca-tc',
+          assetId: asset.id,
+          date: asCivilDate('2025-07-01'),
+          type: 'TICKER_CHANGE',
+          factor: asDecimalString('1'),
+          newTicker: asTickerSymbol('NEW3'),
+        },
+      ],
+      piggyBanks: [personalBank('pb-early')],
+      // Entry years before portfolio must NOT shift curve startDate
+      piggyBankEntries: [
+        {
+          id: 'pe-early',
+          piggyBankId: 'pb-early',
+          date: asCivilDate('2020-01-01'),
+          type: 'DEPOSIT',
+          amount: asDecimalString('500.00'),
+        },
+      ],
+    });
+
+    // Full period: 365 calendar days -> 10% synthetic CDI/IBOV equals EXACT 110.0000
+    const full = buildDailyEquityCurve(
+      state,
+      makeMarket(
+        { cdi: null, ipcaMonthly: null, ipca12m: null },
+        {
+          NEW3: {
+            ticker: asTickerSymbol('NEW3'),
+            currency: 'BRL',
+            price: asDecimalString('12.00'),
+            freshness: {
+              source: 'DEMO_FIXTURE',
+              fetchedAt: '2026-01-01T12:00:00Z',
+              isStale: false,
+            },
+          },
+        },
+      ),
+      {
+        asOfDate: asCivilDate('2026-01-01'),
+        syntheticCdiAnnualPct: '10',
+        syntheticIbovAnnualPct: '10',
+        syntheticIpcaAnnualPct: '-100', // guards monthlyFactor <= 0
+      },
+    );
+    expect(full.startDate).toBe('2025-01-01');
+    expect(full.points[0]?.equity).toBe('1000.00'); // no look-ahead bias pre-SPLIT
+    expect(full.points.at(-1)?.equity).toBe('1200.00'); // TICKER_CHANGE quote NEW3: 100 * 12
+    expect(full.points.at(-1)?.cdiBase100).toBe('110.0000'); // 365 calendar days, NOT 252
+    expect(full.points.at(-1)?.ibovBase100).toBe('110.0000');
+    expect(full.points.at(-1)?.ipcaBase100).toBe('100.0000'); // guarded against <= 0
+
+    // Subperiod starting after purchase injects initialEquity into TWR and XIRR
+    const subAsset = makeAsset({ ticker: 'SUB3', id: asAssetId('asset-sub') });
+    const subState = makeState({
+      assets: [subAsset],
+      orders: [order('o1', subAsset.id, '2026-01-01', 'BUY', '10', '10.00')],
+      cashLedger: [
+        cash('c1', '2026-01-01', 'DEPOSIT', '100.00'),
+        cash('c2', '2026-01-01', 'BUY_DEBIT', '100.00'),
+      ],
+    });
+    const sub = buildDailyEquityCurve(subState, undefined, {
+      startDate: asCivilDate('2026-01-02'),
+      asOfDate: asCivilDate('2026-02-15'),
+      historyByTicker: {
+        SUB3: history('SUB3', [
+          ['2026-01-01', '10.00'],
+          ['2026-02-15', '12.00'],
+        ]),
+      },
+    });
+    expect(sub.metrics.twrPct).toBe('20.00');
+    expect(sub.metrics.mwrReason).toBe('OK');
+    expect(sub.metrics.mwrSimpleReturnPct).toBe('20.00');
   });
 });

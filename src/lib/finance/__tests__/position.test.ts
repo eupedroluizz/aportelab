@@ -763,4 +763,41 @@ describe('Position State Machine (Official Spec Tests #1–#7 + Properties)', ()
       { numRuns: 50 },
     );
   });
+
+  it('v1.1c-hardening: BONUS rescales netDividends12mPerShare and monthlyDividends12mPerShare', () => {
+    const asset = makeAsset('BONU4');
+    const pos = computeAssetPosition({
+      asset,
+      orders: [makeOrder('b1', asset.id, '2026-01-01', 'BUY', '100', '10.00')],
+      corporateActions: [
+        {
+          id: 'bon-1',
+          assetId: asset.id,
+          date: asCivilDate('2026-06-01'),
+          type: 'BONUS',
+          factor: asDecimalString('0.25'), // +25 shares -> 125 total (factor 1.25x)
+          attributedUnitCost: asDecimalString('0.00'),
+        },
+      ],
+      dividends: [
+        {
+          id: 'div-1',
+          assetId: asset.id,
+          payDate: asCivilDate('2026-03-01'),
+          type: 'DIVIDEND',
+          grossAmount: asDecimalString('100.00'),
+          withholdingTax: asDecimalString('0.00'),
+          netAmount: asDecimalString('100.00'),
+          taxRate: asDecimalString('0'),
+          perUnitGross: asDecimalString('1.00'),
+        },
+      ],
+      asOfDate: asCivilDate('2026-12-01'),
+    });
+
+    expect(pos.qty.toFixed(0)).toBe('125');
+    // 1.00 / 1.25 = 0.80 per share post-bonus
+    expect(pos.netDividends12mPerShare.toFixed(2)).toBe('0.80');
+    expect(pos.monthlyDividends12mPerShare[0]?.amountPerShare.toFixed(2)).toBe('0.80');
+  });
 });

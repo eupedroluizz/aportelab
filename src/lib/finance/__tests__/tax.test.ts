@@ -654,4 +654,68 @@ describe('Brazilian IRPF 2026 Tax Engine (Official Spec Tests #25–#27 + Edge C
     expect(partialSummaries).toHaveLength(1);
     expect(partialSummaries[0]!.isExempt).toBe(true);
   });
+
+  it('v1.1c-hardening: consolidates R$ 10.00 DARF 6015 floor across 3 buckets while isolating lossPool', () => {
+    // Same month: COMMON_SWING tax 6.00 + FII tax 5.00 = 11.00 >= 10.00 -> BOTH payable now!
+    const payableTogether = evaluateTaxLedger([
+      {
+        date: asCivilDate('2026-08-10'),
+        assetClass: 'ETF',
+        isDayTrade: false,
+        grossSales: '1000.00',
+        netGain: '40.00', // 15% = 6.00
+      },
+      {
+        date: asCivilDate('2026-08-15'),
+        assetClass: 'FII',
+        isDayTrade: false,
+        grossSales: '1000.00',
+        netGain: '25.00', // 20% = 5.00
+      },
+    ]);
+    const augCommon = payableTogether.find((s) => s.bucket === 'COMMON_SWING')!;
+    const augFii = payableTogether.find((s) => s.bucket === 'FII')!;
+    expect(augCommon.taxDue).toBe('6.00');
+    expect(augCommon.darfPayableNow).toBe('6.00');
+    expect(augCommon.darfCarryForwardOut).toBe('0.00');
+    expect(augFii.taxDue).toBe('5.00');
+    expect(augFii.darfPayableNow).toBe('5.00');
+    expect(augFii.darfCarryForwardOut).toBe('0.00');
+
+    // Sum < 10.00 carries forward per bucket, then settles together (including inactive bucket carry-forward)
+    const deferredThenSettled = evaluateTaxLedger([
+      {
+        date: asCivilDate('2026-09-10'),
+        assetClass: 'ETF',
+        isDayTrade: false,
+        grossSales: '1000.00',
+        netGain: '20.00', // 15% = 3.00
+      },
+      {
+        date: asCivilDate('2026-09-15'),
+        assetClass: 'FII',
+        isDayTrade: false,
+        grossSales: '1000.00',
+        netGain: '20.00', // 20% = 4.00 (total 7.00 < 10.00)
+      },
+      {
+        date: asCivilDate('2026-10-15'),
+        assetClass: 'STOCK',
+        isDayTrade: true,
+        grossSales: '1000.00',
+        netGain: '20.00', // 20% = 4.00 (total across 3 buckets: 3+4+4 = 11.00 >= 10.00)
+      },
+    ]);
+    const sepCommon = deferredThenSettled.find((s) => s.month === '2026-09' && s.bucket === 'COMMON_SWING')!;
+    const sepFii = deferredThenSettled.find((s) => s.month === '2026-09' && s.bucket === 'FII')!;
+    expect(sepCommon.darfPayableNow).toBe('0.00');
+    expect(sepCommon.darfCarryForwardOut).toBe('3.00');
+    expect(sepFii.darfPayableNow).toBe('0.00');
+    expect(sepFii.darfCarryForwardOut).toBe('4.00');
+
+    const octTotal = deferredThenSettled
+      .filter((s) => s.month === '2026-10')
+      .reduce((acc, s) => acc + Number(s.darfPayableNow), 0);
+    expect(octTotal).toBe(11);
+  });
 });

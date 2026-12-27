@@ -34,7 +34,7 @@ import {
   toDecimalString,
 } from './decimal';
 import { computeAssetPosition } from './position';
-import { computeCashBalance, computeGoalDeficit } from './returns';
+import { computeAssetGoalMetrics, computeCashBalance } from './returns';
 import { evaluateAssetValuation } from './valuation';
 
 interface EligibleCandidate {
@@ -129,6 +129,18 @@ function selectChallengeCell(
 
 function formatMoneyPreservingExactness(value: Decimal): ReturnType<typeof roundMoney> {
   return value.decimalPlaces() <= 2 ? roundMoney(value) : toDecimalString(value);
+}
+
+/**
+ * Formats a Decimal as pt-BR BRL string without currency symbol (e.g. `1.234,56`).
+ */
+function formatBrlPtBr(value: Decimal): string {
+  const fixed = roundMoney(value);
+  const negative = fixed.startsWith('-');
+  const unsigned = negative ? fixed.slice(1) : fixed;
+  const [intPart = '0', decPart = '00'] = unsigned.split('.');
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${negative ? '-' : ''}${grouped},${decPart}`;
 }
 
 export function simulateContributionPlan(
@@ -245,25 +257,20 @@ export function simulateContributionPlan(
       continue;
     }
 
-    const goal = computeGoalDeficit({
+    const goal = computeAssetGoalMetrics({
+      asset,
       goalMode: state.portfolio.goalMode,
-      targetWeightPct: D(asset.targetWeightPct),
-      targetFixedAmount:
-        asset.targetFixedAmount !== undefined
-          ? D(asset.targetFixedAmount)
-          : undefined,
+      targetWeight: D(asset.targetWeightPct),
       cycleTargetAmount,
       totalEquity: projectedTotalEquity,
       marketValue,
       contributedAmount: pos.netExternalCostBasis,
+      qty: pos.qty,
+      currentPrice,
     });
 
-    const targetWeight = D(asset.targetWeightPct);
     const hasGoalCompleted =
-      (state.portfolio.goalMode === 'fixed_cycle' &&
-        goal.remainingToGoalAmount.lte(ZERO)) ||
-      (state.portfolio.goalMode === 'percentage' &&
-        (targetWeight.lte(ZERO) || goal.remainingToGoalAmount.lte(ZERO)));
+      !goal.includedInOverall || goal.remainingToGoalAmount.lte(ZERO);
 
     if (hasGoalCompleted) {
       skippedAssets.push({
@@ -304,7 +311,7 @@ export function simulateContributionPlan(
         kind: 'ACCUMULATE_FOR_PRIORITY',
         targetTicker: topPriority.asset.ticker,
         missingAmount: roundMoney(missing),
-        description: `Acumular na Caixinha mirando ${topPriority.asset.ticker} (faltam R$ ${roundMoney(missing)}).`,
+        description: `Acumular na Caixinha mirando ${topPriority.asset.ticker} (faltam R$ ${formatBrlPtBr(missing)}).`,
       });
       skippedAssets.push({
         assetId: topPriority.asset.id,
@@ -385,7 +392,7 @@ export function simulateContributionPlan(
         unitPrice: formatMoneyPreservingExactness(candidate.unitPrice),
         estimatedCost: formatMoneyPreservingExactness(totals.cost),
         estimatedFees: roundMoney(totals.fee),
-        reason: `Déficit na meta de R$ ${roundMoney(candidate.initialDeficit)}`,
+        reason: `Déficit na meta de R$ ${formatBrlPtBr(candidate.initialDeficit)}`,
       });
     } else if (!skippedPriceIds.has(candidate.asset.id)) {
       const oneShare = computeTotalWithFee(1, candidate.unitPrice, feeBufferPct);
@@ -429,7 +436,7 @@ export function simulateContributionPlan(
         alternatives.push({
           kind: 'CONVERT_CAIXINHA',
           targetTicker: cheapest.asset.ticker,
-          description: `Combinar com o saldo da Caixinha (R$ ${roundMoney(currentCashBalance)}) permite adquirir 1 cota de ${cheapest.asset.ticker}.`,
+          description: `Combinar com o saldo da Caixinha (R$ ${formatBrlPtBr(currentCashBalance)}) permite adquirir 1 cota de ${cheapest.asset.ticker}.`,
         });
       }
     }

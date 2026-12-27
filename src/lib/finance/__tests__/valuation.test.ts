@@ -497,4 +497,32 @@ describe('Valuation Criteria Engine (Official Spec Tests #8–#13 + Edge Cases)'
     });
     expect(growthWithBazin.status).toBe('DCA_NEUTRAL');
   });
+
+  it('v1.1c-hardening: evaluateBazin handles null netDpa via == null for isGrossEstimate', () => {
+    const bazinAvg = evaluateBazin({
+      asset: makeAsset('ESTI4', {
+        valuationRule: { type: 'BAZIN', targetDyPct: asDecimalString('6'), bazinBasis: 'AVG_5Y' },
+      }),
+      quote: makeQuote('ESTI4', '10.00', {
+        dpaAvg5y: asDecimalString('0.90'),
+        isGrossDividendEstimate: true,
+      }),
+      netDpaAvg5y: null as unknown as undefined,
+    });
+    expect(bazinAvg.status).toBe('OK');
+    expect(bazinAvg.isGrossEstimate).toBe(true);
+
+    const bazinTtm = evaluateBazin({
+      asset: makeAsset('ESTT4', {
+        valuationRule: { type: 'BAZIN', targetDyPct: asDecimalString('6'), bazinBasis: 'TTM_12M' },
+      }),
+      quote: makeQuote('ESTT4', '10.00', {
+        dpa12m: asDecimalString('0.60'),
+        isGrossDividendEstimate: true,
+      }),
+      netDpaTtm12m: null as unknown as undefined,
+    });
+    expect(bazinTtm.status).toBe('OK');
+    expect(bazinTtm.isGrossEstimate).toBe(true);
+  });
 });
