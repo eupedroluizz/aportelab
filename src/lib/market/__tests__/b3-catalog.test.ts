@@ -41,6 +41,12 @@ describe('B3 Catalog Seed', () => {
 
     const byFii = searchB3Catalog(B3_CATALOG_SEED, 'Maxi Renda');
     expect(byFii[0]?.ticker).toBe('MXRF11');
+
+    // Newly added Nu Asset ETFs, Fiagros and FI-Infras
+    for (const ticker of ['NSDV11', 'HIGH11', 'NUIF11', 'NBOV11', 'NBIT11', 'BBGO11', 'CPTI11', 'BODB11', 'SPXR11', 'NTNS11']) {
+      const hit = searchB3Catalog(B3_CATALOG_SEED, ticker);
+      expect(hit[0]?.ticker).toBe(ticker);
+    }
   });
 });
 
@@ -61,9 +67,13 @@ describe('Glossary domain contract', () => {
     'caixinha_deposito',
     'caixinha_saque',
     'action_patch',
+    'carteira_vs_radar',
+    'adicionar_vs_aportar',
+    'ritmo_meta',
+    'renda_mensal_estimada',
   ];
 
-  it('defines all 15 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 19 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 

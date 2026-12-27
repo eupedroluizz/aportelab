@@ -65,7 +65,15 @@ describe('demo fixtures', () => {
         : total.plus(amount);
     }, new Decimal(0));
     expect(balance.gte(0)).toBe(true);
-    expect(balance.toFixed(2)).toBe('2291.15');
+    expect(balance.toFixed(2)).toBe('2339.15');
+  });
+
+  it('includes recent monthly 2026 payments for FIIP11 for calendar and income estimates', () => {
+    const state = createDemoPortfolioState();
+    const fiip2026 = state.dividends.filter(
+      (div) => div.assetId === 'asset-fiip11' && div.payDate.startsWith('2026-'),
+    );
+    expect(fiip2026.length).toBeGreaterThanOrEqual(4);
   });
 
   it('builds a static, offline MarketContext flagged as DEMO_FIXTURE', () => {
