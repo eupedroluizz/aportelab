@@ -4,10 +4,15 @@ import { simulateContributionPlan } from '@/lib/finance/simulator';
 import { simulatePatch } from '@/lib/ai/patch-engine';
 import { ActionPatchSchema } from '@/lib/ai/patch-schema';
 import { generateContextPack } from '@/lib/ai/context-pack';
-import { createDemoMarketContext } from '@/lib/storage/demo-fixtures';
 import type { PortfolioState, CivilDate, DecimalString } from '@/lib/domain/types';
 import type { MarketContext } from '@/lib/market/contracts';
-import type { PositionSnapshot, PortfolioSummary, SimulationInput } from '@/lib/finance/contracts';
+import type {
+  ChallengeSummary,
+  CustomGoalEvaluation,
+  PortfolioSummary,
+  PositionSnapshot,
+  SimulationInput,
+} from '@/lib/finance/contracts';
 import { z } from 'zod';
 
 export interface AporteLabMcpOptions {
@@ -64,6 +69,36 @@ function zenSafePositions(positions: PositionSnapshot[], watchlist: PositionSnap
   return { positions: positions.map(redact), watchlist: watchlist.map(redact) };
 }
 
+/** Zen Mode: omit all absolute monetary values from challenge and customGoals. */
+function zenSafeGoals(
+  challenge: ChallengeSummary,
+  customGoals: CustomGoalEvaluation[],
+) {
+  return {
+    challenge: {
+      enabled: challenge.enabled,
+      completedCount: challenge.completedCount,
+      totalCount: challenge.totalCount,
+      progressPct: challenge.progressPct,
+      invariantSatisfied: challenge.invariantSatisfied,
+    },
+    customGoals: customGoals.map((goal) => ({
+      id: goal.id,
+      title: goal.title,
+      type: goal.type,
+      ...(goal.assetClass !== undefined ? { assetClass: goal.assetClass } : {}),
+      progressPct: goal.progressPct,
+      deadline: {
+        targetDate: goal.deadline.targetDate,
+        daysRemaining: goal.deadline.daysRemaining,
+        monthsRemaining: goal.deadline.monthsRemaining,
+        paceStatus: goal.deadline.paceStatus,
+      },
+      ...(goal.note !== undefined ? { note: goal.note } : {}),
+    })),
+  };
+}
+
 export function createAporteLabMcpServer(options: AporteLabMcpOptions): McpServerHelpers {
   const { state, market, zenMode: serverZenMode = false } = options;
   const server = new McpServer({
@@ -103,10 +138,12 @@ export function createAporteLabMcpServer(options: AporteLabMcpOptions): McpServe
 
   async function handleReadGoals(): Promise<ResourceResult> {
     const evaluation = portfolioEvaluator.evaluate(state, market);
-    const content = {
-      challenge: evaluation.challenge,
-      customGoals: evaluation.customGoals,
-    };
+    const content = serverZenMode
+      ? zenSafeGoals(evaluation.challenge, evaluation.customGoals)
+      : {
+          challenge: evaluation.challenge,
+          customGoals: evaluation.customGoals,
+        };
     return {
       contents: [{ uri: 'aportelab://goals', mimeType: 'application/json', text: JSON.stringify(content, null, 2) }],
     };
@@ -145,12 +182,15 @@ export function createAporteLabMcpServer(options: AporteLabMcpOptions): McpServe
     const positions = zen
       ? zenSafePositions(evaluation.positions, evaluation.watchlist)
       : { positions: evaluation.positions, watchlist: evaluation.watchlist };
+    const goals = zen
+      ? zenSafeGoals(evaluation.challenge, evaluation.customGoals)
+      : { challenge: evaluation.challenge, customGoals: evaluation.customGoals };
     return {
       content: [{ type: 'text', text: JSON.stringify({
         asOfDate: evaluation.asOfDate,
         summary,
         positions,
-        goals: { challenge: evaluation.challenge, customGoals: evaluation.customGoals },
+        goals,
       }, null, 2) }],
     };
   }

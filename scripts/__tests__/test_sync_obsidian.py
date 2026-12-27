@@ -4,59 +4,157 @@ Comprehensive unittest suite for scripts/sync_obsidian.py
 
 Covers:
   - dry-run default (enabled without --apply)
-  - --apply marker replacement preserving outside content
+  - --apply marker replacement preserving outside content & HTML markers (idempotent)
+  - BackupEnvelope v3 real structure + direct PortfolioState fallback
+  - PiggyBank balance calculation for INVESTMENT_CASH (cashLedger) and PERSONAL_GOAL (piggyBankEntries)
   - R$ escaping for Obsidian MathJax safety
-  - path traversal jail rejection
+  - path traversal jail rejection (existing and non-existing vault dir)
   - missing markers handling
-  - --zen mode
+  - --zen mode zero-leakage of absolute monetary values
 """
 
 import json
-import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
-from decimal import Decimal, ROUND_HALF_UP
 
-# Import functions from the module under test
 from scripts.sync_obsidian import (
+    compute_piggy_bank_balance,
     escape_r_for_obsidian,
+    extract_assets,
+    extract_custody_pools,
+    extract_goals,
+    extract_piggy_banks,
+    extract_portfolio_name,
     generate_markdown,
     load_backup,
     replace_marker_block,
+    resolve_and_check,
 )
 
 
-# Helper: write a temporary backup JSON with given schemaVersion
-def write_backup(tmp_dir: Path, schema_version: int, **kwargs) -> Path:
-    """Write a minimal AporteLab backup JSON and return its path."""
-    payload = {
+def write_envelope_backup(tmp_dir: Path, schema_version: int, state: dict) -> Path:
+    """Write a canonical BackupEnvelope JSON matching src/lib/storage/backup.ts."""
+    envelope = {
         "schemaVersion": schema_version,
         "app": "aportelab",
-        "exportedAt": "2026-01-15T10:00:00Z",
+        "exportedAt": "2026-12-27T10:00:00Z",
         "checksumSha256": "a" * 64,
-        "portfolio": {"name": "Test Portfolio"},
+        "payload": state,
     }
-    if schema_version >= 2:
-        payload["assets"] = kwargs.get("assets", [])
-        payload["piggyBanks"] = kwargs.get("piggy_banks", [])
-        payload["custodyPools"] = kwargs.get("custody_pools", [])
-    else:
-        payload["assets"] = kwargs.get("assets", [])
-        payload["cofrinhos"] = kwargs.get("piggy_banks", [])
-    path = tmp_dir / "backup.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    path = tmp_dir / f"backup-v{schema_version}.json"
+    path.write_text(json.dumps(envelope, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
 
 
-# Helper: write a temporary markdown note with APORTELAB markers
-def write_note(tmp_dir: Path, content: str = "") -> Path:
-    """Write a temporary markdown note and return its path."""
-    path = tmp_dir / "note.md"
-    path.write_text(content, encoding="utf-8")
-    return path
+def make_realistic_v3_envelope() -> dict:
+    """Build a realistic BackupEnvelope v3 matching AporteLab's real contract."""
+    return {
+        "schemaVersion": 3,
+        "app": "aportelab",
+        "exportedAt": "2026-12-27T10:00:00Z",
+        "checksumSha256": "b" * 64,
+        "payload": {
+            "portfolio": {
+                "id": "demo-portfolio",
+                "name": "Carteira Demo Envelope v3",
+                "goalMode": "percentage",
+                "toleranceBandPct": "3",
+                "currency": "BRL",
+            },
+            "assets": [
+                {
+                    "id": "asset-bank4",
+                    "ticker": "BANK4",
+                    "name": "Banco Demo S.A.",
+                    "status": "portfolio",
+                    "targetWeightPct": "40",
+                    "currentPrice": "R$ 12.50",
+                    "marketValue": "R$ 1250.00",
+                    "qty": "100",
+                }
+            ],
+            "cashLedger": [
+                {
+                    "id": "cash-1",
+                    "date": "2026-01-10",
+                    "type": "DEPOSIT",
+                    "amount": "1000.00",
+                },
+                {
+                    "id": "cash-2",
+                    "date": "2026-01-12",
+                    "type": "BUY_DEBIT",
+                    "amount": "250.00",
+                    "piggyBankId": "default-investment-cash",
+                },
+            ],
+            "customGoals": [
+                {
+                    "id": "goal-1",
+                    "title": "Marco Patrimonial Demo",
+                    "type": "TOTAL_EQUITY",
+                    "targetAmount": "50000.00",
+                    "targetDate": "2028-12-31",
+                }
+            ],
+            "piggyBanks": [
+                {
+                    "id": "default-investment-cash",
+                    "name": "Saldo p/ Aporte",
+                    "scope": "INVESTMENT_CASH",
+                    "category": "INVESTMENT_RESERVE",
+                    "isDefaultInvestmentCash": True,
+                },
+                {
+                    "id": "pb-emergency",
+                    "name": "Reserva de Emergência",
+                    "scope": "PERSONAL_GOAL",
+                    "category": "EMERGENCY_BUFFER",
+                    "targetAmount": "4000.00",
+                    "yieldRateCdiPct": "120",
+                },
+            ],
+            "custodyPools": [
+                {
+                    "id": "pool-cdi",
+                    "name": "Cofre Promocional 120% CDI",
+                    "institution": "Banco Demo",
+                    "yieldRateCdiPct": "120",
+                    "promoEndDate": "2027-06-30",
+                    "allocatedYieldTotal": "50.00",
+                    "status": "ACTIVE",
+                }
+            ],
+            "piggyBankEntries": [
+                {
+                    "id": "pbe-1",
+                    "piggyBankId": "pb-emergency",
+                    "date": "2026-02-01",
+                    "type": "DEPOSIT",
+                    "amount": "2000.00",
+                },
+                {
+                    "id": "pbe-2",
+                    "piggyBankId": "pb-emergency",
+                    "date": "2026-03-01",
+                    "type": "YIELD_CREDIT",
+                    "amount": "150.00",
+                },
+                {
+                    "id": "pbe-3",
+                    "piggyBankId": "pb-emergency",
+                    "date": "2026-04-01",
+                    "type": "WITHDRAWAL",
+                    "amount": "150.00",
+                },
+            ],
+        },
+    }
 
 
 class TestSyncObsidian(unittest.TestCase):
@@ -66,115 +164,93 @@ class TestSyncObsidian(unittest.TestCase):
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="aportelab_test_"))
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
-    # --- Tests for load_backup ---
+    # --- Tests for load_backup & extractors ---
 
-    def test_load_backup_schema_v1(self):
-        """Test loading a schemaVersion 1 backup."""
-        backup = write_backup(self.tmp_dir, 1, assets=[{"ticker": "PETR4"}])
-        payload = json.loads(backup.read_text())
-        self.assertEqual(payload["schemaVersion"], 1)
+    def test_load_backup_envelope_v1_v2_v3(self):
+        for version in (1, 2, 3):
+            backup = write_envelope_backup(
+                self.tmp_dir,
+                version,
+                {"portfolio": {"name": f"Carteira v{version}"}, "assets": [{"ticker": "BANK4"}]},
+            )
+            loaded = load_backup(backup)
+            self.assertEqual(loaded["schemaVersion"], version)
+            self.assertEqual(extract_portfolio_name(loaded), f"Carteira v{version}")
+            self.assertEqual(len(extract_assets(loaded)), 1)
 
-    def test_load_backup_schema_v2(self):
-        """Test loading a schemaVersion 2 backup."""
-        backup = write_backup(self.tmp_dir, 2, assets=[{"ticker": "PETR4"}])
-        payload = json.loads(backup.read_text())
-        self.assertEqual(payload["schemaVersion"], 2)
+    def test_load_backup_direct_portfolio_state(self):
+        direct = {
+            "schemaVersion": 3,
+            "portfolio": {"name": "Direct State"},
+            "assets": [{"ticker": "FIIP11"}],
+            "goals": [{"name": "Fallback Goal", "targetAmount": "1000.00"}],
+        }
+        path = self.tmp_dir / "direct.json"
+        path.write_text(json.dumps(direct), encoding="utf-8")
+        loaded = load_backup(path)
+        self.assertEqual(extract_portfolio_name(loaded), "Direct State")
+        self.assertEqual(len(extract_goals(loaded)), 1)
 
-    def test_load_backup_schema_v3(self):
-        """Test loading a schemaVersion 3 backup."""
-        backup = write_backup(self.tmp_dir, 3, assets=[{"ticker": "PETR4"}])
-        payload = json.loads(backup.read_text())
-        self.assertEqual(payload["schemaVersion"], 3)
+    def test_load_backup_invalid_schema_exits(self):
+        backup = write_envelope_backup(self.tmp_dir, 99, {"assets": []})
+        with self.assertRaises(SystemExit) as ctx:
+            load_backup(backup)
+        self.assertEqual(ctx.exception.code, 1)
 
-    def test_load_backup_invalid_schema(self):
-        """Test loading an unsupported schema version exits."""
-        backup = write_backup(self.tmp_dir, 99, assets=[{"ticker": "PETR4"}])
-        payload = json.loads(backup.read_text())
-        # schemaVersion 99 is explicitly rejected
-        self.assertNotIn(payload["schemaVersion"], (1, 2, 3))
+    def test_realistic_v3_envelope_piggy_bank_balances_and_goals(self):
+        envelope = make_realistic_v3_envelope()
+        state = envelope["payload"]
+        pbs = extract_piggy_banks(envelope)
+        self.assertEqual(len(pbs), 2)
+        self.assertEqual(len(extract_goals(envelope)), 1)
+        self.assertEqual(len(extract_custody_pools(envelope)), 1)
 
-    # --- Tests for extract functions ---
+        inv_pb = next(pb for pb in pbs if pb["scope"] == "INVESTMENT_CASH")
+        per_pb = next(pb for pb in pbs if pb["scope"] == "PERSONAL_GOAL")
 
-    def test_extract_piggy_banks_v3(self):
-        """Test piggy bank extraction from schema v3."""
-        backup = write_backup(self.tmp_dir, 3, piggy_banks=[{"name": "Cofrinho Teste", "scope": "PERSONAL_GOAL"}])
-        payload = json.loads(backup.read_text())
-        pbs = payload.get("piggyBanks", [])
-        self.assertEqual(len(pbs), 1)
-        self.assertEqual(pbs[0]["name"], "Cofrinho Teste")
+        # INVESTMENT_CASH: 1000.00 (no piggyBankId -> default) - 250.00 = 750.00
+        self.assertEqual(compute_piggy_bank_balance(state, inv_pb), Decimal("750.00"))
+        # PERSONAL_GOAL: 2000.00 + 150.00 - 150.00 = 2000.00 (from piggyBankEntries)
+        self.assertEqual(compute_piggy_bank_balance(state, per_pb), Decimal("2000.00"))
 
-    def test_extract_piggy_banks_v1(self):
-        """Test piggy bank extraction from schema v1."""
-        backup = write_backup(self.tmp_dir, 1, piggy_banks=[{"name": "Cofrinho Teste", "scope": "PERSONAL_GOAL"}])
-        payload = json.loads(backup.read_text())
-        pbs = payload.get("cofrinhos", [])
-        self.assertEqual(len(pbs), 1)
-        self.assertEqual(pbs[0]["name"], "Cofrinho Teste")
-
-    def test_extract_assets_v3(self):
-        """Test asset extraction from schema v3."""
-        backup = write_backup(self.tmp_dir, 3, assets=[{"ticker": "PETR4", "name": "Petrobras"}])
-        payload = json.loads(backup.read_text())
-        assets = payload.get("assets", [])
-        self.assertEqual(len(assets), 1)
-        self.assertEqual(assets[0]["ticker"], "PETR4")
+        md_full = generate_markdown(envelope, zen_mode=False)
+        self.assertIn("Carteira Demo Envelope v3", md_full)
+        self.assertIn("Marco Patrimonial Demo", md_full)
+        self.assertIn("R$ 2000.00", md_full)
+        self.assertIn("R$ 750.00", md_full)
+        self.assertIn("50.00%", md_full)
 
     # --- Tests for path jail ---
 
     def test_path_jail_normal_case(self):
-        """Test that note inside vault passes the jail check."""
         vault = self.tmp_dir / "vault"
         vault.mkdir(parents=True, exist_ok=True)
-        note = vault / "note.md"
-        note.write_text("", encoding="utf-8")
+        note = vault / "sub" / "note.md"
+        resolve_and_check(vault, note)
 
-        # Note inside vault should pass relative_to
-        vault_resolved = vault.resolve()
-        note_resolved = note.resolve()
-        try:
-            note_resolved.relative_to(vault_resolved)
-            result = "pass"
-        except ValueError:
-            result = "fail"
-        self.assertEqual(result, "pass")
+    def test_path_jail_nonexistent_vault_does_not_crash(self):
+        vault = self.tmp_dir / "not_created_yet"
+        note = vault / "note.md"
+        resolve_and_check(vault, note)
+
+        outside = self.tmp_dir / "outside.md"
+        with self.assertRaises(SystemExit) as ctx:
+            resolve_and_check(vault, outside)
+        self.assertEqual(ctx.exception.code, 1)
 
     def test_path_jail_traversal_rejected(self):
-        """Test that note outside vault is rejected."""
         vault = self.tmp_dir / "vault"
         vault.mkdir(parents=True, exist_ok=True)
-        # Note outside vault
-        note = self.tmp_dir / "outside" / "note.md"
-        note.parent.mkdir(parents=True, exist_ok=True)
-        note.write_text("", encoding="utf-8")
+        outside = vault / ".." / "outside.md"
+        with self.assertRaises(SystemExit) as ctx:
+            resolve_and_check(vault, outside)
+        self.assertEqual(ctx.exception.code, 1)
 
-        vault_resolved = vault.resolve()
-        note_resolved = note.resolve()
+    # --- Tests for marker block replacement & idempotency ---
 
-        with self.assertRaises(ValueError):
-            note_resolved.relative_to(vault_resolved)
-
-    # --- Tests for marker block replacement ---
-
-    def test_marker_block_replacement(self):
-        """Test replacing the block between markers."""
-        content = (
-            "<p>Some user content</p>\n"
-            "<!-- APORTELAB:START -->\n"
-            "Old content\n"
-            "<!-- APORTELAB:END -->\n"
-            "<p>More user content</p>"
-        )
-        new_block = "New context pack content"
-        result = replace_marker_block(content, new_block)
-        self.assertIn("New context pack content", result)
-        self.assertIn("Some user content", result)
-        self.assertIn("More user content", result)
-
-    def test_marker_block_replacement_preserves_surrounding(self):
-        """Test that surrounding content is preserved during replacement."""
+    def test_marker_block_replacement_preserves_markers_and_surrounding(self):
         content = (
             "<h1>Title</h1>\n"
             "<!-- APORTELAB:START -->\n"
@@ -182,22 +258,33 @@ class TestSyncObsidian(unittest.TestCase):
             "<!-- APORTELAB:END -->\n"
             "<footer>Footer</footer>"
         )
-        new_block = "Updated pack"
-        result = replace_marker_block(content, new_block)
-        self.assertIn("<h1>Title</h1>", result)
-        self.assertIn("<footer>Footer</footer>", result)
-        self.assertIn("Updated pack", result)
+        first_run = replace_marker_block(content, "Updated pack v1")
+        self.assertIn("<h1>Title</h1>", first_run)
+        self.assertIn("<footer>Footer</footer>", first_run)
+        self.assertIn("<!-- APORTELAB:START -->", first_run)
+        self.assertIn("<!-- APORTELAB:END -->", first_run)
+        self.assertIn("Updated pack v1", first_run)
+
+        # Idempotency: running a second time on the output must succeed cleanly
+        second_run = replace_marker_block(first_run, "Updated pack v2")
+        self.assertIn("<h1>Title</h1>", second_run)
+        self.assertIn("<footer>Footer</footer>", second_run)
+        self.assertIn("<!-- APORTELAB:START -->", second_run)
+        self.assertIn("<!-- APORTELAB:END -->", second_run)
+        self.assertIn("Updated pack v2", second_run)
+        self.assertNotIn("Updated pack v1", second_run)
+
+        # Running with the exact same block produces byte-identical output
+        third_run = replace_marker_block(second_run, "Updated pack v2")
+        self.assertEqual(second_run, third_run)
 
     def test_markers_missing_no_append_if_missing(self):
-        """Test error when markers are missing and --append-if-missing not passed."""
         content = "<p>No markers here</p>"
         with self.assertRaises(ValueError) as ctx:
             replace_marker_block(content, "New block")
-        # Verify the error message contains relevant text
         self.assertIn("Markers not found", str(ctx.exception))
 
     def test_markers_missing_append_if_missing(self):
-        """Test appending block when markers missing and --append-if-missing passed."""
         content = "<p>No markers here</p>"
         result = replace_marker_block(content, "New block", allow_missing=True)
         self.assertIn("New block", result)
@@ -205,107 +292,99 @@ class TestSyncObsidian(unittest.TestCase):
         self.assertIn("<!-- APORTELAB:END -->", result)
 
     def test_markers_missing_end_only(self):
-        """Test error when END marker is missing after START."""
-        content = (
-            "<!-- APORTELAB:START -->\n"
-            "No END marker\n"
-        )
+        content = "<!-- APORTELAB:START -->\nNo END marker\n"
         with self.assertRaises(ValueError):
             replace_marker_block(content, "New block")
 
     # --- Tests for R$ escaping ---
 
     def test_r_escape_standalone(self):
-        """Test R$ is escaped when standalone."""
-        from scripts.sync_obsidian import escape_r_for_obsidian
-        text = "O valor é R$ 100,00"
-        result = escape_r_for_obsidian(text)
-        self.assertEqual(result, "O valor é R\\$ 100,00")
+        self.assertEqual(escape_r_for_obsidian("O valor é R$ 100,00"), r"O valor é R\$ 100,00")
 
     def test_r_escape_already_escaped(self):
-        """Test that already-escaped R\\$ is not double-escaped."""
-        from scripts.sync_obsidian import escape_r_for_obsidian
-        text = "R\\$ 100,00"
-        result = escape_r_for_obsidian(text)
-        # The regex uses (?<!\\) so already-escaped stays as-is
-        self.assertEqual(result, "R\\$ 100,00")
+        self.assertEqual(escape_r_for_obsidian(r"R\$ 100,00"), r"R\$ 100,00")
 
     def test_r_escape_not_inside_latex(self):
-        """Test R$ escaping doesn't affect existing LaTeX."""
-        from scripts.sync_obsidian import escape_r_for_obsidian
-        text = "Valor: R$ 100 e $x^2$"
-        result = escape_r_for_obsidian(text)
-        self.assertIn("R\\$", result)
+        result = escape_r_for_obsidian("Valor: R$ 100 e $x^2$")
+        self.assertIn(r"R\$", result)
         self.assertIn("$x^2$", result)
 
-    # --- Tests for generate_markdown ---
+    # --- Tests for --zen mode zero-leakage ---
 
-    def test_generate_markdown_zen_mode(self):
-        """Test markdown generation in zen mode (no absolute R$ values)."""
-        payload = {
-            "schemaVersion": 3,
-            "assets": [{"ticker": "PETR4", "name": "Petrobras", "currentPrice": "R$ 50.00", "marketValue": "R$ 1000.00"}],
-            "portfolio": {"name": "Test"},
-        }
-        md = generate_markdown(payload, zen_mode=True)
-        # In zen mode, should contain relative references and R\\$ escaping
-        self.assertIn("R\\$", md)  # escaping still applied
-        self.assertNotIn("R$ 50.00", md)  # no raw R$ values in zen mode
-        # Output title is "## Carteira" (capital C in Portuguese)
+    def test_generate_markdown_zen_mode_zero_absolute_leakage(self):
+        envelope = make_realistic_v3_envelope()
+        md = generate_markdown(envelope, zen_mode=True)
+
+        # Zero R$ and zero absolute monetary values / owned quantities
+        self.assertNotIn("R$", md)
+        self.assertNotIn("12.50", md)
+        self.assertNotIn("1250.00", md)
+        self.assertNotIn("50000.00", md)
+        self.assertNotIn("4000.00", md)
+        self.assertNotIn("2000.00", md)
+        self.assertNotIn("750.00", md)
+        self.assertNotIn("Quantidade:", md)
+
+        # Relative percentages, counts, and % CDI rates are preserved
         self.assertIn("## Carteira", md)
+        self.assertIn("Peso alvo: 40%", md)
+        self.assertIn("Progresso: 50.00%", md)
+        self.assertIn("Taxa CDI: 120%", md)
+        self.assertIn("**Cofrinhos pessoais:** 1", md)
+        self.assertIn("**Cofrinhos de caixa de investimentos:** 1", md)
 
-    def test_generate_markdown_full_mode(self):
-        """Test markdown generation in full mode (with R$ values)."""
-        from scripts.sync_obsidian import escape_r_for_obsidian
-        payload = {
-            "schemaVersion": 3,
-            "assets": [{"ticker": "PETR4", "name": "Petrobras", "currentPrice": "R$ 50.00", "marketValue": "R$ 1000.00"}],
-            "portfolio": {"name": "Test"},
-        }
-        md = generate_markdown(payload, zen_mode=False)
-        self.assertIn("R$", md)  # Full mode should have R$ values
+    # --- Integration-style CLI tests ---
 
-    # --- Integration-style tests using the CLI ---
+    def test_cli_dry_run_default_and_idempotent_apply(self):
+        envelope = make_realistic_v3_envelope()
+        backup = self.tmp_dir / "v3-envelope.json"
+        backup.write_text(json.dumps(envelope, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    def test_cli_dry_run_default(self):
-        """Test that dry-run is the default (no --apply means no writing)."""
-        backup = write_backup(self.tmp_dir, 3, assets=[{"ticker": "PETR4"}])
         vault = self.tmp_dir / "vault"
         vault.mkdir(parents=True, exist_ok=True)
         note = vault / "note.md"
-        note.write_text("Some user content\n<!-- APORTELAB:START -->\nOld content\n<!-- APORTELAB:END -->\nMore content\n", encoding="utf-8")
+        note.write_text(
+            "User header\n<!-- APORTELAB:START -->\nOld content\n<!-- APORTELAB:END -->\nUser footer\n",
+            encoding="utf-8",
+        )
 
-        # Run without --apply (default: dry-run)
         script_path = str(Path(__file__).resolve().parents[1] / "sync_obsidian.py")
-        result = subprocess.run(
+
+        # 1. Dry-run default does NOT mutate note
+        dry = subprocess.run(
             [sys.executable, script_path, "--backup", str(backup), "--vault", str(vault), "--note", str(note)],
             capture_output=True,
             text=True,
         )
-        # In dry-run mode, the note content should NOT have changed
-        content_after = note.read_text(encoding="utf-8")
-        # The original content should be preserved (dry-run doesn't write)
-        self.assertIn("Old content", content_after)
+        self.assertEqual(dry.returncode, 0, f"stderr={dry.stderr}")
+        self.assertIn("Old content", note.read_text(encoding="utf-8"))
 
-    def test_cli_apply_writes(self):
-        """Test that --apply flag writes the new content."""
-        backup = write_backup(self.tmp_dir, 3, assets=[{"ticker": "PETR4"}])
-        vault = self.tmp_dir / "vault"
-        vault.mkdir(parents=True, exist_ok=True)
-        note = vault / "note.md"
-        note.write_text("Some user content\n<!-- APORTELAB:START -->\nOld content\n<!-- APORTELAB:END -->\nMore content\n", encoding="utf-8")
-
-        # Run with --apply
-        script_path = str(Path(__file__).resolve().parents[1] / "sync_obsidian.py")
-        result = subprocess.run(
+        # 2. First --apply writes escaped R\$ and preserves markers
+        run1 = subprocess.run(
             [sys.executable, script_path, "--backup", str(backup), "--vault", str(vault), "--note", str(note), "--apply"],
             capture_output=True,
             text=True,
         )
-        self.assertEqual(result.returncode, 0, f" CLI failed: stderr={result.stderr}")
-        content_after = note.read_text(encoding="utf-8")
-        # Should have the new content (markdown snapshot block replacing old content)
-        self.assertIn("# AporteLab", content_after)
+        self.assertEqual(run1.returncode, 0, f"stderr={run1.stderr}")
+        content1 = note.read_text(encoding="utf-8")
+        self.assertIn("User header", content1)
+        self.assertIn("User footer", content1)
+        self.assertIn("<!-- APORTELAB:START -->", content1)
+        self.assertIn("<!-- APORTELAB:END -->", content1)
+        self.assertIn(r"R\$ 2000.00", content1)
+
+        # 3. Second --apply in a row succeeds (idempotent markers!) with --zen
+        run2 = subprocess.run(
+            [sys.executable, script_path, "--backup", str(backup), "--vault", str(vault), "--note", str(note), "--zen", "--apply"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run2.returncode, 0, f"stderr={run2.stderr}")
+        content2 = note.read_text(encoding="utf-8")
+        self.assertIn("<!-- APORTELAB:START -->", content2)
+        self.assertIn("<!-- APORTELAB:END -->", content2)
+        self.assertNotIn("2000.00", content2)
+        self.assertIn("Progresso: 50.00%", content2)
 
 
 if __name__ == "__main__":

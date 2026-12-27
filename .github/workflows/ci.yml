@@ -57,6 +57,12 @@ jobs:
       - name: Run Vitest with coverage (>= 90% in src/lib/finance/**)
         run: npx vitest run --coverage
 
+      - name: Typecheck & test local MCP server (packages/aportelab-mcp)
+        run: (cd packages/aportelab-mcp && npm ci && npm run typecheck && npm test)
+
+      - name: Run Python Obsidian sync unit tests
+        run: python3 -m unittest discover -s scripts/__tests__
+
   build-and-e2e:
     name: Stage 3 — Production Build & Playwright E2E
     runs-on: ubuntu-latest

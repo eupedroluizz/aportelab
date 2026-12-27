@@ -57,7 +57,7 @@ test.describe('AI Context Pack and Action Patch HITL workflow', () => {
     const mdDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('ai-download-context-btn').click();
     const mdDownload = await mdDownloadPromise;
-    expect(mdDownload.suggestedFilename()).toBe('aportelab-context-pack-v1.md');
+    expect(mdDownload.suggestedFilename()).toBe('aportelab-context-pack-investments_only.md');
 
     // Switch to JSON format and verify download + relative_only JSON schema safety
     await page.getByTestId('ai-format-json-btn').click();
@@ -70,7 +70,7 @@ test.describe('AI Context Pack and Action Patch HITL workflow', () => {
     await page.getByTestId('ai-download-context-btn').click();
     const jsonDownload = await jsonDownloadPromise;
     expect(jsonDownload.suggestedFilename()).toBe(
-      'aportelab-context-pack-v1.json',
+      'aportelab-context-pack-investments_only.json',
     );
 
     // 4. Paste a valid aportelab.patch.v1.json into ai-patch-textarea and simulate

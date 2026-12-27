@@ -6,21 +6,26 @@ Generic Python 3 stdlib-only CLI that reads an AporteLab backup JSON
 and updates a target Markdown note inside a configured vault root.
 
 Features:
-  - Supports schemaVersion 1, 2, or 3
+  - Supports schemaVersion 1, 2, or 3 (both BackupEnvelope and direct PortfolioState)
   - Path jail security (--note must be inside --vault)
-  - HTML marker replacement (APORTELAB:START/END)
+  - HTML marker replacement (APORTELAB:START/END preserved idempotently)
   - LaTeX / Obsidian MathJax safety (R$ -> R\$ escaping)
   - --dry-run enabled by default; --apply required to write
-  - --zen mode (relative percentages/counts only, no absolute R$ values)
+  - --zen mode (relative percentages/counts only, zero absolute R$ values)
 """
 
 import argparse
+import datetime
 import json
+import os
 import re
 import sys
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+
+DEFAULT_INVESTMENT_CASH_ID = "default-investment-cash"
 
 
 # ---------------------------------------------------------------------------
@@ -36,13 +41,33 @@ def round20(value: Decimal) -> str:
     return str(value.quantize(Decimal("1e-20"), rounding=ROUND_HALF_UP))
 
 
+def _to_decimal(value: Any) -> Decimal:
+    """Safely parse a string/number into Decimal, defaulting to 0."""
+    if value is None or value == "":
+        return Decimal("0")
+    try:
+        return Decimal(str(value))
+    except Exception:
+        return Decimal("0")
+
+
+def _unwrap_state(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Return the inner PortfolioState dict whether `data` is a BackupEnvelope or direct state."""
+    inner = data.get("payload")
+    if isinstance(inner, dict):
+        return inner
+    return data
+
+
 # ---------------------------------------------------------------------------
 # Schema-aware portfolio loader
 # ---------------------------------------------------------------------------
 def load_backup(path: Path) -> Dict[str, Any]:
     """Load and validate an AporteLab backup JSON (schemaVersion 1, 2, or 3).
 
-    Returns the decoded payload dict.
+    Supports both the canonical BackupEnvelope (`{ schemaVersion, app, exportedAt,
+    checksumSha256, payload: PortfolioState }`) and a direct PortfolioState dict.
+    Returns the decoded JSON dict.
     Raises SystemExit on invalid format or unsupported schema version.
     """
     try:
@@ -55,16 +80,16 @@ def load_backup(path: Path) -> Dict[str, Any]:
         sys.exit(1)
 
     try:
-        payload = json.loads(raw)
+        data = json.loads(raw)
     except json.JSONDecodeError as e:
         print(f"Erro: Invalid JSON in backup file: {e}", file=sys.stderr)
         sys.exit(1)
 
-    if not isinstance(payload, dict):
+    if not isinstance(data, dict):
         print("Erro: Backup payload must be a JSON object.", file=sys.stderr)
         sys.exit(1)
 
-    schema_version = payload.get("schemaVersion", 1)
+    schema_version = data.get("schemaVersion", 1)
     if schema_version not in (1, 2, 3):
         print(
             f"Erro: Unsupported schemaVersion {schema_version}. "
@@ -73,66 +98,90 @@ def load_backup(path: Path) -> Dict[str, Any]:
         )
         sys.exit(1)
 
-    # The payload is the inner dict; ensure we return it as-is.
-    return payload
+    return data
 
 
 # ---------------------------------------------------------------------------
 # PiggyBank / CustodyPool extraction (generic, no personal data)
 # ---------------------------------------------------------------------------
-def extract_piggy_banks(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Extract piggy banks from payload for any schema version."""
-    sb = payload.get("schemaVersion", 1)
-    if sb == 3:
-        return payload.get("piggyBanks", []) or []
-    if sb == 2:
-        return payload.get("piggyBanks", []) or []
-    # schemaVersion 1: flat structure under "piggyBanks" or "cofrinhos"
-    pbs = payload.get("piggyBanks", []) or payload.get("cofrinhos", []) or []
+def extract_piggy_banks(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Extract piggy banks from BackupEnvelope or PortfolioState."""
+    state = _unwrap_state(data)
+    pbs = state.get("piggyBanks") or state.get("cofrinhos") or []
     return pbs if isinstance(pbs, list) else []
 
 
-def extract_custody_pools(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Extract custody pools from payload for any schema version."""
-    sb = payload.get("schemaVersion", 1)
-    if sb == 3:
-        return payload.get("custodyPools", []) or []
-    if sb == 2:
-        return payload.get("custodyPools", []) or []
-    # schemaVersion 1 typically has no custody pools
-    return []
+def extract_custody_pools(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Extract custody pools from BackupEnvelope or PortfolioState."""
+    state = _unwrap_state(data)
+    pools = state.get("custodyPools") or []
+    return pools if isinstance(pools, list) else []
 
 
-def extract_assets(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Extract assets from payload for any schema version."""
-    sb = payload.get("schemaVersion", 1)
-    if sb == 3:
-        return payload.get("assets", []) or []
-    if sb == 2:
-        return payload.get("assets", []) or []
-    # schemaVersion 1
-    assets = payload.get("assets", []) or []
+def extract_assets(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Extract assets from BackupEnvelope or PortfolioState."""
+    state = _unwrap_state(data)
+    assets = state.get("assets") or []
     return assets if isinstance(assets, list) else []
 
 
-def extract_portfolio_name(payload: Dict[str, Any]) -> str:
-    """Extract portfolio name from payload."""
-    sb = payload.get("schemaVersion", 1)
-    if sb == 3:
-        return payload.get("portfolio", {}).get("name", "Minha Carteira") or "Minha Carteira"
-    if sb == 2:
-        return payload.get("portfolio", {}).get("name", "Minha Carteira") or "Minha Carteira"
-    return payload.get("name", "Minha Carteira") or "Minha Carteira"
+def extract_portfolio_name(data: Dict[str, Any]) -> str:
+    """Extract portfolio name from BackupEnvelope or PortfolioState."""
+    state = _unwrap_state(data)
+    portfolio = state.get("portfolio")
+    if isinstance(portfolio, dict) and portfolio.get("name"):
+        return str(portfolio["name"])
+    if state.get("name"):
+        return str(state["name"])
+    return "Minha Carteira"
 
 
-def extract_goals(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Extract goals from payload for any schema version."""
-    sb = payload.get("schemaVersion", 1)
-    if sb == 3:
-        return payload.get("goals", []) or []
-    if sb == 2:
-        return payload.get("goals", []) or []
-    return payload.get("customGoals", []) or []
+def extract_goals(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Extract goals from BackupEnvelope or PortfolioState (`customGoals` with fallback to `goals`)."""
+    state = _unwrap_state(data)
+    goals = state.get("customGoals")
+    if isinstance(goals, list):
+        return goals
+    fallback = state.get("goals")
+    return fallback if isinstance(fallback, list) else []
+
+
+def compute_piggy_bank_balance(state: Dict[str, Any], pb: Dict[str, Any]) -> Decimal:
+    """Compute exact Decimal balance for a piggy bank respecting PiggyBankScope isolation."""
+    pb_id = pb.get("id")
+    pb_scope = pb.get("scope", "PERSONAL_GOAL")
+    is_default_inv = pb_id == DEFAULT_INVESTMENT_CASH_ID or pb.get("isDefaultInvestmentCash") is True
+    balance = Decimal("0")
+
+    if pb_scope == "INVESTMENT_CASH":
+        for entry in state.get("cashLedger") or []:
+            if not isinstance(entry, dict):
+                continue
+            entry_pb_id = entry.get("piggyBankId")
+            matches = (entry_pb_id == pb_id) or (not entry_pb_id and is_default_inv)
+            if not matches:
+                continue
+            etype = entry.get("type", "")
+            amount = _to_decimal(entry.get("amount"))
+            if etype in ("DEPOSIT", "DIVIDEND_CREDIT", "SELL_CREDIT"):
+                balance += amount
+            elif etype in ("BUY_DEBIT", "WITHDRAWAL"):
+                balance -= amount
+        return balance
+
+    # PERSONAL_GOAL: strictly isolated in piggyBankEntries
+    for entry in state.get("piggyBankEntries") or []:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("piggyBankId") != pb_id:
+            continue
+        etype = entry.get("type", "")
+        amount = _to_decimal(entry.get("amount"))
+        if etype in ("DEPOSIT", "TRANSFER_IN", "YIELD_CREDIT", "REIMBURSEMENT"):
+            balance += amount
+        elif etype in ("WITHDRAWAL", "TRANSFER_OUT"):
+            balance -= amount
+    return balance
 
 
 # ---------------------------------------------------------------------------
@@ -143,30 +192,14 @@ def resolve_and_check(vault_path: Path, note_path: Path) -> None:
     vault_resolved = vault_path.resolve()
     note_resolved = note_path.resolve()
 
-    # Ensure vault exists as a directory; if not, still check the prefix
-    if vault_resolved.is_dir():
-        try:
-            note_resolved.relative_to(vault_resolved)
-        except ValueError:
-            print(
-                f"Erro de segurança: --note '{note_path}' "
-                f"está fora do --vault '{vault_path}'. "
-                "Refusando escrita para evitar traversal.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-    else:
-        # If vault isn't a real dir, just ensure note path starts with vault prefix
-        note_str = str(note_resolved)
-        vault_str = str(vault_resolved)
-        if not note_str.startswith(vault_str + Path.sep) and note_str != vault_str:
-            print(
-                f"Erro de segurança: --note '{note_path}' "
-                f"está fora do --vault '{vault_path}'. "
-                "Refusando escrita para evitar traversal.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
+    if not note_resolved.is_relative_to(vault_resolved):
+        print(
+            f"Erro de segurança: --note '{note_path}' "
+            f"está fora do --vault '{vault_path}'. "
+            "Recusando escrita para evitar traversal.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 # ---------------------------------------------------------------------------
@@ -195,7 +228,6 @@ def find_marker_block(content: str) -> Optional[Tuple[int, int]]:
     end_idx = content.find(end_marker, start_idx + len(start_marker))
     if end_idx == -1:
         return None
-    # Content is between the end of START marker and start of END marker
     content_start = start_idx + len(start_marker)
     return (content_start, end_idx)
 
@@ -205,7 +237,8 @@ def replace_marker_block(
     new_block: str,
     allow_missing: bool = False,
 ) -> str:
-    """Replace the block between APORTELAB:START and APORTELAB:END markers.
+    """Replace the block between APORTELAB:START and APORTELAB:END markers,
+    preserving both HTML markers so repeated runs remain idempotent.
 
     If allow_missing is True and markers are not found, append new block at end.
     If allow_missing is False and markers are not found, raise ValueError.
@@ -216,8 +249,9 @@ def replace_marker_block(
     start_idx = content.find(start_marker)
     if start_idx == -1:
         if allow_missing:
-            # Append at the end of the file
-            return content.rstrip("\n") + "\n" + start_marker + "\n" + new_block + "\n" + end_marker
+            prefix = content.rstrip("\n")
+            sep = "\n" if prefix else ""
+            return prefix + sep + start_marker + "\n" + new_block + "\n" + end_marker + "\n"
         raise ValueError(
             "Markers not found: <!-- APORTELAB:START --> and/or "
             "<!-- APORTELAB:END --> missing from the note."
@@ -226,17 +260,17 @@ def replace_marker_block(
     end_idx = content.find(end_marker, start_idx + len(start_marker))
     if end_idx == -1:
         if allow_missing:
-            # Append missing END marker at the end
-            return content.rstrip("\n") + "\n" + start_marker + "\n" + new_block + "\n" + end_marker
+            prefix = content.rstrip("\n")
+            sep = "\n" if prefix else ""
+            return prefix + sep + start_marker + "\n" + new_block + "\n" + end_marker + "\n"
         raise ValueError(
             "Markers not found: <!-- APORTELAB:END --> missing after "
             "<!-- APORTELAB:START -->."
         )
 
-    # Replace the block between markers
     content_before = content[:start_idx]
     content_after = content[end_idx + len(end_marker):]
-    return content_before + "\n" + new_block + "\n" + content_after
+    return content_before + start_marker + "\n" + new_block + "\n" + end_marker + content_after
 
 
 # ---------------------------------------------------------------------------
@@ -246,52 +280,50 @@ def escape_r_for_obsidian(text: str) -> str:
     """Escape standalone 'R$' as 'R\\$' for Obsidian MathJax safety.
 
     Obsidian may interpret two consecutive 'R$' on the same line as an
-    inline LaTeX block. We replace 'R$' with 'R\\$' (backslash-escaped).
-    We do this carefully: only when 'R$' appears as a standalone currency
-    symbol, not inside existing LaTeX blocks (which already use backslash).
+    inline LaTeX block. We replace 'R$' with 'R\\$' (backslash-escaped)
+    when not already preceded by a backslash.
     """
-    # Replace 'R$' with 'R\\$' — but not when already preceded by a backslash
-    # Use raw string to avoid SyntaxWarning on \$
-    text = re.sub(rb'(?<!\\)R\$', b'R\\$', text.encode("utf-8")).decode("utf-8")
-    return text
+    return re.sub(r"(?<!\\)R\$", r"R\\$", text)
 
 
 # ---------------------------------------------------------------------------
 # Markdown generation from payload (generic, no personal names/paths)
 # ---------------------------------------------------------------------------
 def generate_markdown(
-    payload: Dict[str, Any],
+    data: Dict[str, Any],
     zen_mode: bool = False,
     include_piggy_banks: bool = True,
     include_assets: bool = True,
     include_goals: bool = True,
     include_custody_pools: bool = True,
 ) -> str:
-    """Generate a markdown string from an AporteLab backup payload.
+    """Generate a markdown string from an AporteLab BackupEnvelope or PortfolioState.
 
-    In zen_mode: absolute R$ values are replaced with relative percentages/counts
-    and R$ is escaped as R\\$ for Obsidian MathJax safety.
+    In zen_mode: ZERO absolute monetary values or owned quantities are emitted;
+    only relative percentages, counts, dates, and % CDI rates are included.
     """
-    sb = payload.get("schemaVersion", 1)
+    sb = data.get("schemaVersion", 1)
+    state = _unwrap_state(data)
     lines: List[str] = []
 
-    portfolio_name = extract_portfolio_name(payload)
-    assets = extract_assets(payload)
-    goals = extract_goals(payload)
-    piggy_banks = extract_piggy_banks(payload)
-    custody_pools = extract_custody_pools(payload)
+    portfolio_name = extract_portfolio_name(data)
+    assets = extract_assets(data)
+    goals = extract_goals(data)
+    piggy_banks = extract_piggy_banks(data)
+    custody_pools = extract_custody_pools(data)
 
-    # Header
     lines.append("# AporteLab — Snapshot de Patrimônio")
     lines.append("")
     lines.append(f"**Schema version:** {sb}")
-    lines.append(f"**Gerado em:** {__import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append(f"**Modo:** {'Zen (relativo)' if zen_mode else 'Completo'}")
+    lines.append(f"**Gerado em:** {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     lines.append("")
 
-    # Portfolio summary
     lines.append("## Carteira")
     lines.append("")
     lines.append(f"- **Nome:** {portfolio_name}")
+    lines.append(f"- **Ativos cadastrados:** {len(assets)}")
+    lines.append(f"- **Cofrinhos cadastrados:** {len(piggy_banks)}")
     lines.append("")
 
     if include_assets and assets:
@@ -302,50 +334,39 @@ def generate_markdown(
             name = asset.get("name", "")
             status = asset.get("status", "portfolio")
             target_weight = asset.get("targetWeightPct", "")
-            current_price = asset.get("currentPrice", "")
-            market_value = asset.get("marketValue", "")
-            qty = asset.get("qty", 0)
 
-            # Always escape R$ for Obsidian MathJax safety, even in zen mode
-            current_price_escaped = escape_r_for_obsidian(current_price) if current_price else ""
-            market_value_escaped = escape_r_for_obsidian(market_value) if market_value else ""
+            lines.append(f"- **{ticker}** {name or ''}".strip())
+            lines.append(f"  - Status: {status}")
+            if target_weight != "":
+                lines.append(f"  - Peso alvo: {target_weight}%")
 
-            if zen_mode:
-                # Relative only: show percentages, no absolute R$ values
-                lines.append(f"- **{ticker}** {name or ''}".strip())
-                lines.append(f"  - Status: {status}")
-                # Use available precision-friendly fields
-                if current_price_escaped:
-                    lines.append(f"  - Preço: {current_price_escaped}")
-                if market_value_escaped:
-                    lines.append(f"  - Valor de mercado: {market_value_escaped}")
-                lines.append(f"  - Peso corrente: —")
-                lines.append(f"  - Peso target: {target_weight}%")
-            else:
-                lines.append(f"- **{ticker}** {name or ''}".strip())
-                lines.append(f"  - Status: {status}")
+            if not zen_mode:
+                current_price = asset.get("currentPrice", "")
+                market_value = asset.get("marketValue", "")
+                qty = asset.get("qty")
                 if current_price:
                     lines.append(f"  - Preço: {current_price}")
                 if market_value:
                     lines.append(f"  - Valor de mercado: {market_value}")
-                lines.append(f"  - Quantidade: {qty}")
+                if qty is not None:
+                    lines.append(f"  - Quantidade: {qty}")
         lines.append("")
 
     if include_goals and goals:
         lines.append("### Metas")
         lines.append("")
         for goal in goals:
-            gname = goal.get("name", "Meta")
+            gname = goal.get("title") or goal.get("name") or "Meta"
+            gtype = goal.get("type") or goal.get("basis") or ""
             gtarget = goal.get("targetAmount", "")
-            gbasis = goal.get("basis", "")
-            lines.append(f"- **{gname}**: ")
-            if gtarget:
-                if zen_mode:
-                    lines.append(f"   - Alvo: {gtarget} (relative)")
-                else:
-                    lines.append(f"   - Alvo: {gtarget}")
-            if gbasis:
-                lines.append(f"   - Base: {gbasis}")
+            gdate = goal.get("targetDate", "")
+            lines.append(f"- **{gname}**")
+            if gtype:
+                lines.append(f"  - Tipo: {gtype}")
+            if gdate:
+                lines.append(f"  - Prazo: {gdate}")
+            if gtarget and not zen_mode:
+                lines.append(f"  - Alvo: R$ {gtarget}")
         lines.append("")
 
     if include_piggy_banks and piggy_banks:
@@ -353,49 +374,56 @@ def generate_markdown(
         lines.append("")
         total_personal = Decimal("0")
         total_investment_cash = Decimal("0")
+        personal_count = 0
+        investment_count = 0
 
         for pb in piggy_banks:
             pb_name = pb.get("name", "Cofrinho")
             pb_scope = pb.get("scope", "PERSONAL_GOAL")
-            pb_category = pb.get("category", "personal")
-            pb_target = pb.get("targetAmount", "")
-            pb_balance = Decimal("0")
-
-            # Compute balance from entries
-            for entry in payload.get("cashLedger", []) or []:
-                if entry.get("piggyBankId") == pb.get("id") or (
-                    not entry.get("piggyBankId") and pb_scope == "INVESTMENT_CASH"
-                ):
-                    etype = entry.get("type", "")
-                    amount = Decimal(entry.get("amount", "0"))
-                    if etype in ("DEPOSIT", "DIVIDEND_CREDIT", "SELL_CREDIT"):
-                        pb_balance += amount
-                    elif etype in ("BUY_DEBIT", "WITHDRAWAL"):
-                        pb_balance -= amount
+            pb_category = pb.get("category", "PERSONAL_OBJECTIVE")
+            pb_target_raw = pb.get("targetAmount")
+            pb_cdi = pb.get("yieldRateCdiPct", "")
+            pb_balance = compute_piggy_bank_balance(state, pb)
 
             if pb_scope == "PERSONAL_GOAL":
                 total_personal += pb_balance
+                personal_count += 1
             else:
                 total_investment_cash += pb_balance
+                investment_count += 1
 
+            progress_str: Optional[str] = None
+            if pb_target_raw:
+                target_dec = _to_decimal(pb_target_raw)
+                if target_dec > Decimal("0"):
+                    pct = min(
+                        Decimal("100"),
+                        max(Decimal("0"), (pb_balance / target_dec) * Decimal("100")),
+                    )
+                    progress_str = f"{round2(pct)}%"
+
+            lines.append(f"- **{pb_name}** ({pb_scope} · {pb_category})")
             if zen_mode:
-                lines.append(f"- **{pb_name}** ({pb_scope} · {pb_category})")
-                lines.append(f"  - Progresso: relative (percentual)")
-                if pb_target:
-                    lines.append(f"  - Alvo: {pb_target}")
-                lines.append(f"  - Saldo: {round2(pb_balance)} (relative)")
+                if progress_str is not None:
+                    lines.append(f"  - Progresso: {progress_str}")
+                if pb_cdi:
+                    lines.append(f"  - Taxa CDI: {pb_cdi}%")
             else:
-                lines.append(f"- **{pb_name}** ({pb_scope} · {pb_category})")
-                lines.append(f"  - Saldo: {round2(pb_balance)}")
-                if pb_target:
-                    lines.append(f"  - Alvo: {pb_target}")
+                lines.append(f"  - Saldo: R$ {round2(pb_balance)}")
+                if pb_target_raw:
+                    lines.append(f"  - Alvo: R$ {pb_target_raw}")
+                if progress_str is not None:
+                    lines.append(f"  - Progresso: {progress_str}")
+                if pb_cdi:
+                    lines.append(f"  - Taxa CDI: {pb_cdi}%")
 
         lines.append("")
-        if not zen_mode:
-            lines.append(f"- **Total personal piggy banks:** {round2(total_personal)}")
-            lines.append(f"- **Total investment cash piggy banks:** {round2(total_investment_cash)}")
+        if zen_mode:
+            lines.append(f"- **Cofrinhos pessoais:** {personal_count}")
+            lines.append(f"- **Cofrinhos de caixa de investimentos:** {investment_count}")
         else:
-            lines.append(f"- **Total piggy banks (personal + investment cash):** {round2(total_personal + total_investment_cash)}")
+            lines.append(f"- **Total cofrinhos pessoais:** R$ {round2(total_personal)}")
+            lines.append(f"- **Total caixa de investimentos:** R$ {round2(total_investment_cash)}")
         lines.append("")
 
     if include_custody_pools and custody_pools:
@@ -405,11 +433,14 @@ def generate_markdown(
             pool_name = pool.get("name", "Pool")
             pool_institution = pool.get("institution", "")
             pool_yield = pool.get("yieldRateCdiPct", "")
+            pool_promo = pool.get("promoEndDate", "")
             lines.append(f"- **{pool_name}**")
             if pool_institution:
                 lines.append(f"  - Instituição: {pool_institution}")
             if pool_yield:
                 lines.append(f"  - Taxa CDI: {pool_yield}%")
+            if pool_promo:
+                lines.append(f"  - Fim promocional: {pool_promo}")
         lines.append("")
 
     return "\n".join(lines)
@@ -483,20 +514,16 @@ def main() -> None:
     args = parser.parse_args()
 
     # Load backup
-    payload = load_backup(Path(args.backup))
+    data = load_backup(Path(args.backup))
 
     # Path jail check
     resolve_and_check(Path(args.vault), Path(args.note))
 
     note_path = Path(args.note)
-    vault_path = Path(args.vault)
-
-    # Determine what to include based on schema and options
-    sb = payload.get("schemaVersion", 1)
 
     # Generate markdown content
     md_content = generate_markdown(
-        payload,
+        data,
         zen_mode=args.zen,
         include_piggy_banks=args.include_piggy_banks,
         include_assets=args.include_assets,
@@ -504,15 +531,12 @@ def main() -> None:
         include_custody_pools=args.include_custody_pools,
     )
 
-    # Prepare the APORTELAB marker block
     start_marker = "<!-- APORTELAB:START -->"
     end_marker = "<!-- APORTELAB:END -->"
-    new_block = md_content.strip()
+    new_block = escape_r_for_obsidian(md_content.strip())
 
-    # Read current note content
     current_content = read_note(note_path)
 
-    # Replace or append
     if current_content:
         try:
             updated = replace_marker_block(
@@ -524,9 +548,8 @@ def main() -> None:
             print(f"Erro: {e}", file=sys.stderr)
             sys.exit(1)
     else:
-        # File doesn't exist; create it with markers
         if args.append_if_missing:
-            updated = start_marker + "\n" + new_block + "\n" + end_marker
+            updated = start_marker + "\n" + new_block + "\n" + end_marker + "\n"
         else:
             print(
                 "Erro: Nota não encontrada e --append-if-missing não passado. "
@@ -535,18 +558,9 @@ def main() -> None:
             )
             sys.exit(1)
 
-    # Apply LaTeX / Obsidian MathJax safety escaping if not zen mode
-    # (in zen mode, escaping already happened inside generate_markdown)
-    if not args.zen:
-        updated = escape_r_for_obsidian(updated)
-
-    # In dry-run mode, just print the unified diff/preview; no writing
-    # Dry-run is the default -- requires --apply to write
     if not args.apply:
         print("=== DRY-RUN PREVIEW (use --apply to write) ===")
         print("-" * 60)
-        # Show diff: current vs new
-        # For simplicity, print the full new content with markers
         print("Novo conteúdo entre markers:")
         print(start_marker)
         print(new_block)
@@ -559,7 +573,6 @@ def main() -> None:
         print(f"  {note_path}")
         return
 
-    # Write to disk
     try:
         note_path.resolve().parent.mkdir(parents=True, exist_ok=True)
         note_path.write_text(updated, encoding="utf-8")

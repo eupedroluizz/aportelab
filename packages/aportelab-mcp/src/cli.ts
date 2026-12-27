@@ -40,7 +40,7 @@ Environment:
   }
 
   const result = await loadPortfolioState({ file, demo, zen });
-  const market = createDemoMarketContext();
+  const market = result.source === 'demo' ? createDemoMarketContext() : undefined;
 
   const { server } = createAporteLabMcpServer({
     state: result.state,

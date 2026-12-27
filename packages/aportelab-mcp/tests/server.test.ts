@@ -98,6 +98,51 @@ describe('AporteLab MCP Server', () => {
       const parsed = JSON.parse(first(result.content).text);
       expect(parsed.summary.totalMarketValue).toBeUndefined();
       expect(parsed.summary.totalReturnPct).toBeDefined();
+
+      // Regression: challenge and customGoals must also redact all absolute monetary fields
+      expect(parsed.goals.challenge.completedNominalTotal).toBeUndefined();
+      expect(parsed.goals.challenge.completedActualTotal).toBeUndefined();
+      expect(parsed.goals.challenge.remainingNominalTotal).toBeUndefined();
+      expect(parsed.goals.challenge.minOpenCellValue).toBeUndefined();
+      expect(parsed.goals.challenge.progressPct).toBeDefined();
+      expect(parsed.goals.challenge.completedCount).toBeDefined();
+      for (const goal of parsed.goals.customGoals) {
+        expect(goal.targetAmount).toBeUndefined();
+        expect(goal.currentAmount).toBeUndefined();
+        expect(goal.remainingAmount).toBeUndefined();
+        expect(goal.deadline.requiredMonthlyContribution).toBeUndefined();
+        expect(goal.progressPct).toBeDefined();
+        expect(goal.deadline.paceStatus).toBeDefined();
+      }
+    });
+
+    it('omits sensitive R$ values in aportelab://goals resource when zenMode is true', async () => {
+      const { handleReadGoals } = createAporteLabMcpServer({ state, market, zenMode: true });
+      const result = await handleReadGoals();
+      const raw = first(result.contents).text;
+      expect(raw).not.toContain('R$');
+      const parsed = JSON.parse(raw);
+
+      expect(parsed.challenge.completedNominalTotal).toBeUndefined();
+      expect(parsed.challenge.completedActualTotal).toBeUndefined();
+      expect(parsed.challenge.remainingNominalTotal).toBeUndefined();
+      expect(parsed.challenge.minOpenCellValue).toBeUndefined();
+      expect(parsed.challenge.progressPct).toBeDefined();
+      expect(parsed.challenge.completedCount).toBe(24);
+      expect(parsed.challenge.totalCount).toBe(60);
+
+      expect(parsed.customGoals.length).toBeGreaterThan(0);
+      for (const goal of parsed.customGoals) {
+        expect(goal.id).toBeDefined();
+        expect(goal.title).toBeDefined();
+        expect(goal.type).toBeDefined();
+        expect(goal.progressPct).toBeDefined();
+        expect(goal.targetAmount).toBeUndefined();
+        expect(goal.currentAmount).toBeUndefined();
+        expect(goal.remainingAmount).toBeUndefined();
+        expect(goal.deadline.requiredMonthlyContribution).toBeUndefined();
+        expect(goal.deadline.paceStatus).toBeDefined();
+      }
     });
   });
 

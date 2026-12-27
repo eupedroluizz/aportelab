@@ -59,8 +59,8 @@ export function ContextPackPanel() {
   function handleDownload() {
     const filename =
       format === 'json'
-        ? 'aportelab-context-pack-v1.json'
-        : 'aportelab-context-pack-v1.md';
+        ? `aportelab-context-pack-${packScope}.json`
+        : `aportelab-context-pack-${packScope}.md`;
     const mime = format === 'json' ? 'application/json' : 'text/markdown';
     const ok = downloadTextFile(filename, content, mime);
     if (ok) {
