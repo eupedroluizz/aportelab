@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import {
   AlertTriangle,
+  BookmarkPlus,
   Eye,
   EyeOff,
   Menu,
@@ -188,9 +189,10 @@ export function Header({
               size="sm"
               data-testid="header-add-asset-btn"
               aria-label="Adicionar Ativo"
+              title="Adicionar ativo ao Radar ou Carteira-Alvo (apenas cadastro, sem lançar compra)"
               className="gap-1 px-2.5 text-primary hover:bg-primary/10 hover:text-primary"
             >
-              <Plus aria-hidden="true" className="size-4 shrink-0" />
+              <BookmarkPlus aria-hidden="true" className="size-4 shrink-0" />
               <span className="hidden sm:inline">Adicionar Ativo</span>
             </Button>
           }
@@ -200,7 +202,7 @@ export function Header({
           href="/lancamentos?novo=1"
           data-testid="header-new-contribution-link"
           aria-label="Novo Aporte"
-          title="Novo Aporte"
+          title="Registrar novo aporte (lançamento de compra com quantidade e preço)"
           className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-primary transition-colors outline-none hover:bg-primary/10 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <Plus aria-hidden="true" className="size-5" />

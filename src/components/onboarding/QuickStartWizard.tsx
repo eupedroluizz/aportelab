@@ -371,6 +371,7 @@ export function QuickStartWizard({
                       <option value="portfolio">Carteira</option>
                       <option value="watchlist">Radar</option>
                     </select>
+                    <GlossaryHelp termKey="carteira_vs_radar" />
                   </div>
                 </div>
 
