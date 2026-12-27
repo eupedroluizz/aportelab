@@ -1,8 +1,16 @@
 'use client';
 
 import * as React from 'react';
+import Decimal from 'decimal.js';
 import { LineChart } from 'lucide-react';
 
+import { DividendCalendar } from '@/components/calendar/DividendCalendar';
+import {
+  buildConfirmedEntries,
+  buildProjectedEntries,
+  medianPerUnitLast12m,
+  type ProjectedAssetInput,
+} from '@/components/calendar/dividend-estimates';
 import { EvolutionChart } from '@/components/charts/EvolutionChart';
 import {
   formatMonthLong,
@@ -13,6 +21,8 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { ChartSkeleton, KpiSkeleton } from '@/components/shared/Skeletons';
 import { cn } from '@/lib/utils';
+import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
+import type { DividendEvent } from '@/lib/domain/types';
 import type { MonthlyEvolutionPoint } from '@/lib/finance/contracts';
 
 type PeriodId = '1M' | '6M' | '1A' | '5A' | 'Tudo';
@@ -99,6 +109,65 @@ export function EvolutionPage() {
     };
   }, [evolution, evaluation]);
 
+  // Renda Clara: estimated monthly income + consolidated dividend calendar.
+  const income = React.useMemo(() => {
+    const today = getTodayCivilDateSaoPaulo();
+    if (!state) {
+      return { monthly: new Decimal(0), hasEstimate: false, entries: [] };
+    }
+    const tickerOf = (assetId: string) =>
+      state.assets.find((item) => item.id === assetId)?.ticker ?? '—';
+    const confirmed = buildConfirmedEntries(state.dividends, tickerOf);
+
+    const dividendsByAsset = new Map<string, DividendEvent[]>();
+    for (const dividend of state.dividends) {
+      const list = dividendsByAsset.get(dividend.assetId) ?? [];
+      list.push(dividend);
+      dividendsByAsset.set(dividend.assetId, list);
+    }
+    const qtyByAsset = new Map<string, string>(
+      (evaluation?.positions ?? []).map((position) => [
+        position.assetId,
+        position.qty,
+      ]),
+    );
+
+    let monthly = new Decimal(0);
+    let hasEstimate = false;
+    const projectedInputs: ProjectedAssetInput[] = [];
+    for (const [assetId, dividends] of dividendsByAsset.entries()) {
+      const qty = qtyByAsset.get(assetId) ?? '0';
+      const medianPerUnit = medianPerUnitLast12m(dividends, today);
+      if (medianPerUnit) {
+        try {
+          const qtyDecimal = new Decimal(qty);
+          if (qtyDecimal.gt(0)) {
+            const amount = qtyDecimal.times(medianPerUnit);
+            if (amount.gt(0)) {
+              monthly = monthly.plus(amount);
+              hasEstimate = true;
+            }
+          }
+        } catch {
+          // Ignore malformed quantities; evaluation prevents them.
+        }
+      }
+      projectedInputs.push({
+        assetId,
+        ticker: tickerOf(assetId),
+        qty,
+        dividends,
+      });
+    }
+
+    const projected = buildProjectedEntries(projectedInputs, confirmed, today);
+    return {
+      monthly: monthly.toDecimalPlaces(2, Decimal.ROUND_HALF_UP),
+      hasEstimate,
+      entries: [...confirmed, ...projected],
+    };
+  }, [state, evaluation]);
+
   if (portfolio.isLoading) {
     return (
       <div data-testid="evolution-loading" className="space-y-4">
@@ -160,7 +229,7 @@ export function EvolutionPage() {
       </header>
 
       <section aria-label="Resumo da evolução">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
           <div
             data-testid="evolution-kpi-total-contribuido"
             className="rounded-xl border border-border bg-surface p-4"
@@ -215,6 +284,25 @@ export function EvolutionPage() {
               </p>
             ) : null}
           </div>
+          <div
+            data-testid="evolution-kpi-renda-estimada"
+            className="rounded-xl border border-border bg-surface p-4"
+          >
+            <p className="text-xs font-medium text-muted-foreground">
+              Renda Mensal Estimada
+            </p>
+            <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
+              <MoneyValue
+                value={income.hasEstimate ? income.monthly.toFixed(2) : null}
+                placeholder="—"
+              />
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              {income.hasEstimate
+                ? 'Qtd atual × mediana 12m dos proventos. Estimativa matemática com base no histórico recente.'
+                : 'Sem histórico de proventos + posição para estimar.'}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -265,6 +353,29 @@ export function EvolutionPage() {
         ) : (
           <EvolutionChart data={filteredEvolution} height={340} />
         )}
+      </section>
+
+      <section
+        aria-label="Calendário de proventos"
+        data-testid="portfolio-dividend-calendar-section"
+        className="rounded-xl border border-border bg-surface p-4"
+      >
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold text-foreground">
+            Calendário de Proventos (DOM–SÁB)
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Consolidado da carteira: <strong className="font-medium">Confirmado</strong>{' '}
+            = registrado em Lançamentos;{' '}
+            <strong className="font-medium">Projetado</strong> = estimativa
+            matemática com base no histórico recente (mediana de 12 meses ×
+            quantidade atual, no dia típico de pagamento).
+          </p>
+        </div>
+        <DividendCalendar
+          entries={income.entries}
+          data-testid="portfolio-dividend-calendar"
+        />
       </section>
     </div>
   );

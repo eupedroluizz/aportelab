@@ -13,6 +13,8 @@ import {
 import { toast } from 'sonner';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { AssetAutocomplete } from '@/components/shared/AssetAutocomplete';
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +26,7 @@ import type {
   AssetHistorySeries,
   HistoryBar,
 } from '@/lib/market/contracts';
+import type { B3CatalogEntry } from '@/lib/market/b3-catalog-seed';
 import {
   asAssetId,
   asCivilDate,
@@ -81,6 +84,24 @@ const MANUAL_CASH_TYPES: ManualCashType[] = [
   'WITHDRAWAL',
   'DIVIDEND_CREDIT',
 ];
+
+/** Standard human funding categories mapped onto the frozen OrderFundingSource enum. */
+const DEFAULT_FUNDING_CATEGORIES: ReadonlyArray<{
+  label: string;
+  source: OrderFundingSource;
+}> = [
+  { label: 'Salário', source: 'NEW_CASH' },
+  { label: 'Freelance / Extras', source: 'NEW_CASH' },
+  { label: '13º Salário', source: 'NEW_CASH' },
+  { label: 'PLR / Bônus', source: 'NEW_CASH' },
+  { label: 'Reinvestimento de Dividendos', source: 'CASH_BALANCE' },
+  { label: 'Reserva / Caixinha', source: 'CASH_BALANCE' },
+  { label: 'Venda de Ativo', source: 'CASH_BALANCE' },
+];
+
+const NEW_CUSTOM_CATEGORY_VALUE = '__new_custom_category__';
+
+const FUNDING_CATEGORY_PREFIX = 'cat:';
 
 interface LookupFeedback {
   loading: boolean;
@@ -249,7 +270,7 @@ function TransactionFormContent({
   // Order fields
   const [orderAssetId, setOrderAssetId] = React.useState(initial.orderAssetId);
   const [newTicker, setNewTicker] = React.useState(initial.newTicker);
-  const [newAssetClass] = React.useState<AssetClass>('STOCK');
+  const [newAssetClass, setNewAssetClass] = React.useState<AssetClass>('STOCK');
   const [orderSide, setOrderSide] = React.useState<OrderSide>(initial.orderSide);
   const [orderDate, setOrderDate] = React.useState(initial.orderDate);
   const [qty, setQty] = React.useState(initial.qty);
@@ -257,6 +278,13 @@ function TransactionFormContent({
   const [closePrice, setClosePrice] = React.useState(initial.closePrice);
   const [fees, setFees] = React.useState(initial.fees);
   const [fundedBy, setFundedBy] = React.useState<OrderFundingSource>(initial.fundedBy);
+  const [fundingCategory, setFundingCategory] = React.useState<string>(
+    initial.fundedBy,
+  );
+  const [showNewCategory, setShowNewCategory] = React.useState(false);
+  const [newCategoryName, setNewCategoryName] = React.useState('');
+  const [categoryError, setCategoryError] = React.useState<string | null>(null);
+  const [isSavingCategory, setIsSavingCategory] = React.useState(false);
   const [isEstimatedPrice, setIsEstimatedPrice] = React.useState(
     initial.isEstimatedPrice,
   );
@@ -335,6 +363,19 @@ function TransactionFormContent({
     orderAssetId !== '__new__'
       ? assets.find((asset) => asset.id === orderAssetId)
       : undefined;
+  const customFundingCategories = state?.portfolio.customFundingCategories ?? [];
+
+  function resolveFundingSource(): OrderFundingSource {
+    if (fundingCategory.startsWith(FUNDING_CATEGORY_PREFIX)) {
+      const label = fundingCategory.slice(FUNDING_CATEGORY_PREFIX.length);
+      const match = DEFAULT_FUNDING_CATEGORIES.find(
+        (item) => item.label === label,
+      );
+      // Custom categories represent a user-defined source of new money.
+      return match ? match.source : 'NEW_CASH';
+    }
+    return fundedBy;
+  }
 
   if (!open) return null;
 
@@ -533,7 +574,7 @@ function TransactionFormContent({
         moneyToInput(validated.feesDecimal),
       );
       existingOrder.isEstimatedPrice = isEstimatedPrice;
-      existingOrder.fundedBy = fundedBy;
+      existingOrder.fundedBy = resolveFundingSource();
       if (note) {
         existingOrder.note = note.slice(0, 500);
       } else {
@@ -549,7 +590,7 @@ function TransactionFormContent({
         unitPrice: asDecimalString(validated.unitPriceDecimal.toFixed()),
         fees: asDecimalString(moneyToInput(validated.feesDecimal)),
         isEstimatedPrice,
-        fundedBy,
+        fundedBy: resolveFundingSource(),
         sequence: draft.orders.length + 1,
         ...(note ? { note: note.slice(0, 500) } : {}),
       });
@@ -736,6 +777,54 @@ function TransactionFormContent({
     return draft;
   }
 
+  async function handleSaveCustomCategory() {
+    if (!state || isSavingCategory) return;
+    const name = newCategoryName.trim().replace(/\s+/g, ' ');
+    setCategoryError(null);
+    if (name.length < 1 || name.length > 80) {
+      setCategoryError('Use de 1 a 80 caracteres para a categoria.');
+      return;
+    }
+    const reserved = new Set<string>([
+      ...DEFAULT_FUNDING_CATEGORIES.map((item) => item.label.toUpperCase()),
+      ...(['Dinheiro novo', 'Saldo da Caixinha', 'Misto (novo + Caixinha)'] as const).map(
+        (label) => label.toUpperCase(),
+      ),
+      ...customFundingCategories.map((item) => item.toUpperCase()),
+    ]);
+    if (reserved.has(name.toUpperCase())) {
+      setCategoryError('Essa categoria já existe.');
+      return;
+    }
+    if (customFundingCategories.length >= 50) {
+      setCategoryError('Limite de 50 categorias personalizadas atingido.');
+      return;
+    }
+
+    setIsSavingCategory(true);
+    try {
+      const draft = cloneState(state);
+      draft.portfolio.customFundingCategories = [
+        ...(draft.portfolio.customFundingCategories ?? []),
+        name,
+      ];
+      const saved = await portfolio.saveState(draft);
+      if (!saved) {
+        setCategoryError('Não foi possível salvar a categoria personalizada.');
+        return;
+      }
+      setFundingCategory(`${FUNDING_CATEGORY_PREFIX}${name}`);
+      setFundedBy('NEW_CASH');
+      setNewCategoryName('');
+      setShowNewCategory(false);
+      showSavedToast('Categoria personalizada salva.');
+    } catch {
+      setCategoryError('Não foi possível salvar a categoria personalizada.');
+    } finally {
+      setIsSavingCategory(false);
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -876,22 +965,41 @@ function TransactionFormContent({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="order-new-ticker">Ticker do novo ativo (opcional)</Label>
-                <Input
+                <Label htmlFor="order-new-ticker">
+                  Novo ativo — ticker (opcional)
+                </Label>
+                <AssetAutocomplete
                   id="order-new-ticker"
                   data-testid="order-new-ticker-input"
+                  isDemo={isDemoMode}
                   value={newTicker}
-                  onChange={(event) => setNewTicker(event.target.value.toUpperCase())}
+                  onChange={setNewTicker}
+                  onSelect={(entry: B3CatalogEntry) => {
+                    setNewTicker(entry.ticker);
+                    setNewAssetClass(entry.assetClass as AssetClass);
+                    const existing = assets.find(
+                      (asset) => asset.ticker.toUpperCase() === entry.ticker,
+                    );
+                    if (existing) {
+                      setOrderAssetId(existing.id);
+                      setNewTicker('');
+                    }
+                  }}
                   placeholder="Ex.: ITSA4"
-                  maxLength={15}
-                  autoCapitalize="characters"
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Selecione um ativo já cadastrado acima ou digite um ticker
+                  para cadastrar um novo.
+                </p>
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
-                <Label htmlFor="order-side">Tipo de ordem</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="order-side">Tipo de ordem</Label>
+                  <GlossaryHelp termKey="subscricao" />
+                </div>
                 <select
                   id="order-side"
                   data-testid="order-side-select"
@@ -1034,7 +1142,10 @@ function TransactionFormContent({
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
-                <Label htmlFor="order-fees">Custos e emolumentos (R$)</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="order-fees">Custos e emolumentos (R$)</Label>
+                  <GlossaryHelp termKey="emolumentos" />
+                </div>
                 <Input
                   id="order-fees"
                   data-testid="order-fees-input"
@@ -1049,18 +1160,128 @@ function TransactionFormContent({
                 <select
                   id="order-funded-by"
                   data-testid="order-funded-by-select"
-                  value={fundedBy}
-                  onChange={(event) =>
-                    setFundedBy(event.target.value as OrderFundingSource)
-                  }
+                  value={fundingCategory}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (value === NEW_CUSTOM_CATEGORY_VALUE) {
+                      setCategoryError(null);
+                      setShowNewCategory(true);
+                      return;
+                    }
+                    setFundingCategory(value);
+                    if (!value.startsWith(FUNDING_CATEGORY_PREFIX)) {
+                      setFundedBy(value as OrderFundingSource);
+                    }
+                  }}
                   className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  {(['NEW_CASH', 'CASH_BALANCE', 'MIXED'] as const).map((source) => (
-                    <option key={source} value={source}>
-                      {FUNDING_LABELS[source]}
-                    </option>
-                  ))}
+                  <optgroup label="Entrada de dinheiro novo">
+                    {DEFAULT_FUNDING_CATEGORIES.filter(
+                      (item) => item.source === 'NEW_CASH',
+                    ).map((item) => (
+                      <option
+                        key={item.label}
+                        value={`${FUNDING_CATEGORY_PREFIX}${item.label}`}
+                      >
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Usando o saldo da Caixinha">
+                    {DEFAULT_FUNDING_CATEGORIES.filter(
+                      (item) => item.source === 'CASH_BALANCE',
+                    ).map((item) => (
+                      <option
+                        key={item.label}
+                        value={`${FUNDING_CATEGORY_PREFIX}${item.label}`}
+                      >
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Geral">
+                    {(['NEW_CASH', 'CASH_BALANCE', 'MIXED'] as const).map(
+                      (source) => (
+                        <option key={source} value={source}>
+                          {FUNDING_LABELS[source]}
+                        </option>
+                      ),
+                    )}
+                  </optgroup>
+                  {customFundingCategories.length > 0 ? (
+                    <optgroup label="Personalizado">
+                      {customFundingCategories.map((label) => (
+                        <option
+                          key={label}
+                          value={`${FUNDING_CATEGORY_PREFIX}${label}`}
+                        >
+                          {label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  <option value={NEW_CUSTOM_CATEGORY_VALUE}>
+                    + Nova categoria personalizada…
+                  </option>
                 </select>
+
+                {showNewCategory ? (
+                  <div
+                    data-testid="new-funding-category-row"
+                    className="mt-2 space-y-1.5 rounded-md border border-border-subtle bg-background p-2"
+                  >
+                    <Label htmlFor="new-funding-category-name">
+                      Nova categoria personalizada
+                    </Label>
+                    <div className="flex gap-1.5">
+                      <Input
+                        id="new-funding-category-name"
+                        data-testid="new-funding-category-input"
+                        value={newCategoryName}
+                        onChange={(event) => setNewCategoryName(event.target.value)}
+                        placeholder="Ex.: Aporte familiar"
+                        maxLength={80}
+                        autoComplete="off"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid="new-funding-category-save"
+                        disabled={isSavingCategory || portfolio.isLoading}
+                        onClick={() => void handleSaveCustomCategory()}
+                      >
+                        {isSavingCategory ? 'Salvando…' : 'Salvar'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        data-testid="new-funding-category-cancel"
+                        disabled={isSavingCategory}
+                        onClick={() => {
+                          setShowNewCategory(false);
+                          setNewCategoryName('');
+                          setCategoryError(null);
+                        }}
+                      >
+                        <X aria-hidden="true" className="size-4" />
+                      </Button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      A categoria fica salva no seu perfil (backup v2) e passa a
+                      aparecer nesta lista imediatamente.
+                    </p>
+                    {categoryError ? (
+                      <p
+                        role="alert"
+                        data-testid="new-funding-category-error"
+                        className="text-xs text-negative"
+                      >
+                        {categoryError}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
               <div className="flex items-end">
                 <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
@@ -1275,7 +1496,14 @@ function TransactionFormContent({
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
-                <Label htmlFor="cash-type">Tipo de movimento</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="cash-type">Tipo de movimento</Label>
+                  {cashType === 'DEPOSIT' ? (
+                    <GlossaryHelp termKey="caixinha_deposito" />
+                  ) : cashType === 'WITHDRAWAL' ? (
+                    <GlossaryHelp termKey="caixinha_saque" />
+                  ) : null}
+                </div>
                 <select
                   id="cash-type"
                   data-testid="cash-type-select"
