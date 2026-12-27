@@ -236,7 +236,7 @@ export function Sidebar() {
             expanded && 'px-3',
           )}
         >
-          v1.0
+          v1.1
         </span>
       </div>
     </aside>

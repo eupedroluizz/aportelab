@@ -141,6 +141,14 @@ export function AssetAutocomplete({
           ))}
         </ul>
       )}
+
+      {isOpen && results.length === 0 && value.trim().length > 0 && (
+        <div className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border border-border bg-surface p-1 shadow-lg animate-in fade-in zoom-in-95">
+          <div className="p-2 text-center text-xs text-muted-foreground">
+            Não encontrado na lista B3 — você pode digitar o código livremente e cadastrar mesmo assim. Cotações automáticas para Renda Fixa, Cripto e Exterior chegam na v1.2.
+          </div>
+        </div>
+      )}
     </div>
   );
 }
