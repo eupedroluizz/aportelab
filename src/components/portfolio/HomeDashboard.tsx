@@ -20,6 +20,7 @@ import { WelcomeGate } from '@/components/onboarding/WelcomeGate';
 import { EducationalTooltip } from '@/components/shared/EducationalTooltip';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MoneyValue } from '@/components/shared/MoneyValue';
+import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
   ChartSkeleton,
   KpiSkeleton,
@@ -81,6 +82,10 @@ export function HomeDashboard() {
     React.useState<HomeGoalDisplay | null>(null);
   const homeGoalDisplay: HomeGoalDisplay =
     goalDisplayOverride ?? persistedGoalDisplay;
+
+  // Perfil de experiência (Essencial | Intermediário | Completo)
+  const { mode: experienceMode } = useExperienceMode();
+  const isEssential = experienceMode === 'essential';
 
   const persistUiPreferences = React.useCallback(
     async (patch: Partial<UiPreferences>) => {
@@ -228,7 +233,7 @@ export function HomeDashboard() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard
             testId="kpi-patrimonio"
-            title="Patrimônio Atual"
+            title={isEssential ? 'Quanto tenho' : 'Patrimônio Atual'}
             tooltip="Soma do valor de mercado das posições com o saldo disponível em Caixinha."
             value={<MoneyValue value={summary.totalEquity} kind="currency" />}
             footer={
@@ -240,7 +245,7 @@ export function HomeDashboard() {
           />
           <KpiCard
             testId="kpi-retorno-total"
-            title="Retorno Total"
+            title={isEssential ? 'Quanto rendeu' : 'Retorno Total'}
             tooltip="Resultado acumulado somando valorização, proventos líquidos e ganhos realizados, em reais e percentual sobre o custo."
             value={
               <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -259,43 +264,49 @@ export function HomeDashboard() {
               </span>
             }
           />
-          <KpiCard
-            testId="kpi-caixinha"
-            title="Saldo em Caixinha"
-            tooltip="Dinheiro disponível aguardando alocação ou reserva de oportunidade dentro da carteira."
-            value={<MoneyValue value={summary.cashBalance} kind="currency" />}
-          />
-          <KpiCard
-            testId="kpi-aporte-liquido"
-            title="Aporte Líquido do Bolso"
-            tooltip="Aportes externos menos retiradas: quanto dinheiro novo entrou na carteira desde o início."
-            value={
-              <MoneyValue value={summary.netExternalCashFlow} kind="currency" />
-            }
-          />
+          {!isEssential && (
+            <KpiCard
+              testId="kpi-caixinha"
+              title="Saldo em Caixinha"
+              tooltip="Dinheiro disponível aguardando alocação ou reserva de oportunidade dentro da carteira."
+              value={<MoneyValue value={summary.cashBalance} kind="currency" />}
+            />
+          )}
+          {!isEssential && (
+            <KpiCard
+              testId="kpi-aporte-liquido"
+              title="Aporte Líquido do Bolso"
+              tooltip="Aportes externos menos retiradas: quanto dinheiro novo entrou na carteira desde o início."
+              value={
+                <MoneyValue value={summary.netExternalCashFlow} kind="currency" />
+              }
+            />
+          )}
           <KpiCard
             testId="kpi-proventos"
-            title="Proventos Líquidos Acumulados"
+            title={isEssential ? 'Quanto recebo por mês' : 'Proventos Líquidos Acumulados'}
             tooltip="Total líquido de dividendos, JCP e rendimentos de FIIs recebidos e creditados na carteira."
             value={
               <MoneyValue value={summary.totalNetDividends} kind="currency" />
             }
           />
-          <KpiCard
-            testId="kpi-yoc"
-            title="YoC"
-            tooltip="Yield on Cost: percentual anual de proventos líquidos em relação ao custo do patrimônio investido."
-            value={
-              <MoneyValue
-                value={summary.portfolioYieldOnCostPct}
-                kind="percent"
-                sensitive={false}
-              />
-            }
-          />
+          {!isEssential && (
+            <KpiCard
+              testId="kpi-yoc"
+              title="YoC"
+              tooltip="Yield on Cost: percentual anual de proventos líquidos em relação ao custo do patrimônio investido."
+              value={
+                <MoneyValue
+                  value={summary.portfolioYieldOnCostPct}
+                  kind="percent"
+                  sensitive={false}
+                />
+              }
+            />
+          )}
           <KpiCard
             testId="kpi-metas"
-            title="Progresso das Metas (%)"
+            title={isEssential ? 'Quanto falta' : 'Progresso das Metas (%)'}
             tooltip="Percentual médio de conclusão das metas financeiras definidas por ativo, ponderado pelo patrimônio."
             value={
               <MoneyValue

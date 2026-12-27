@@ -46,6 +46,7 @@ import {
 import type { PositionSnapshot } from '@/lib/finance/contracts';
 import { isValidCivilDate } from '@/lib/finance/decimal';
 import { cn } from '@/lib/utils';
+import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
   ASSET_CLASS_LABELS,
   isValidNonNegativeDecimal,
@@ -83,15 +84,15 @@ function magicNumberBasisLabel(
 ): string {
   if (profile === 'ETF_ACCUMULATION') return 'N/A';
   if (profile === 'FII_PAPER' || profile === 'FII_BRICK') {
-    return basis === 'NOT_APPLICABLE' ? 'N/A' : 'Mediana 12m';
+    return basis === 'NOT_APPLICABLE' ? 'N/A' : 'Mediana últimos 12 meses';
   }
   switch (basis) {
     case 'MEDIAN_12M_FII':
-      return 'Mediana 12m';
+      return 'Mediana últimos 12 meses';
     case 'AVG_12M_FII':
-      return 'Média 12m';
+      return 'Média últimos 12 meses';
     case 'MONTHLY_EQUIV_STOCK':
-      return 'Eq. Mensal 12m';
+      return 'Eq. Mensal últimos 12 meses';
     case 'NOT_APPLICABLE':
     default:
       return 'N/A';
@@ -543,7 +544,7 @@ function AssetGoalCard({
               <span className="inline-flex items-center gap-1">
                 Ritmo da meta
                 <GlossaryHelp
-                  termKey="percentual"
+                  termKey="ritmo_meta"
                   ariaLabel="Ajuda sobre ritmo da meta"
                 />
               </span>
@@ -631,7 +632,7 @@ function AssetGoalCard({
               Magic Number
               <EducationalTooltip
                 term="Magic Number"
-                description="Renda mensal estimada a partir dos proventos do ativo (Mediana 12m para FIIs, Eq. Mensal 12m para ações de dividendos). ETFs de acumulação não distribuem proventos e aparecem como N/A."
+                description="Renda mensal estimada a partir dos proventos do ativo (Mediana últimos 12 meses para FIIs, Eq. Mensal últimos 12 meses para ações de dividendos). ETFs de acumulação não distribuem proventos e aparecem como N/A."
               />
             </span>
             <Badge
@@ -898,8 +899,15 @@ export function GoalsManager() {
   );
 
   const [phaseFilter, setPhaseFilter] = React.useState<string>('all');
+  const [goalFilter, setGoalFilter] = React.useState<'all' | 'with_goal' | 'without_goal' | 'almost'>(
+    'all',
+  );
   const [goalsLayoutOverride, setGoalsLayoutOverride] =
     React.useState<GoalsLayout | null>(null);
+
+  // Perfil de experiência (Essencial | Intermediário | Completo)
+  const { mode: experienceMode, setMode: setExperienceMode } =
+    useExperienceMode();
   const persistedGoalsLayout: GoalsLayout =
     state?.portfolio.uiPreferences?.goalsLayout ?? 'cards';
   const goalsLayout: GoalsLayout = goalsLayoutOverride ?? persistedGoalsLayout;
@@ -963,10 +971,27 @@ export function GoalsManager() {
       entry !== null,
   );
 
-  const filtered = goalPositions.filter(({ asset }) => {
-    if (phaseFilter === 'all') return true;
-    if (phaseFilter === 'none') return asset.phaseGroup === undefined;
-    return asset.phaseGroup === Number(phaseFilter);
+  const filtered = goalPositions.filter(({ asset, position }) => {
+    let phaseOk = true;
+    if (phaseFilter === 'all') {
+      phaseOk = true;
+    } else if (phaseFilter === 'none') {
+      phaseOk = asset.phaseGroup === undefined;
+    } else {
+      phaseOk = asset.phaseGroup === Number(phaseFilter);
+    }
+
+    const progress = Number(position.goalProgressPct ?? 0);
+    let goalOk = true;
+    if (goalFilter === 'with_goal') {
+      goalOk = (asset.goalBasis ?? 'WEIGHT') !== 'NONE';
+    } else if (goalFilter === 'without_goal') {
+      goalOk = (asset.goalBasis ?? 'WEIGHT') === 'NONE';
+    } else if (goalFilter === 'almost') {
+      goalOk = progress >= 90 && progress < 100;
+    }
+
+    return phaseOk && goalOk;
   });
 
   return (
@@ -987,6 +1012,39 @@ export function GoalsManager() {
           term="Metas de Aporte"
           description="No modo Rebalanceamento (%) os pesos-alvo devem somar 100%. No modo Ciclo Fixo, cada ativo recebe um valor-alvo em reais por ciclo. O progresso compara a posição atual com o alvo definido por você."
         />
+      </div>
+
+      <div
+        data-testid="experience-mode-selector"
+        role="radiogroup"
+        aria-label="Perfil de experiência da interface"
+        className="flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
+      >
+        {[
+          { id: 'essential' as const, label: 'Essencial' },
+          { id: 'intermediate' as const, label: 'Intermediário' },
+          { id: 'complete' as const, label: 'Completo' },
+        ].map((m) => {
+          const active = experienceMode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              data-testid={`experience-mode-${m.id}`}
+              onClick={() => setExperienceMode(m.id)}
+              className={cn(
+                'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                active
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground border-transparent hover:border-border/50',
+              )}
+            >
+              {m.label}
+            </button>
+          );
+        })}
       </div>
 
       {showWeightWarning ? (
@@ -1091,6 +1149,25 @@ export function GoalsManager() {
               <option value="3">Fase 3</option>
               <option value="4">Fase 4</option>
               <option value="none">Sem fase</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="goal-goal-filter" className="text-xs">
+              Filtrar por meta
+            </Label>
+            <select
+              id="goal-goal-filter"
+              data-testid="goal-goal-filter"
+              value={goalFilter}
+              onChange={(event) =>
+                setGoalFilter(event.target.value as 'all' | 'with_goal' | 'without_goal' | 'almost')
+              }
+              className={cn(selectClass, 'w-auto min-h-[44px]')}
+            >
+              <option value="all">Todos</option>
+              <option value="with_goal">Com meta</option>
+              <option value="without_goal">Sem meta</option>
+              <option value="almost">Falta pouco</option>
             </select>
           </div>
         </div>
