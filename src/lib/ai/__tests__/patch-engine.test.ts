@@ -771,4 +771,79 @@ describe('Action Patch engine', () => {
     expect(splitSell.isValid).toBe(true);
     expect(splitSell.validCount).toBe(4);
   });
+
+  it('v1.1c-hardening edge cases: custodyPoolId mismatch guard, partial repayment on negative bank & rounded ADD_CASH_ENTRY amount', () => {
+    const state = createDemoPortfolioState();
+
+    // 1. Rejects ADD_PIGGY_BANK_ENTRY when operation.custodyPoolId !== pb.custodyPoolId
+    const poolBase = applyPatch(
+      state,
+      buildPatch([
+        { op: 'UPSERT_CUSTODY_POOL', id: 'pool-1', name: 'Pool 1', lastReportedRealBalance: '100.00' },
+        { op: 'UPSERT_CUSTODY_POOL', id: 'pool-2', name: 'Pool 2', lastReportedRealBalance: '200.00' },
+        { op: 'UPSERT_PIGGY_BANK', id: 'pb-in-1', name: 'In Pool 1', scope: 'PERSONAL_GOAL', category: 'EMERGENCY_BUFFER', custodyPoolId: 'pool-1' },
+        { op: 'UPSERT_PIGGY_BANK', id: 'pb-free', name: 'Free Bank', scope: 'PERSONAL_GOAL', category: 'PERSONAL_OBJECTIVE' },
+      ]),
+      evaluator,
+    );
+    expect(poolBase.report.isValid).toBe(true);
+
+    const mismatchedPool = simulatePatch(
+      poolBase.nextState,
+      buildPatch([
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'pb-in-1', date: '2026-12-20', type: 'DEPOSIT', amount: '50.00', custodyPoolId: 'pool-2' },
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'pb-free', date: '2026-12-20', type: 'DEPOSIT', amount: '50.00', custodyPoolId: 'pool-1' },
+      ]),
+      evaluator,
+    );
+    expect(mismatchedPool.isValid).toBe(false);
+    expect(mismatchedPool.rejectedCount).toBe(2);
+    expect(mismatchedPool.operations[0]?.error).toContain('does not match');
+    expect(mismatchedPool.operations[1]?.error).toContain('does not match');
+
+    // 2. Allows partial deposit/reimbursement on negative piggy bank even after allowTemporaryOverdraft is turned off, while blocking further debits
+    const overdrawnSetup = applyPatch(
+      state,
+      buildPatch([
+        { op: 'UPSERT_PIGGY_BANK', id: 'pb-debt', name: 'Debt Bank', scope: 'PERSONAL_GOAL', category: 'DEBT_OBLIGATION', allowTemporaryOverdraft: true },
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'pb-debt', date: '2026-12-20', type: 'WITHDRAWAL', amount: '100.00' },
+        { op: 'UPSERT_PIGGY_BANK', id: 'pb-debt', name: 'Debt Bank', scope: 'PERSONAL_GOAL', category: 'DEBT_OBLIGATION', allowTemporaryOverdraft: false },
+      ]),
+      evaluator,
+    );
+    expect(overdrawnSetup.report.isValid).toBe(true);
+
+    const partialRepay = applyPatch(
+      overdrawnSetup.nextState,
+      buildPatch([
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'pb-debt', date: '2026-12-21', type: 'REIMBURSEMENT', amount: '40.00' },
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'pb-debt', date: '2026-12-22', type: 'DEPOSIT', amount: '20.00' },
+      ]),
+      evaluator,
+    );
+    expect(partialRepay.report.isValid).toBe(true);
+    expect(partialRepay.report.validCount).toBe(2);
+
+    const blockedDebit = simulatePatch(
+      partialRepay.nextState,
+      buildPatch([
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'pb-debt', date: '2026-12-23', type: 'WITHDRAWAL', amount: '10.00' },
+      ]),
+      evaluator,
+    );
+    expect(blockedDebit.isValid).toBe(false);
+    expect(blockedDebit.operations[0]?.error).toContain('allowTemporaryOverdraft is false');
+
+    // 3. ADD_CASH_ENTRY persists amount rounded to 2 decimal places
+    const roundedCash = applyPatch(
+      state,
+      buildPatch([
+        { op: 'ADD_CASH_ENTRY', date: '2026-12-21', type: 'DEPOSIT', amount: '100.456' },
+      ]),
+      evaluator,
+    );
+    expect(roundedCash.report.isValid).toBe(true);
+    const addedCash = roundedCash.nextState.cashLedger[roundedCash.nextState.cashLedger.length - 1];
+    expect(addedCash?.amount).toBe('100.46');
+  });
 });

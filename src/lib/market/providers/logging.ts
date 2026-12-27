@@ -43,6 +43,7 @@ export function summarizeError(error: unknown): string {
     }
     return error.message
       .replace(/token=[^&\s]+/gi, 'token=[REDACTED]')
+      .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
       .slice(0, 200);
   }
   return 'UnknownError';

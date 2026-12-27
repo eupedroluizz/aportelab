@@ -561,6 +561,7 @@ export function validatePiggyBankEntry(
       : projectedBalance;
 
   if (
+    delta.lt(ZERO) &&
     (projectedBalance.lt(ZERO) || minTrajectoryBalance.lt(ZERO)) &&
     !bank.allowTemporaryOverdraft
   ) {

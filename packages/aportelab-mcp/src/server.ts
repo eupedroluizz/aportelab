@@ -41,7 +41,7 @@ export interface McpServerHelpers {
 }
 
 function redactMonetaryText(text: string): string {
-  return text.replace(/R\$\s*[\d.,]+/g, '[Zen]');
+  return text.replace(/[+-]?\s*R\$\s*[+-]?[\d.,]+/g, '[Zen]');
 }
 
 /** Zen Mode: omit all absolute monetary values and R$ texts from simulation plan. */

@@ -56,9 +56,9 @@ Sem cadastro, sem banco de dados proprietário no servidor e sem chaves de LLM e
 flowchart LR
     USER["Usuário (Navegador Web / PWA)"] <--> APP["AporteLab Web (Next.js 16 App Router na Vercel)"]
     APP <--> IDB["Persistência Local-First (IndexedDB via Dexie.js + UI em localStorage)"]
-    IDB -->|"Exportar / Importar Backup v1 (Zod + SHA-256)"| JSON["carteira.aportelab.json (Download ou File System Access API)"]
-    AGENTS["Agentes de IA (ChatGPT, Gemini, Claude, CLI, Browser, MCP v1.1)"] <-->|"AI Context Pack / Action Patch (Diff Modal + Undo)"| APP
-    AGENTS -.->|"Arquivo Local Compartilhado (Chromium) / MCP (v1.1)"| JSON
+    IDB -->|"Exportar / Importar Backup v3 (Zod + SHA-256)"| JSON["carteira.aportelab.json (Download ou File System Access API)"]
+    AGENTS["Agentes de IA (ChatGPT, Gemini, Claude, CLI, Browser, MCP Local)"] <-->|"AI Context Pack / Action Patch (Diff Modal + Undo)"| APP
+    AGENTS -.->|"Arquivo Local Compartilhado (Chromium) / MCP Local (stdio)"| JSON
 
     subgraph ETL["Pipeline Zero-Cost (GitHub Actions Cron)"]
         BCB["BCB SGS + IBGE SIDRA + CVM Dados Abertos"] --> GHA["GitHub Actions ETL (23 15,18,22 * * 1-5 UTC)"]
@@ -99,13 +99,13 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
    - `relative_only` (Zen Mode): envia apenas tickers, pesos atuais vs. metas (`%`), desvios (`p.p.`), critérios configurados, P/VP, margem até o teto (`%`) e progresso das metas (`%`).
    - **Defesa anti-*Prompt Injection*:** todo campo de texto livre do usuário (`portfolio.name`, `thesisNotes`, `sourceLabel`, `note`) é encapsulado em `<user_data_untrusted>...</user_data_untrusted>`.
 2. **Protocolo `Action Patch` (`aportelab.patch` v3, compatível com v1/v2):** envelope estrito validado via Zod (`z.strictObject`), suportando **20 operações fechadas** (máx. 100 ops por patch):
-   `UPSERT_ASSET`, `SET_ASSET_STATUS`, `ADD_CONTRIBUTION_SESSION`, `ADD_ORDER`, `UPDATE_ORDER`, `DELETE_ORDER`, `ADD_DIVIDEND`, `ADD_CASH_ENTRY`, `ADD_CORPORATE_ACTION`, `UPDATE_PORTFOLIO_GOALS`, `CONFIGURE_CHALLENGE`, `TOGGLE_CHALLENGE_CELL`, `SET_MANUAL_OVERRIDES`.
+   `UPSERT_ASSET`, `SET_ASSET_STATUS`, `ADD_CONTRIBUTION_SESSION`, `ADD_ORDER`, `UPDATE_ORDER`, `DELETE_ORDER`, `ADD_DIVIDEND`, `ADD_CASH_ENTRY`, `ADD_CORPORATE_ACTION`, `UPDATE_PORTFOLIO_GOALS`, `CONFIGURE_CHALLENGE`, `TOGGLE_CHALLENGE_CELL`, `SET_MANUAL_OVERRIDES`, `UPSERT_CUSTOM_GOAL`, `DELETE_CUSTOM_GOAL`, `UPSERT_PIGGY_BANK`, `UPSERT_CUSTODY_POOL`, `ADD_PIGGY_BANK_ENTRY`, `TRANSFER_PIGGY_BANK`, `RECONCILE_CUSTODY_POOL`.
    - Simulação isolada em clone imutável (`simulatePatch`) → **Modal de Diff Visual** (com seleção individual de operações e delta de Patrimônio, Caixinha e Desafio) → gravação atômica no IndexedDB + **Undo imediato**.
 3. **Descoberta Aberta & Schemas Públicos:**
    - [`/llms.txt`](./public/llms.txt): guia estruturado para agentes lerem rotas, `data-testid` estáveis e contrato de patches.
-   - `/schemas/aportelab-v1.schema.json` e `/schemas/aportelab-patch-v1.schema.json`: gerados automaticamente a partir dos schemas Zod via **`z.toJSONSchema()` (Zod v4, Draft 2020-12)** com `npm run schemas:generate`.
+   - `/schemas/aportelab-v3.schema.json` e `/schemas/aportelab-patch-v3.schema.json` (além dos schemas `v1` e `v2` congelados para retrocompatibilidade): gerados automaticamente a partir dos schemas Zod via **`z.toJSONSchema()` (Zod v4, Draft 2020-12)** com `npm run schemas:generate`.
 4. **Ponte de Arquivo Local (Chromium):** vínculo opcional de `carteira.aportelab.json` via **File System Access API** com detecção de alterações externas por hash SHA-256 (sempre abrindo o Modal de Diff, nunca sobrescrevendo silenciosamente). Firefox e Safari usam Exportar/Importar padrão.
-5. **Roadmap `v1.1` — MCP Server Local (`stdio`):** exposição tipada de tools de leitura e proposta de patches (`dryRun: true` padrão) reutilizando diretamente `src/lib/finance/` e `src/lib/ai/patch-engine.ts`.
+5. **MCP Server Local (`stdio` — `packages/aportelab-mcp`, [ADR-009](./docs/adr/ADR-009-mcp-local-stdio.md)):** servidor MCP read-only sobre backup JSON local expondo 4 Resources e 3 Tools (`dryRun: true` obrigatório; `dryRun: false` rejeitado) reutilizando diretamente `src/lib/finance/` e `src/lib/ai/patch-engine.ts`.
 
 ---
 
@@ -117,7 +117,7 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
 - **Testes Unitários & *Property-Based*:** **233 testes unitários** em **29 suítes** na raiz (**99,32% de cobertura de linhas** em `src/lib/finance/**`, gate obrigatório `>= 90%`) + **26 testes** no servidor MCP (`packages/aportelab-mcp`) + **16 testes Python `unittest`** (`scripts/__tests__/test_sync_obsidian.py`), cobrindo regras B3/fiscais, isolamento de cofrinhos, reconciliação `CustodyPool`, curva diária/TWR/MWR/IPCA Real e invariantes via **`fast-check`**.
 - **Testes E2E (Playwright):** **8 suítes Playwright** (**47 testes aprovados + 1 desktop-only**, desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import `v1/v2 → v3`, fluxo `Action Patch` com Diff Modal, jornada exploratória pré-lançamento, UX `v1.1a`, `v1.1b` / `v1.1b-polish` e `v1.1c` — Cofrinhos isolados, `CustodyPool`, transferência ACID, `packScope` e TradingView Lightweight Charts v5).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
-- **7 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
+- **9 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
   - [ADR-002](./docs/adr/ADR-002-no-scraping-policy.md) — Política Estrita Anti-Scraping
   - [ADR-003](./docs/adr/ADR-003-twr-mwr-ipca-cvm-compliance.md) — TWR vs. MWR (XIRR Brent), IPCA Fisher e Compliance CVM Res. 19/20
@@ -125,6 +125,8 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
   - [ADR-005](./docs/adr/ADR-005-decimal-precision-civil-dates.md) — Aritmética Decimal Exata (`decimal.js`), Civil Dates e JCP 17,5% (LC 224/2025)
   - [ADR-006](./docs/adr/ADR-006-zero-cost-etl-edge-waf.md) — Arquitetura Zero-Cost (GitHub Actions ETL + Vercel Edge CDN + WAF)
   - [ADR-007](./docs/adr/ADR-007-ai-agent-interoperability.md) — Protocolo Aberto de Interoperabilidade para Agentes de IA
+  - [ADR-008](./docs/adr/ADR-008-schema-v2-personalization.md) — Retrocompatibilidade de Schemas (`v1 → v2 → v3`) e Personalização
+  - [ADR-009](./docs/adr/ADR-009-mcp-local-stdio.md) — Servidor MCP Local `stdio` (`packages/aportelab-mcp`)
 
 ---
 
@@ -185,8 +187,7 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
   - **Personalização completa de `/carteira`:** layouts (`Cards Detalhados` | `Tabela Compacta` | `Grade Resumida`) + seletor persistido de colunas visíveis.
   - **Renda Clara de FIIs & Lançamentos práticos:** bloco *"Quanto recebo e quando?"* com mediana 12m × cotas e **Calendário de Proventos (`DOM–SÁB`)** (`Confirmado` vs. `Projetado`), `<AssetAutocomplete />` em `/lancamentos` (0 chamadas `/api/market/*` em Demo), fontes de recurso personalizadas e aba de **Eventos Corporativos** com Undo.
   - **Navegação & Produtividade:** botão expandir no topo da Sidebar, botão global `+ Adicionar Ativo` no Header, **Paleta de Comandos (`Ctrl+K` / `Cmd+K`)** e seção **Personalização do App** em Configurações (menu, widgets da Home, layouts padrão e perfil/PIN local).
-- **`v1.2+` (Em planejamento):** Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real), importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
-  - Itens deste rótulo que já foram entregues na release `v1.1c` foram removidos para evitar redundâncias.
+- **`v1.2+` (Em planejamento):** importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
 - **`v1.1c` (Implementado na branch `feat/v1.1c-piggybanks-terminal-mcp`):**
   - **Schema v3 com isolamento de Cofrinhos & `CustodyPool`:** `SCHEMA_VERSION = 3` com migração ACID `v2 → v3` (preservando `v1`/`v2` congelados em `public/schemas/`), 5 novas operações no Action Patch (total 20 ops), aba `/cofrinhos` com reconciliação CDI ao centavo, transferência ACID entre escopos e Zen Mode 100% `<MoneyValue />`.
   - **Terminal `Evolução` & Lightweight Charts v5:** curva patrimonial diária (split-adjusted + LOCF), Base 100 vs. CDI/IBOV/IPCA, TWR vs. MWR (XIRR >= 30d), toggle IPCA Real (equação de Fisher), marcadores de ordens no Raio-X (`/ativos/[ticker]`) e `DripSimulator`.

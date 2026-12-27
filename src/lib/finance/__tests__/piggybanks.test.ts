@@ -1095,4 +1095,44 @@ describe('piggybanks engine', () => {
     expect(beforeRec.poolUnallocatedYield.toFixed(2)).toBe('0.00');
     expect(onRec.poolUnallocatedYield.toFixed(2)).toBe('130.00');
   });
+
+  it('allows partial deposits and reimbursements on a negative piggy bank even when allowTemporaryOverdraft is false, while blocking further debits', () => {
+    const state = makeState({
+      piggyBanks: [
+        makeBank({
+          id: 'overdrawn-locked',
+          allowTemporaryOverdraft: false,
+        }),
+      ],
+      piggyBankEntries: [
+        pbe('e1', 'overdrawn-locked', 'WITHDRAWAL', '100.00', '2026-01-01'),
+      ],
+    });
+
+    const partialDeposit = validatePiggyBankEntry(state, {
+      piggyBankId: 'overdrawn-locked',
+      type: 'DEPOSIT',
+      amount: '40.00',
+      date: asCivilDate('2026-01-05'),
+    });
+    expect(partialDeposit.valid).toBe(true);
+    expect(partialDeposit.projectedBalance?.toFixed(2)).toBe('-60.00');
+
+    const partialReimbursement = validatePiggyBankEntry(state, {
+      piggyBankId: 'overdrawn-locked',
+      type: 'REIMBURSEMENT',
+      amount: '25.00',
+      date: asCivilDate('2026-01-06'),
+    });
+    expect(partialReimbursement.valid).toBe(true);
+    expect(partialReimbursement.projectedBalance?.toFixed(2)).toBe('-75.00');
+
+    const furtherDebit = validatePiggyBankEntry(state, {
+      piggyBankId: 'overdrawn-locked',
+      type: 'WITHDRAWAL',
+      amount: '10.00',
+      date: asCivilDate('2026-01-07'),
+    });
+    expect(furtherDebit.valid).toBe(false);
+  });
 });

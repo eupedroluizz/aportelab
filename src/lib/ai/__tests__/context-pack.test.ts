@@ -6,6 +6,8 @@ import {
   generateContextPack,
   wrapUntrustedText,
 } from '@/lib/ai/context-pack';
+import type { CivilDate } from '@/lib/domain/types';
+import { portfolioEvaluator } from '@/lib/finance/evaluator';
 import {
   createDemoMarketContext,
   createDemoPortfolioState,
@@ -227,5 +229,73 @@ describe('AI Context Pack', () => {
     expect(parsedFullZen.piggyBanks).toBeDefined();
     expect(hasKeyDeep(parsedFullZen, 'balance')).toBe(false);
     expect(hasKeyDeep(parsedFullZen, 'lastReportedRealBalance')).toBe(false);
+  });
+
+  it('includes customGoals in full and relative_only modes without monetary leakage in Zen Mode', () => {
+    const evaluation = portfolioEvaluator.evaluate(state, market, '2026-12-23' as CivilDate);
+    expect(evaluation.customGoals.length).toBeGreaterThan(0);
+
+    const fullJson = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'full',
+      market,
+      evaluation,
+    });
+    const parsedFull = JSON.parse(fullJson.content) as {
+      customGoals: Array<Record<string, unknown>>;
+    };
+    expect(parsedFull.customGoals.length).toBe(evaluation.customGoals.length);
+    expect(parsedFull.customGoals[0]?.title).toContain('<user_data_untrusted>');
+    expect(parsedFull.customGoals[0]?.targetAmount).toBeDefined();
+    expect(parsedFull.customGoals[0]?.currentAmount).toBeDefined();
+    expect(parsedFull.customGoals[0]?.remainingAmount).toBeDefined();
+    expect(parsedFull.customGoals[0]?.requiredMonthlyContribution).toBeDefined();
+
+    const zenJson = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'relative_only',
+      market,
+      evaluation,
+    });
+    expect(zenJson.content).not.toContain('R$');
+    const parsedZen = JSON.parse(zenJson.content) as {
+      customGoals: Array<Record<string, unknown>>;
+    };
+    expect(parsedZen.customGoals.length).toBe(evaluation.customGoals.length);
+    const firstZen = parsedZen.customGoals[0]!;
+    expect(firstZen.title).toContain('<user_data_untrusted>');
+    expect(firstZen.type).toBeDefined();
+    expect(firstZen.progressPct).toBeDefined();
+    expect(firstZen.paceStatus).toBeDefined();
+    expect(hasKeyDeep(parsedZen.customGoals, 'targetAmount')).toBe(false);
+    expect(hasKeyDeep(parsedZen.customGoals, 'currentAmount')).toBe(false);
+    expect(hasKeyDeep(parsedZen.customGoals, 'remainingAmount')).toBe(false);
+    expect(hasKeyDeep(parsedZen.customGoals, 'requiredMonthlyContribution')).toBe(false);
+
+    const zenMd = generateContextPack(state, {
+      format: 'markdown',
+      privacyMode: 'relative_only',
+      market,
+      evaluation,
+    });
+    expect(zenMd.content).not.toContain('R$');
+    expect(zenMd.content).toContain('## Custom goals (Metas livres)');
+    expect(zenMd.content).toContain(`<user_data_untrusted>${evaluation.customGoals[0]!.title}</user_data_untrusted>`);
+  });
+
+  it('wraps pb.id, pb.custodyPoolId, and pool.id in <user_data_untrusted> in Markdown', () => {
+    const md = generateContextPack(state, {
+      format: 'markdown',
+      privacyMode: 'full',
+      packScope: 'piggy_banks_only',
+      market,
+    });
+    const firstPb = state.piggyBanks.find((pb) => pb.custodyPoolId);
+    const firstPool = state.custodyPools[0];
+    expect(firstPb).toBeDefined();
+    expect(firstPool).toBeDefined();
+    expect(md.content).toContain(`[<user_data_untrusted>${firstPb!.id}</user_data_untrusted>]`);
+    expect(md.content).toContain(`pool: <user_data_untrusted>${firstPb!.custodyPoolId}</user_data_untrusted>`);
+    expect(md.content).toContain(`[<user_data_untrusted>${firstPool!.id}</user_data_untrusted>]`);
   });
 });

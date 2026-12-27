@@ -643,7 +643,6 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                           <MoneyValue
                             value={displayRemaining}
                             kind="quantity"
-                            sensitive={false}
                           />{' '}
                           cotas · renda mensal por cota{' '}
                           <MoneyValue

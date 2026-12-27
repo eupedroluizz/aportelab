@@ -921,11 +921,12 @@ function applyAddCashEntry(
     }
   }
 
+  const roundedAmount = asDecimalString(amount.toFixed(2));
   draft.cashLedger.push({
     id: newId('cash'),
     date: operation.date,
     type: operation.type,
-    amount: operation.amount,
+    amount: roundedAmount,
     piggyBankId: targetPiggyBankId,
     ...(operation.sessionId !== undefined ? { sessionId: operation.sessionId } : {}),
     ...(operation.note !== undefined ? { note: operation.note } : {}),
@@ -933,7 +934,7 @@ function applyAddCashEntry(
 
   return {
     summary: `Added cash entry ${operation.type} on ${operation.date}`,
-    changes: [`Caixinha ${isDebit ? '−' : '+'}${operation.amount} (${operation.type})`],
+    changes: [`Caixinha ${isDebit ? '−' : '+'}${roundedAmount} (${operation.type})`],
     warnings: [],
     affectedTickers: [],
   };
@@ -1485,6 +1486,11 @@ function applyAddPiggyBankEntry(
   }
 
   if (operation.custodyPoolId !== undefined) {
+    if (operation.custodyPoolId !== pb.custodyPoolId) {
+      throw new OperationRejected(
+        `Custody pool ${operation.custodyPoolId} does not match piggy bank "${pb.name}" custodyPoolId (${pb.custodyPoolId ?? 'none'}).`,
+      );
+    }
     const pool = draft.custodyPools.find((p) => p.id === operation.custodyPoolId);
     if (!pool) {
       throw new OperationRejected(`Custody pool ${operation.custodyPoolId} was not found.`);
@@ -1533,7 +1539,7 @@ function applyAddPiggyBankEntry(
     delta,
   );
 
-  if (minProjected.lt(0) && !pb.allowTemporaryOverdraft) {
+  if (delta.lt(0) && minProjected.lt(0) && !pb.allowTemporaryOverdraft) {
     throw new OperationRejected(
       `Entry would drive piggy bank "${pb.name}" negative (${minProjected.toFixed(2)}) and allowTemporaryOverdraft is false.`,
     );

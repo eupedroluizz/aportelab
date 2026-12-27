@@ -187,8 +187,10 @@ export function WalletPage() {
   const { mode: experienceMode, setMode: setExperienceMode } =
     useExperienceMode();
 
-  const baseVisibleColumns: WalletColumnKey[] =
-    normalizeVisibleColumns(persistedColumnsRaw);
+  const baseVisibleColumns = React.useMemo<WalletColumnKey[]>(
+    () => normalizeVisibleColumns(persistedColumnsRaw),
+    [persistedColumnsRaw],
+  );
   const visibleColumns: WalletColumnKey[] =
     experienceMode === 'essential'
       ? baseVisibleColumns.filter(
@@ -222,7 +224,13 @@ export function WalletPage() {
 
   const toggleColumn = React.useCallback(
     (key: WalletColumnKey) => {
-      const selected = new Set<WalletColumnKey>(visibleColumns);
+      if (
+        experienceMode === 'essential' &&
+        ESSENTIAL_HIDDEN_COLUMNS.includes(key)
+      ) {
+        return;
+      }
+      const selected = new Set<WalletColumnKey>(baseVisibleColumns);
       if (selected.has(key)) {
         selected.delete(key);
       } else {
@@ -233,7 +241,7 @@ export function WalletPage() {
       );
       void persistPreferences({ walletVisibleColumns: next });
     },
-    [persistPreferences, visibleColumns],
+    [baseVisibleColumns, experienceMode, persistPreferences],
   );
 
   const showColumn = (key: WalletColumnKey) => visibleColumns.includes(key);

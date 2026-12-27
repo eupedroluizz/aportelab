@@ -486,6 +486,7 @@ export function PoolFormModal(props: PoolFormModalProps) {
 }
 
 function PoolFormBody({ onOpenChange, initial, onSubmit }: PoolFormModalProps) {
+  const { isZenMode } = useZenMode();
   const [name, setName] = React.useState(initial?.name ?? '');
   const [institution, setInstitution] = React.useState(
     initial?.institution ?? '',
@@ -499,8 +500,12 @@ function PoolFormBody({ onOpenChange, initial, onSubmit }: PoolFormModalProps) {
   const [reportedBalance, setReportedBalance] = React.useState(
     initial?.lastReportedRealBalance ?? '',
   );
+  const [reportedEdited, setReportedEdited] = React.useState(false);
   const [note, setNote] = React.useState(initial?.note ?? '');
   const [error, setError] = React.useState<string | null>(null);
+
+  const effectiveReportedBalance =
+    isZenMode && !reportedEdited ? '' : reportedBalance;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -539,8 +544,10 @@ function PoolFormBody({ onOpenChange, initial, onSubmit }: PoolFormModalProps) {
       }
     }
     let reportedStr: string | null = null;
-    if (reportedBalance.trim()) {
-      reportedStr = nonNegativeDecimalStringOrNull(reportedBalance);
+    if (isZenMode && !reportedEdited) {
+      reportedStr = initial?.lastReportedRealBalance ?? null;
+    } else if (effectiveReportedBalance.trim()) {
+      reportedStr = nonNegativeDecimalStringOrNull(effectiveReportedBalance);
       if (reportedStr === null) {
         setError('O saldo real deve ser um valor não negativo.');
         return;
@@ -644,9 +651,16 @@ function PoolFormBody({ onOpenChange, initial, onSubmit }: PoolFormModalProps) {
                 id="pool-form-reported"
                 data-testid="pool-form-reported"
                 inputMode="decimal"
-                value={reportedBalance}
-                onChange={(event) => setReportedBalance(event.target.value)}
-                placeholder="Ex.: 3185,50"
+                value={effectiveReportedBalance}
+                onChange={(event) => {
+                  setReportedEdited(true);
+                  setReportedBalance(event.target.value);
+                }}
+                placeholder={
+                  isZenMode && !reportedEdited
+                    ? 'Oculto no Modo Zen'
+                    : 'Ex.: 3185,50'
+                }
               />
             </div>
           </div>

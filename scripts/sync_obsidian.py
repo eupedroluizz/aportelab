@@ -106,24 +106,30 @@ def load_backup(path: Path) -> Dict[str, Any]:
         )
         sys.exit(1)
 
-    # Validate checksumSha256 only for BackupEnvelope format (has app/exportedAt fields)
-    # Direct PortfolioState without envelope fields should not require checksum
-    is_envelope = (
-        isinstance(data.get("checksumSha256"), str)
-        and isinstance(data.get("app"), str)
-        and isinstance(data.get("exportedAt"), str)
-    )
-    if schema_version == 3 and is_envelope:
+    # Validate real SHA-256 checksum for BackupEnvelope format (v1, v2, and v3)
+    is_envelope = isinstance(data.get("payload"), dict) and "app" in data
+    if is_envelope:
         checksum = data.get("checksumSha256")
-        if not checksum:
+        if (
+            not isinstance(checksum, str)
+            or len(checksum) != 64
+            or not all(c in "0123456789abcdef" for c in checksum.lower())
+        ):
             print(
-                "Erro: checksumSha256 is required for schema version 3.",
+                "Erro: checksumSha256 is required and must be a 64-character hexadecimal string.",
                 file=sys.stderr,
             )
             sys.exit(1)
-        if not isinstance(checksum, str) or len(checksum) != 64 or not all(c in '0123456789abcdef' for c in checksum.lower()):
+        canonical_payload = json.dumps(
+            data["payload"],
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")
+        computed = hashlib.sha256(canonical_payload).hexdigest()
+        if computed != checksum.lower():
             print(
-                "Erro: checksumSha256 must be a 64-character hexadecimal string.",
+                "Erro: checksumSha256 mismatch — backup payload was modified or corrupted.",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -214,6 +220,31 @@ def compute_piggy_bank_balance(state: Dict[str, Any], pb: Dict[str, Any]) -> Dec
     return balance
 
 
+def compute_asset_qty(state: Dict[str, Any], asset: Dict[str, Any]) -> Optional[str]:
+    """Derive asset quantity from orders (BUY/SUBSCRIPTION positive, SELL negative).
+
+    Falls back to asset.get('qty') only when the state has no orders list.
+    """
+    orders = state.get("orders")
+    if isinstance(orders, list) and len(orders) > 0:
+        asset_id = asset.get("id")
+        qty = Decimal("0")
+        for order in orders:
+            if not isinstance(order, dict) or order.get("assetId") != asset_id:
+                continue
+            side = order.get("side", "")
+            amount = _to_decimal(order.get("qty"))
+            if side in ("BUY", "SUBSCRIPTION"):
+                qty += amount
+            elif side == "SELL":
+                qty -= amount
+        if qty == qty.to_integral_value():
+            return str(int(qty))
+        return format(qty.normalize(), "f")
+    raw_qty = asset.get("qty")
+    return str(raw_qty) if raw_qty is not None else None
+
+
 # ---------------------------------------------------------------------------
 # Path jail security
 # ---------------------------------------------------------------------------
@@ -279,17 +310,6 @@ def replace_marker_block(
     start_marker = "<!-- APORTELAB:START -->"
     end_marker = "<!-- APORTELAB:END -->"
 
-    # Check for orphan START marker (START without END) - always reject
-    start_idx = content.find(start_marker)
-    end_idx = content.find(end_marker)
-    if start_idx >= 0 and end_idx < 0:
-        raise ValueError(
-            "Markers not found: orphan <!-- APORTELAB:START --> without "
-            "<!-- APORTELAB:END -->. "
-            "Use --append-if-missing only when both markers are present or "
-            "the note has no markers at all."
-        )
-
     start_idx = content.find(start_marker)
     if start_idx == -1:
         if allow_missing:
@@ -303,13 +323,9 @@ def replace_marker_block(
 
     end_idx = content.find(end_marker, start_idx + len(start_marker))
     if end_idx == -1:
-        if allow_missing:
-            prefix = content.rstrip("\n")
-            sep = "\n" if prefix else ""
-            return prefix + sep + start_marker + "\n" + new_block + "\n" + end_marker + "\n"
         raise ValueError(
-            "Markers not found: <!-- APORTELAB:END --> missing after "
-            "<!-- APORTELAB:START -->."
+            "Markers not found: orphan <!-- APORTELAB:START --> without "
+            "<!-- APORTELAB:END -->."
         )
 
     content_before = content[:start_idx]
@@ -358,35 +374,28 @@ def generate_markdown(
     state = _unwrap_state(data)
     lines: List[str] = []
 
-    portfolio_name = extract_portfolio_name(data)
+    portfolio_name = sanitize_aportalab_tag(extract_portfolio_name(data))
     assets = extract_assets(data)
     goals = extract_goals(data)
-    piggy_banks = extract_piggy_banks(data)
+    piggy_banks = list(extract_piggy_banks(data))
     custody_pools = extract_custody_pools(data)
 
     # Synthesize default INVESTMENT_CASH piggy bank for v1/v2 backups using cashLedger
-    if sb in (1, 2) and not any(pb.get("id") == "default-investment-cash" or pb.get("isDefaultInvestmentCash") for pb in piggy_banks):
-        inv_cash_name = "Saldo p/ Aporte"
-        inv_cash_balance = Decimal("0")
-        for entry in state.get("cashLedger") or []:
-            if not isinstance(entry, dict):
-                continue
-            etype = entry.get("type", "")
-            amount = _to_decimal(entry.get("amount"))
-            if etype in ("DEPOSIT", "DIVIDEND_CREDIT", "SELL_CREDIT"):
-                inv_cash_balance += amount
-            elif etype in ("BUY_DEBIT", "WITHDRAWAL"):
-                inv_cash_balance -= amount
-        # Add synthetic INVESTMENT_CASH piggy bank
+    if sb in (1, 2) and not any(
+        pb.get("id") == DEFAULT_INVESTMENT_CASH_ID or pb.get("isDefaultInvestmentCash")
+        for pb in piggy_banks
+    ):
         piggy_banks.insert(0, {
-            "id": "default-investment-cash",
-            "name": inv_cash_name,
+            "id": DEFAULT_INVESTMENT_CASH_ID,
+            "name": "Saldo p/ Aporte",
             "scope": "INVESTMENT_CASH",
             "category": "INVESTMENT_RESERVE",
             "isDefaultInvestmentCash": True,
             "targetAmount": None,
             "yieldRateCdiPct": None,
         })
+
+    active_piggy_banks = [pb for pb in piggy_banks if not pb.get("archived")]
 
     lines.append("# AporteLab — Snapshot de Patrimônio")
     lines.append("")
@@ -399,7 +408,7 @@ def generate_markdown(
     lines.append("")
     lines.append(f"- **Nome:** {portfolio_name}")
     lines.append(f"- **Ativos cadastrados:** {len(assets)}")
-    lines.append(f"- **Cofrinhos cadastrados:** {len(piggy_banks)}")
+    lines.append(f"- **Cofrinhos cadastrados:** {len(active_piggy_banks)}")
     lines.append("")
 
     if include_assets and assets:
@@ -407,11 +416,11 @@ def generate_markdown(
         lines.append("")
         for asset in assets:
             ticker = asset.get("ticker", "")
-            name = asset.get("name", "")
+            name = sanitize_aportalab_tag(str(asset.get("name") or ""))
             status = asset.get("status", "portfolio")
             target_weight = asset.get("targetWeightPct", "")
 
-            lines.append(f"- **{ticker}** {name or ''}".strip())
+            lines.append(f"- **{ticker}** {name}".strip())
             lines.append(f"  - Status: {status}")
             if target_weight != "":
                 lines.append(f"  - Peso alvo: {target_weight}%")
@@ -419,7 +428,7 @@ def generate_markdown(
             if not zen_mode:
                 current_price = asset.get("currentPrice", "")
                 market_value = asset.get("marketValue", "")
-                qty = asset.get("qty")
+                qty = compute_asset_qty(state, asset)
                 if current_price:
                     lines.append(f"  - Preço: {current_price}")
                 if market_value:
@@ -432,7 +441,7 @@ def generate_markdown(
         lines.append("### Metas")
         lines.append("")
         for goal in goals:
-            gname = goal.get("title") or goal.get("name") or "Meta"
+            gname = sanitize_aportalab_tag(str(goal.get("title") or goal.get("name") or "Meta"))
             gtype = goal.get("type") or goal.get("basis") or ""
             gtarget = goal.get("targetAmount", "")
             gdate = goal.get("targetDate", "")
@@ -458,7 +467,7 @@ def generate_markdown(
             if pb.get("archived"):
                 continue
 
-            pb_name = sanitize_aportalab_tag(pb.get("name", "Cofrinho"))
+            pb_name = sanitize_aportalab_tag(str(pb.get("name", "Cofrinho")))
             pb_scope = pb.get("scope", "PERSONAL_GOAL")
             pb_category = pb.get("category", "PERSONAL_OBJECTIVE")
             pb_target_raw = pb.get("targetAmount")
@@ -511,21 +520,24 @@ def generate_markdown(
         lines.append("## Custody Pools")
         lines.append("")
         for pool in custody_pools:
-            pool_name = sanitize_aportalab_tag(pool.get("name", "Pool"))
-            pool_institution = pool.get("institution", "")
+            pool_name = sanitize_aportalab_tag(str(pool.get("name", "Pool")))
+            pool_institution = sanitize_aportalab_tag(str(pool.get("institution") or ""))
             pool_yield = pool.get("yieldRateCdiPct", "")
             pool_promo = pool.get("promoEndDate", "")
-            # Compute virtualSum from associated non-archived piggy banks
-            members = [pb for pb in state.get("piggyBanks") or [] if pb.get("custodyPoolId") == pool.get("id") and not pb.get("archived")]
+            # Compute virtualSum from ALL active non-archived piggy banks in this pool
+            members = [
+                pb for pb in active_piggy_banks
+                if pb.get("custodyPoolId") == pool.get("id")
+            ]
             virtualSum = sum(
-                [compute_piggy_bank_balance(state, pb) for pb in members if pb.get("scope") == "INVESTMENT_CASH"],
+                [compute_piggy_bank_balance(state, pb) for pb in members],
                 Decimal("0"),
             )
             lastReportedRealBalance = pool.get("lastReportedRealBalance")
-            unallocatedYield = None
+            unallocatedYield: Optional[Decimal] = None
             if lastReportedRealBalance is not None:
                 lastRL = _to_decimal(lastReportedRealBalance)
-                unallocatedYield = lastRL.minus(virtualSum) if lastRL is not None else None
+                unallocatedYield = lastRL - virtualSum if lastRL is not None else None
             pool_status = pool.get("status", "UNKNOWN")
 
             lines.append(f"- **{pool_name}**")
@@ -540,23 +552,18 @@ def generate_markdown(
                     lines.append(f"  - Virtual: R$ {round2(virtualSum)}")
                 if lastReportedRealBalance is not None:
                     lines.append(f"  - Real: R$ {round2(_to_decimal(lastReportedRealBalance))}")
-                if unallocatedYield is not None and unallocatedYield != 0:
-                    yld_str = round2(unallocatedYield) if unallocatedYield % 1 != 0 else str(int(unallocatedYield))
-                    lines.append(f"  - Yield não alocado: {yld_str}")
+                if unallocatedYield is not None and unallocatedYield != Decimal("0"):
+                    lines.append(f"  - Yield não alocado: R$ {round2(unallocatedYield)}")
                 lines.append(f"  - Status: {pool_status}")
             else:
-                # Zen mode: show relative percentages and counts, omit absolute values
-                if pool_yield:
-                    lines.append(f"  - Taxa CDI: {pool_yield}%")
-                if pool_promo:
-                    lines.append(f"  - Fim promocional: {pool_promo}")
+                # Zen mode: omit absolute values; Taxa CDI and Fim promocional already emitted above
                 lines.append(f"  - Status: {pool_status}")
                 if virtualSum > Decimal("0"):
-                    lines.append(f"  - Virtual: —")
+                    lines.append("  - Virtual: —")
                 if lastReportedRealBalance is not None:
-                    lines.append(f"  - Real: —")
+                    lines.append("  - Real: —")
                 if unallocatedYield is not None:
-                    lines.append(f"  - Yield não alocado: —")
+                    lines.append("  - Yield não alocado: —")
         lines.append("")
 
     return "\n".join(lines)

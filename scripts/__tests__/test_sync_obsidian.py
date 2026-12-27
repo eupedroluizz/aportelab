@@ -13,6 +13,7 @@ Covers:
   - --zen mode zero-leakage of absolute monetary values
 """
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -23,6 +24,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from scripts.sync_obsidian import (
+    compute_asset_qty,
     compute_piggy_bank_balance,
     escape_r_for_obsidian,
     extract_assets,
@@ -37,13 +39,24 @@ from scripts.sync_obsidian import (
 )
 
 
+def compute_canonical_sha256(payload: dict) -> str:
+    """Compute real SHA-256 over canonical (sorted-key, compact UTF-8) JSON."""
+    raw = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def write_envelope_backup(tmp_dir: Path, schema_version: int, state: dict) -> Path:
     """Write a canonical BackupEnvelope JSON matching src/lib/storage/backup.ts."""
     envelope = {
         "schemaVersion": schema_version,
         "app": "aportelab",
         "exportedAt": "2026-12-27T10:00:00Z",
-        "checksumSha256": "a" * 64,
+        "checksumSha256": compute_canonical_sha256(state),
         "payload": state,
     }
     path = tmp_dir / f"backup-v{schema_version}.json"
@@ -53,107 +66,147 @@ def write_envelope_backup(tmp_dir: Path, schema_version: int, state: dict) -> Pa
 
 def make_realistic_v3_envelope() -> dict:
     """Build a realistic BackupEnvelope v3 matching AporteLab's real contract."""
+    payload = {
+        "portfolio": {
+            "id": "demo-portfolio",
+            "name": "Carteira Demo Envelope v3",
+            "goalMode": "percentage",
+            "toleranceBandPct": "3",
+            "currency": "BRL",
+        },
+        "assets": [
+            {
+                "id": "asset-bank4",
+                "ticker": "BANK4",
+                "name": "Banco Demo S.A.",
+                "status": "portfolio",
+                "targetWeightPct": "40",
+                "currentPrice": "R$ 12.50",
+                "marketValue": "R$ 1250.00",
+            }
+        ],
+        "orders": [
+            {
+                "id": "ord-1",
+                "assetId": "asset-bank4",
+                "date": "2026-01-12",
+                "side": "BUY",
+                "qty": "100",
+                "unitPrice": "12.50",
+                "fees": "0.00",
+            },
+            {
+                "id": "ord-2",
+                "assetId": "asset-bank4",
+                "date": "2026-02-10",
+                "side": "SUBSCRIPTION",
+                "qty": "20",
+                "unitPrice": "12.00",
+                "fees": "0.00",
+            },
+            {
+                "id": "ord-3",
+                "assetId": "asset-bank4",
+                "date": "2026-03-05",
+                "side": "SELL",
+                "qty": "15",
+                "unitPrice": "13.00",
+                "fees": "0.00",
+            },
+        ],
+        "cashLedger": [
+            {
+                "id": "cash-1",
+                "date": "2026-01-10",
+                "type": "DEPOSIT",
+                "amount": "1000.00",
+            },
+            {
+                "id": "cash-2",
+                "date": "2026-01-12",
+                "type": "BUY_DEBIT",
+                "amount": "250.00",
+                "piggyBankId": "default-investment-cash",
+            },
+        ],
+        "customGoals": [
+            {
+                "id": "goal-1",
+                "title": "Marco Patrimonial Demo",
+                "type": "TOTAL_EQUITY",
+                "targetAmount": "50000.00",
+                "targetDate": "2028-12-31",
+            }
+        ],
+        "piggyBanks": [
+            {
+                "id": "default-investment-cash",
+                "name": "Saldo p/ Aporte",
+                "scope": "INVESTMENT_CASH",
+                "category": "INVESTMENT_RESERVE",
+                "isDefaultInvestmentCash": True,
+                "custodyPoolId": "pool-cdi",
+            },
+            {
+                "id": "pb-emergency",
+                "name": "Reserva de Emergência",
+                "scope": "PERSONAL_GOAL",
+                "category": "EMERGENCY_BUFFER",
+                "custodyPoolId": "pool-cdi",
+                "targetAmount": "4000.00",
+                "yieldRateCdiPct": "120",
+            },
+            {
+                "id": "pb-archived",
+                "name": "Cofrinho Arquivado",
+                "scope": "PERSONAL_GOAL",
+                "category": "PERSONAL_OBJECTIVE",
+                "custodyPoolId": "pool-cdi",
+                "archived": True,
+            },
+        ],
+        "custodyPools": [
+            {
+                "id": "pool-cdi",
+                "name": "Cofre Promocional 120% CDI",
+                "institution": "Banco Demo",
+                "yieldRateCdiPct": "120",
+                "promoEndDate": "2027-06-30",
+                "lastReportedRealBalance": "2875.50",
+                "allocatedYieldTotal": "50.00",
+                "status": "ACTIVE",
+            }
+        ],
+        "piggyBankEntries": [
+            {
+                "id": "pbe-1",
+                "piggyBankId": "pb-emergency",
+                "date": "2026-02-01",
+                "type": "DEPOSIT",
+                "amount": "2000.00",
+            },
+            {
+                "id": "pbe-2",
+                "piggyBankId": "pb-emergency",
+                "date": "2026-03-01",
+                "type": "YIELD_CREDIT",
+                "amount": "150.00",
+            },
+            {
+                "id": "pbe-3",
+                "piggyBankId": "pb-emergency",
+                "date": "2026-04-01",
+                "type": "WITHDRAWAL",
+                "amount": "150.00",
+            },
+        ],
+    }
     return {
         "schemaVersion": 3,
         "app": "aportelab",
         "exportedAt": "2026-12-27T10:00:00Z",
-        "checksumSha256": "b" * 64,
-        "payload": {
-            "portfolio": {
-                "id": "demo-portfolio",
-                "name": "Carteira Demo Envelope v3",
-                "goalMode": "percentage",
-                "toleranceBandPct": "3",
-                "currency": "BRL",
-            },
-            "assets": [
-                {
-                    "id": "asset-bank4",
-                    "ticker": "BANK4",
-                    "name": "Banco Demo S.A.",
-                    "status": "portfolio",
-                    "targetWeightPct": "40",
-                    "currentPrice": "R$ 12.50",
-                    "marketValue": "R$ 1250.00",
-                    "qty": "100",
-                }
-            ],
-            "cashLedger": [
-                {
-                    "id": "cash-1",
-                    "date": "2026-01-10",
-                    "type": "DEPOSIT",
-                    "amount": "1000.00",
-                },
-                {
-                    "id": "cash-2",
-                    "date": "2026-01-12",
-                    "type": "BUY_DEBIT",
-                    "amount": "250.00",
-                    "piggyBankId": "default-investment-cash",
-                },
-            ],
-            "customGoals": [
-                {
-                    "id": "goal-1",
-                    "title": "Marco Patrimonial Demo",
-                    "type": "TOTAL_EQUITY",
-                    "targetAmount": "50000.00",
-                    "targetDate": "2028-12-31",
-                }
-            ],
-            "piggyBanks": [
-                {
-                    "id": "default-investment-cash",
-                    "name": "Saldo p/ Aporte",
-                    "scope": "INVESTMENT_CASH",
-                    "category": "INVESTMENT_RESERVE",
-                    "isDefaultInvestmentCash": True,
-                },
-                {
-                    "id": "pb-emergency",
-                    "name": "Reserva de Emergência",
-                    "scope": "PERSONAL_GOAL",
-                    "category": "EMERGENCY_BUFFER",
-                    "targetAmount": "4000.00",
-                    "yieldRateCdiPct": "120",
-                },
-            ],
-            "custodyPools": [
-                {
-                    "id": "pool-cdi",
-                    "name": "Cofre Promocional 120% CDI",
-                    "institution": "Banco Demo",
-                    "yieldRateCdiPct": "120",
-                    "promoEndDate": "2027-06-30",
-                    "allocatedYieldTotal": "50.00",
-                    "status": "ACTIVE",
-                }
-            ],
-            "piggyBankEntries": [
-                {
-                    "id": "pbe-1",
-                    "piggyBankId": "pb-emergency",
-                    "date": "2026-02-01",
-                    "type": "DEPOSIT",
-                    "amount": "2000.00",
-                },
-                {
-                    "id": "pbe-2",
-                    "piggyBankId": "pb-emergency",
-                    "date": "2026-03-01",
-                    "type": "YIELD_CREDIT",
-                    "amount": "150.00",
-                },
-                {
-                    "id": "pbe-3",
-                    "piggyBankId": "pb-emergency",
-                    "date": "2026-04-01",
-                    "type": "WITHDRAWAL",
-                    "amount": "150.00",
-                },
-            ],
-        },
+        "checksumSha256": compute_canonical_sha256(payload),
+        "payload": payload,
     }
 
 
@@ -199,28 +252,64 @@ class TestSyncObsidian(unittest.TestCase):
             load_backup(backup)
         self.assertEqual(ctx.exception.code, 1)
 
+    def test_load_backup_tampered_checksum_exits(self):
+        for version in (1, 2, 3):
+            backup = write_envelope_backup(
+                self.tmp_dir,
+                version,
+                {"portfolio": {"name": f"Carteira v{version}"}, "assets": []},
+            )
+            tampered = json.loads(backup.read_text(encoding="utf-8"))
+            tampered["payload"]["portfolio"]["name"] = "Adulterada"
+            backup.write_text(json.dumps(tampered, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(SystemExit) as ctx:
+                load_backup(backup)
+            self.assertEqual(ctx.exception.code, 1)
+
+    def test_load_backup_missing_checksum_in_envelope_exits(self):
+        envelope = {
+            "schemaVersion": 3,
+            "app": "aportelab",
+            "exportedAt": "2026-12-27T10:00:00Z",
+            "payload": {"portfolio": {"name": "Sem Checksum"}},
+        }
+        path = self.tmp_dir / "missing-checksum.json"
+        path.write_text(json.dumps(envelope), encoding="utf-8")
+        with self.assertRaises(SystemExit) as ctx:
+            load_backup(path)
+        self.assertEqual(ctx.exception.code, 1)
+
     def test_realistic_v3_envelope_piggy_bank_balances_and_goals(self):
         envelope = make_realistic_v3_envelope()
         state = envelope["payload"]
         pbs = extract_piggy_banks(envelope)
-        self.assertEqual(len(pbs), 2)
+        self.assertEqual(len(pbs), 3)
         self.assertEqual(len(extract_goals(envelope)), 1)
         self.assertEqual(len(extract_custody_pools(envelope)), 1)
 
         inv_pb = next(pb for pb in pbs if pb["scope"] == "INVESTMENT_CASH")
-        per_pb = next(pb for pb in pbs if pb["scope"] == "PERSONAL_GOAL")
+        per_pb = next(pb for pb in pbs if pb["id"] == "pb-emergency")
 
         # INVESTMENT_CASH: 1000.00 (no piggyBankId -> default) - 250.00 = 750.00
         self.assertEqual(compute_piggy_bank_balance(state, inv_pb), Decimal("750.00"))
         # PERSONAL_GOAL: 2000.00 + 150.00 - 150.00 = 2000.00 (from piggyBankEntries)
         self.assertEqual(compute_piggy_bank_balance(state, per_pb), Decimal("2000.00"))
+        # Orders qty derivation: 100 (BUY) + 20 (SUBSCRIPTION) - 15 (SELL) = 105
+        self.assertEqual(compute_asset_qty(state, state["assets"][0]), "105")
 
         md_full = generate_markdown(envelope, zen_mode=False)
         self.assertIn("Carteira Demo Envelope v3", md_full)
         self.assertIn("Marco Patrimonial Demo", md_full)
+        self.assertIn("Quantidade: 105", md_full)
+        # Only non-archived piggy banks counted (2 of 3)
+        self.assertIn("**Cofrinhos cadastrados:** 2", md_full)
         self.assertIn("R$ 2000.00", md_full)
         self.assertIn("R$ 750.00", md_full)
         self.assertIn("50.00%", md_full)
+        # CustodyPool virtualSum = 750.00 + 2000.00 = 2750.00 (both scopes!), real = 2875.50, unallocated = 125.50
+        self.assertIn("Virtual: R$ 2750.00", md_full)
+        self.assertIn("Real: R$ 2875.50", md_full)
+        self.assertIn("Yield não alocado: R$ 125.50", md_full)
 
     # --- Tests for path jail ---
 
@@ -295,6 +384,25 @@ class TestSyncObsidian(unittest.TestCase):
         content = "<!-- APORTELAB:START -->\nNo END marker\n"
         with self.assertRaises(ValueError):
             replace_marker_block(content, "New block")
+        # Even with allow_missing=True, orphan START must raise ValueError
+        with self.assertRaises(ValueError):
+            replace_marker_block(content, "New block", allow_missing=True)
+
+    def test_markers_reversed_end_before_start_rejected_even_with_allow_missing(self):
+        content = "<!-- APORTELAB:END -->\n<!-- APORTELAB:START -->\nOrphan\n"
+        with self.assertRaises(ValueError):
+            replace_marker_block(content, "New block", allow_missing=True)
+
+    def test_sanitize_aportalab_tag_on_all_free_text_fields(self):
+        envelope = make_realistic_v3_envelope()
+        state = envelope["payload"]
+        state["portfolio"]["name"] = "Carteira <!-- APORTELAB:END --> Evil"
+        state["assets"][0]["name"] = "Ativo <!-- APORTELAB:START --> X"
+        state["customGoals"][0]["title"] = "Meta <!-- APORTELAB:END --> Y"
+        state["custodyPools"][0]["institution"] = "Banco <!-- APORTELAB:START --> Z"
+        md = generate_markdown(envelope, zen_mode=False)
+        self.assertNotIn("<!-- APORTELAB:", md)
+        self.assertIn("[sanitized-aportalab]", md)
 
     # --- Tests for R$ escaping ---
 
@@ -323,7 +431,15 @@ class TestSyncObsidian(unittest.TestCase):
         self.assertNotIn("4000.00", md)
         self.assertNotIn("2000.00", md)
         self.assertNotIn("750.00", md)
+        self.assertNotIn("2750.00", md)
+        self.assertNotIn("2875.50", md)
+        self.assertNotIn("125.50", md)
         self.assertNotIn("Quantidade:", md)
+
+        # CustodyPool must not duplicate Taxa CDI / Fim promocional in --zen
+        pool_section = md.split("## Custody Pools", 1)[1]
+        self.assertEqual(pool_section.count("Taxa CDI: 120%"), 1)
+        self.assertEqual(pool_section.count("Fim promocional: 2027-06-30"), 1)
 
         # Relative percentages, counts, and % CDI rates are preserved
         self.assertIn("## Carteira", md)

@@ -13,13 +13,17 @@
 import Decimal from 'decimal.js';
 import { DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID } from '@/lib/domain/constants';
 import type {
+  AssetClass,
   AssetConfig,
+  CustomGoal,
   CustodyPool,
   PiggyBank,
   PiggyBankEntry,
   PortfolioState,
 } from '@/lib/domain/types';
 import type {
+  CustomGoalEvaluation,
+  GoalPaceStatus,
   PortfolioEvaluation,
   PositionSnapshot,
 } from '@/lib/finance/contracts';
@@ -169,6 +173,21 @@ interface PiggyBankEntryView {
   note: string | null;
 }
 
+interface CustomGoalView {
+  id: string;
+  title: string;
+  type: CustomGoal['type'];
+  assetClass: AssetClass | null;
+  progressPct: string | null;
+  targetDate: string | null;
+  paceStatus: GoalPaceStatus | null;
+  targetAmount: string | null;
+  currentAmount: string | null;
+  remainingAmount: string | null;
+  requiredMonthlyContribution: string | null;
+  note: string | null;
+}
+
 interface PackModel {
   portfolioName: string;
   goalMode: string;
@@ -185,6 +204,7 @@ interface PackModel {
   portfolioYieldOnCostPct: string | null;
   positions: AssetView[];
   watchlist: AssetView[];
+  customGoals: CustomGoalView[];
   sessions: SessionView[];
   challenge: ChallengeView;
   piggyBanks: PiggyBankView[];
@@ -322,6 +342,48 @@ function buildPackModel(
   };
 
   const full = privacyMode === 'full';
+  const evaluatedGoalsById = new Map<string, CustomGoalEvaluation>();
+  if (evaluation?.customGoals) {
+    for (const goal of evaluation.customGoals) {
+      evaluatedGoalsById.set(goal.id, goal);
+    }
+  }
+  const customGoals: CustomGoalView[] =
+    evaluation && evaluation.customGoals.length > 0
+      ? evaluation.customGoals.map((goal) => ({
+          id: goal.id,
+          title: goal.title,
+          type: goal.type,
+          assetClass: goal.assetClass ?? null,
+          progressPct: goal.progressPct,
+          targetDate: goal.deadline.targetDate,
+          paceStatus: goal.deadline.paceStatus,
+          targetAmount: full ? goal.targetAmount : null,
+          currentAmount: full ? goal.currentAmount : null,
+          remainingAmount: full ? goal.remainingAmount : null,
+          requiredMonthlyContribution: full ? goal.deadline.requiredMonthlyContribution : null,
+          note: goal.note ?? null,
+        }))
+      : (state.customGoals ?? []).map((goal) => {
+          const evaluated = evaluatedGoalsById.get(goal.id);
+          return {
+            id: goal.id,
+            title: goal.title,
+            type: goal.type,
+            assetClass: goal.assetClass ?? null,
+            progressPct: evaluated?.progressPct ?? null,
+            targetDate: evaluated?.deadline.targetDate ?? goal.targetDate ?? null,
+            paceStatus: evaluated?.deadline.paceStatus ?? null,
+            targetAmount: full ? goal.targetAmount : null,
+            currentAmount: full ? evaluated?.currentAmount ?? null : null,
+            remainingAmount: full ? evaluated?.remainingAmount ?? null : null,
+            requiredMonthlyContribution: full
+              ? evaluated?.deadline.requiredMonthlyContribution ?? null
+              : null,
+            note: goal.note ?? null,
+          };
+        });
+
   const pbNameById = new Map(state.piggyBanks.map((pb) => [pb.id, pb.name]));
   const piggyBankBalances = new Map<string, Decimal>();
 
@@ -451,6 +513,7 @@ function buildPackModel(
     portfolioYieldOnCostPct: summary?.portfolioYieldOnCostPct ?? null,
     positions,
     watchlist,
+    customGoals,
     sessions,
     challenge,
     piggyBanks,
@@ -623,6 +686,25 @@ function buildMarkdownPack(
       lines.push('');
     }
 
+    if (model.customGoals.length > 0) {
+      lines.push('## Custom goals (Metas livres)');
+      lines.push('');
+      for (const goal of model.customGoals) {
+        const classPart = goal.assetClass ? ` · class: ${goal.assetClass}` : '';
+        const progressPart = goal.progressPct !== null ? ` · progress: ${pct(goal.progressPct)}%` : '';
+        const datePart = goal.targetDate ? ` · targetDate: ${goal.targetDate}` : '';
+        const pacePart = goal.paceStatus ? ` · pace: ${goal.paceStatus}` : '';
+        const amountsPart = full
+          ? `${goal.currentAmount !== null ? ` · current: ${brl(goal.currentAmount)}` : ''}${goal.targetAmount !== null ? ` · target: ${brl(goal.targetAmount)}` : ''}${goal.remainingAmount !== null ? ` · remaining: ${brl(goal.remainingAmount)}` : ''}${goal.requiredMonthlyContribution !== null ? ` · requiredMonthly: ${brl(goal.requiredMonthlyContribution)}` : ''}`
+          : '';
+        const notePart = goal.note ? ` · note: ${wrapUntrustedText(goal.note)}` : '';
+        lines.push(
+          `- ${wrapUntrustedText(goal.title)} (${goal.type}${classPart})${progressPart}${datePart}${pacePart}${amountsPart}${notePart}`,
+        );
+      }
+      lines.push('');
+    }
+
     lines.push('## Savings challenge (60 Aportes)');
     lines.push('');
     lines.push(`- Enabled: ${model.challenge.enabled ? 'yes' : 'no'}`);
@@ -668,10 +750,10 @@ function buildMarkdownPack(
         const targetPart = full && pb.targetAmount ? ` · target: ${brl(pb.targetAmount)}` : '';
         const progressPart = pb.progressPct !== null ? ` · progress: ${pct(pb.progressPct)}%` : '';
         const datePart = pb.targetDate ? ` · targetDate: ${pb.targetDate}` : '';
-        const poolPart = pb.custodyPoolId ? ` · pool: ${pb.custodyPoolId}` : '';
+        const poolPart = pb.custodyPoolId ? ` · pool: ${wrapUntrustedText(pb.custodyPoolId)}` : '';
         const notePart = pb.note ? ` · note: ${wrapUntrustedText(pb.note)}` : '';
         lines.push(
-          `- [${pb.id}] ${wrapUntrustedText(pb.name)} (${pb.scope} · ${pb.category} · ${pb.statusLabel}${pb.archived ? ' · ARCHIVED' : ''})${balancePart}${targetPart}${progressPart}${datePart}${poolPart}${notePart}`,
+          `- [${wrapUntrustedText(pb.id)}] ${wrapUntrustedText(pb.name)} (${pb.scope} · ${pb.category} · ${pb.statusLabel}${pb.archived ? ' · ARCHIVED' : ''})${balancePart}${targetPart}${progressPart}${datePart}${poolPart}${notePart}`,
         );
       }
     }
@@ -692,7 +774,7 @@ function buildMarkdownPack(
         const divPart = pool.hasNegativeDivergence ? ' · ALERT: NEGATIVE_DIVERGENCE' : '';
         const notePart = pool.note ? ` · note: ${wrapUntrustedText(pool.note)}` : '';
         lines.push(
-          `- [${pool.id}] ${wrapUntrustedText(pool.name)} (${pool.status} · ${pool.memberCount} sub-cofres)${instPart}${cdiPart}${promoPart}${realPart}${virtualPart}${yieldPart}${divPart}${notePart}`,
+          `- [${wrapUntrustedText(pool.id)}] ${wrapUntrustedText(pool.name)} (${pool.status} · ${pool.memberCount} sub-cofres)${instPart}${cdiPart}${promoPart}${realPart}${virtualPart}${yieldPart}${divPart}${notePart}`,
         );
       }
     }
@@ -877,6 +959,24 @@ function buildJsonPack(
           portfolio,
           positions: model.positions.map(serializeAsset),
           watchlist: model.watchlist.map(serializeAsset),
+          customGoals: model.customGoals.map((goal) => ({
+            id: goal.id,
+            title: wrapUntrustedText(goal.title),
+            type: goal.type,
+            ...(goal.assetClass ? { assetClass: goal.assetClass } : {}),
+            progressPct: goal.progressPct,
+            targetDate: goal.targetDate,
+            paceStatus: goal.paceStatus,
+            ...(goal.note ? { note: wrapUntrustedText(goal.note) } : {}),
+            ...(full
+              ? {
+                  targetAmount: goal.targetAmount,
+                  currentAmount: goal.currentAmount,
+                  remainingAmount: goal.remainingAmount,
+                  requiredMonthlyContribution: goal.requiredMonthlyContribution,
+                }
+              : {}),
+          })),
           challenge: {
             enabled: model.challenge.enabled,
             preset: model.challenge.preset,
