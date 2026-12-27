@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
+import { AddAssetDialog } from '@/components/market/AddAssetDialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -178,6 +179,22 @@ export function Header({
 
       <div className="ml-auto flex items-center gap-0.5 md:gap-1">
         {actions}
+
+        <AddAssetDialog
+          trigger={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-testid="header-add-asset-btn"
+              aria-label="Adicionar Ativo"
+              className="gap-1 px-2.5 text-primary hover:bg-primary/10 hover:text-primary"
+            >
+              <Plus aria-hidden="true" className="size-4 shrink-0" />
+              <span className="hidden sm:inline">Adicionar Ativo</span>
+            </Button>
+          }
+        />
 
         <Link
           href="/lancamentos?novo=1"
