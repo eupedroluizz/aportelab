@@ -1104,39 +1104,82 @@ export function CofrinhosPage() {
         onDeleteEntry={deleteLedgerEntry}
       />
 
-      {/* Monthly Planning Section */}
-      <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-foreground">
-          Planejamento Mensal &amp; Cascata
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          Controle receitas recorrentes, distribua via cascata (waterfall) e planeje saques mensais.
-          Ative a funcionalidade em{" "}
-          <a
-            href="/impostos"
-            className="font-medium text-primary hover:underline"
+      {/* Monthly Planning Section (opt-in) */}
+      {state.monthlyPlanning.enabled ? (
+        <section
+          aria-label="Planejamento Mensal e Cascata"
+          data-testid="cofrinhos-monthly-section"
+          className="space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              data-testid="tab-monthly-planning"
+              className="text-base font-semibold text-foreground"
+            >
+              Planejamento Mensal &amp; Cascata
+            </h2>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void portfolio.updatePortfolio((current) => ({
+                  ...current,
+                  monthlyPlanning: {
+                    ...current.monthlyPlanning,
+                    enabled: false,
+                  },
+                }));
+              }}
+            >
+              Ocultar módulo
+            </Button>
+          </div>
+          <MonthlyPlanningTab
+            state={state}
+            today={today}
+            canUndo={portfolio.canUndo}
+            onUndo={async () => {
+              await portfolio.undo();
+            }}
+            onUpdateState={async (updater) => {
+              await portfolio.updatePortfolio(updater);
+            }}
+          />
+        </section>
+      ) : (
+        <section
+          data-testid="enable-monthly-planning-cta"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface/60 p-4"
+        >
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-foreground">
+              Planejamento Mensal &amp; Cascata (opcional)
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Ative para distribuir receitas por prioridade entre cofrinhos, acompanhar saques
+              sazonais e auditar a blindagem dos próximos 12 meses.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="enable-monthly-planning-btn"
+            onClick={() => {
+              void portfolio.updatePortfolio((current) => ({
+                ...current,
+                monthlyPlanning: {
+                  ...current.monthlyPlanning,
+                  enabled: true,
+                },
+              }));
+            }}
           >
-            Impostos
-          </a>
-          .
-        </p>
-        <MonthlyPlanningTab
-          enabled={state.monthlyPlanning?.enabled ?? false}
-          piggyBanks={state.piggyBanks}
-          entries={state.piggyBankEntries}
-          monthlyPlanning={state.monthlyPlanning}
-          onToggleEnabled={(enabled) => {
-            void portfolio.updatePortfolio((current) => ({
-              ...current,
-              monthlyPlanning: {
-                ...current.monthlyPlanning,
-                enabled,
-              },
-            }));
-          }}
-          today={today}
-        />
-      </section>
+            Ativar Planejamento Mensal
+          </Button>
+        </section>
+      )}
 
       <footer className="rounded-xl border border-border bg-muted/20 px-4 py-3 text-[11px] text-muted-foreground">
         Ferramenta de organização pessoal e simulação matemática neutra. Não

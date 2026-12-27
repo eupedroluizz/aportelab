@@ -32,7 +32,17 @@ export type GlossaryTermKey =
   | 'mwr_xirr'
   | 'retorno_real_ipca'
   | 'drip'
-  | 'run_rate_renda_passiva';
+  | 'run_rate_renda_passiva'
+  | 'cascata_prioridade'
+  | 'blindagem_antecedencia'
+  | 'darf_6015'
+  | 'darf_4600'
+  | 'isencao_20k'
+  | 'prejuizo_compensavel'
+  | 'lei_14754_offshore'
+  | 'bens_e_direitos'
+  | 'dividendo_50k_alerta'
+  | 'irrf_fonte';
 
 export type GlossaryCategory =
   | 'planejamento'
@@ -371,6 +381,126 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
       'Ex.: Carteira com run-rate mensal de R$ 250 equivale a uma meta de 50% de um objetivo de R$ 500/mês.',
     category: 'proventos',
     keywords: ['run rate', 'renda passiva', 'proventos', 'meta livre', 'dividendos'],
+  },
+  cascata_prioridade: {
+    key: 'cascata_prioridade',
+    term: 'Cascata de Prioridades (Waterfall)',
+    shortDescription:
+      'Regra que distribui uma receita recebida em ordem fixa de prioridade entre seus cofrinhos até preencher cada degrau.',
+    detailedDescription:
+      'Ao receber um salário ou renda extra, a cascata preenche primeiro o cofrinho de prioridade 1 até a meta do mês, depois o 2, e envia qualquer sobra ao degrau restante. Isso evita esquecer compromissos essenciais antes de investir.',
+    example:
+      'Ex.: Recebeu R$ 2.500 → R$ 400 para despesas recorrentes, R$ 600 para reserva de emergência e o restante (R$ 1.500) para aportes.',
+    category: 'planejamento',
+    keywords: ['cascata', 'waterfall', 'prioridade', 'distribuicao', 'receita', 'cofrinhos'],
+  },
+  blindagem_antecedencia: {
+    key: 'blindagem_antecedencia',
+    term: 'Blindagem de Antecedência (Lead Time)',
+    shortDescription:
+      'Verifica se cada cofrinho terá saldo suficiente antes do início do mês em que um compromisso vence.',
+    detailedDescription:
+      'Quando uma despesa tem antecedência configurada (ex.: 1 mês), o planejador checa mês a mês se o dinheiro já estará guardado antes do vencimento. Se faltar saldo antecipado, um alerta aparece na auditoria do plano.',
+    example:
+      'Ex.: Renovação anual prevista para julho com 1 mês de antecedência precisa estar coberta até o fim de junho.',
+    category: 'planejamento',
+    keywords: ['blindagem', 'antecedencia', 'lead time', 'cobertura', 'auditoria'],
+  },
+  darf_6015: {
+    key: 'darf_6015',
+    term: 'DARF 6015 (Renda Variável B3)',
+    shortDescription:
+      'Guia usada para recolher imposto de renda sobre lucros tributáveis em ações, FIIs, ETFs, BDRs e Day Trade na B3.',
+    detailedDescription:
+      'O código 6015 reúne a apuração mensal de renda variável na bolsa brasileira, mantendo separadas as gavetas de operações comuns (15%), Day Trade (20%) e FIIs (20%). Valores abaixo de R$ 10 acumulam para o mês seguinte sem multa.',
+    example:
+      'Ex.: Lucro tributável em venda de FII gera 20% de imposto apurado no DARF 6015 até o último dia útil do mês seguinte.',
+    category: 'operacoes',
+    keywords: ['darf', '6015', 'imposto', 'b3', 'renda variavel', 'irpf'],
+  },
+  darf_4600: {
+    key: 'darf_4600',
+    term: 'DARF 4600 (Criptoativos no Brasil)',
+    shortDescription:
+      'Guia de ganho de capital usada para criptoativos mantidos em corretoras brasileiras ou autocustódia quando as vendas passam de R$ 35 mil no mês.',
+    detailedDescription:
+      'Alienações de criptoativos fora de corretoras estrangeiras seguem apuração mensal isolada da B3, com isenção até R$ 35.000 em vendas no mês e alíquota inicial de 15% sobre o ganho acima desse limite. Prejuízos de cripto não compensam lucros de ações ou FIIs.',
+    example:
+      'Ex.: Venda mensal de R$ 40.000 em cripto no Brasil com ganho de R$ 5.000 apura 15% via DARF 4600.',
+    category: 'operacoes',
+    keywords: ['darf', '4600', 'cripto', 'bitcoin', 'ganho de capital', '35k'],
+  },
+  isencao_20k: {
+    key: 'isencao_20k',
+    term: 'Isenção de R$ 20 mil/mês em Ações',
+    shortDescription:
+      'Vendas de ações em operações comuns (swing trade) que somam até R$ 20.000 no mês têm lucro isento de IR.',
+    detailedDescription:
+      'A isenção mensal de R$ 20.000 vale apenas para ações brasileiras em swing trade — não se aplica a FIIs, ETFs, BDRs nem Day Trade. Lucro isento nesse limite não consome seu saldo de prejuízo acumulado para compensações futuras.',
+    example:
+      'Ex.: Vender R$ 18.000 em ações no mês com lucro de R$ 2.000 não gera DARF e mantém seu prejuízo anterior intacto.',
+    category: 'operacoes',
+    keywords: ['isencao', '20k', '20000', 'acoes', 'swing trade', 'darf'],
+  },
+  prejuizo_compensavel: {
+    key: 'prejuizo_compensavel',
+    term: 'Prejuízo Acumulado Compensável',
+    shortDescription:
+      'Perdas realizadas em vendas podem abater lucros futuros dentro da mesma gaveta tributária, reduzindo o imposto devido.',
+    detailedDescription:
+      'A compensação respeita estritamente cada gaveta: swing trade comum compensa apenas swing trade comum; Day Trade compensa apenas Day Trade; FIIs compensam apenas FIIs. Renda fixa e cripto no Brasil nunca se misturam com o DARF 6015.',
+    example:
+      'Ex.: Prejuízo de R$ 500 em FII em janeiro abate R$ 500 de lucro em FII em março.',
+    category: 'operacoes',
+    keywords: ['prejuizo', 'compensacao', 'gaveta', 'abater', 'lucro', 'irpf'],
+  },
+  lei_14754_offshore: {
+    key: 'lei_14754_offshore',
+    term: 'Lei 14.754/2023 (Exterior & Offshore)',
+    shortDescription:
+      'Regra de tributação anual de 15% sobre ganhos e rendimentos de ativos no exterior e criptoativos em corretoras estrangeiras.',
+    detailedDescription:
+      'Pela Lei nº 14.754/2023, investimentos no exterior (como ações/ETFs nos EUA e cripto em exchanges estrangeiras) são apurados anualmente na Declaração de Ajuste Anual à alíquota fixa de 15%, sem a isenção mensal de R$ 35 mil e com compensação restrita ao próprio domínio offshore.',
+    example:
+      'Ex.: Ganho líquido de R$ 2.000 em ETFs nos EUA no ano apura R$ 300 (15%) na declaração anual.',
+    category: 'operacoes',
+    keywords: ['14754', 'offshore', 'exterior', 'dolar', 'anual', '15%'],
+  },
+  bens_e_direitos: {
+    key: 'bens_e_direitos',
+    term: 'Bens e Direitos (Posição em 31/12)',
+    shortDescription:
+      'Foto do custo de aquisição dos ativos que você possuía em 31 de dezembro de cada ano, usada na declaração anual do IRPF.',
+    detailedDescription:
+      'Na ficha de Bens e Direitos da Receita Federal, os investimentos são informados pelo custo fiscal de aquisição (quantidade × preço médio em reais na data-base 31/12), e não pela cotação de mercado do dia.',
+    example:
+      'Ex.: 100 cotas compradas a PM de R$ 10,50 resultam em custo fiscal de R$ 1.050,00 em 31/12.',
+    category: 'operacoes',
+    keywords: ['bens e direitos', '31/12', 'custo fiscal', 'declaracao', 'irpf', 'discriminacao'],
+  },
+  dividendo_50k_alerta: {
+    key: 'dividendo_50k_alerta',
+    term: 'Alerta de Dividendos > R$ 50 mil/mês',
+    shortDescription:
+      'Sinaliza quando dividendos recebidos de uma mesma empresa no mesmo mês ultrapassam R$ 50.000 (Lei 15.270/2025).',
+    detailedDescription:
+      'A partir de 2026, a Lei nº 15.270/2025 prevê retenção de 10% na fonte sobre o total de dividendos pagos por uma mesma pessoa jurídica que excederem R$ 50.000 no mesmo mês calendário. O alerta é informativo para conferência nos informes oficiais.',
+    example:
+      'Ex.: Receber R$ 55.000 em dividendos de uma única empresa no mês dispara o alerta de retenção de 10%.',
+    category: 'proventos',
+    keywords: ['dividendo', '50k', '50000', '15270', 'retencao', 'alerta'],
+  },
+  irrf_fonte: {
+    key: 'irrf_fonte',
+    term: 'IRRF Retido na Fonte (Renda Fixa e Fundos)',
+    shortDescription:
+      'Imposto descontado automaticamente pela instituição financeira no resgate, vencimento ou come-cotas, sem gerar DARF 6015.',
+    detailedDescription:
+      'Títulos de renda fixa tributáveis e fundos de investimento têm o imposto retido diretamente na fonte (tabela regressiva ou come-cotas semestral). Por isso, ficam isolados na seção de IRRF na fonte e nunca entram na apuração mensal de bolsa.',
+    example:
+      'Ex.: Resgate de CDB ou recolhimento de come-cotas de fundo já desconta o imposto direto na corretora.',
+    category: 'operacoes',
+    keywords: ['irrf', 'fonte', 'renda fixa', 'fundos', 'come-cotas', 'cdb'],
   },
 };
 

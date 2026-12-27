@@ -289,6 +289,7 @@ export type AppSection =
   | 'mercado'
   | 'metas'
   | 'cofrinhos'
+  | 'impostos'
   | 'lancamentos'
   | 'ia';
 

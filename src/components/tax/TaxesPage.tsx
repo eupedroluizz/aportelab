@@ -1,93 +1,137 @@
 'use client';
 
 import * as React from 'react';
-import { Calculator, ShieldAlert, TrendingDown, AlertCircle, FileText } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Building2,
+  Calculator,
+  Check,
+  CheckCircle2,
+  Coins,
+  Copy,
+  Globe,
+  Landmark,
+  Receipt,
+} from 'lucide-react';
+import { toast } from 'sonner';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useZenMode } from '@/hooks/useZenMode';
+import { getJcpTaxRate } from '@/lib/domain/constants';
+import { asCivilDate, type AssetClass } from '@/lib/domain/types';
+import { evaluateFullTaxReport } from '@/lib/finance/tax';
+import type { TaxBucket } from '@/lib/finance/contracts';
 
-interface TaxYear {
-  year: number;
-  hasDividends: boolean;
-  hasDisposals: boolean;
-  hasJcp: boolean;
+const BUCKET_LABELS: Record<TaxBucket, string> = {
+  COMMON_SWING: 'Ações / ETFs / BDRs (15%)',
+  DAY_TRADE: 'Day Trade (20%)',
+  FII: 'FIIs (20%)',
+  CRYPTO_BR: 'Cripto BR (15% · DARF 4600)',
+  OFFSHORE_ANNUAL: 'Exterior / Offshore (15% anual)',
+  WITHHELD_SOURCE: 'IRRF na Fonte (Renda Fixa / Fundos)',
+};
+
+const ASSET_CLASS_PT: Record<AssetClass, string> = {
+  STOCK: 'Ação',
+  FII: 'FII',
+  ETF: 'ETF',
+  BDR: 'BDR',
+  FIXED_INCOME: 'Renda Fixa',
+  FUND: 'Fundo',
+  INTERNATIONAL: 'Internacional',
+  CRYPTO: 'Cripto',
+};
+
+function formatYearMonthPt(ym: string): string {
+  const parts = ym.split('-');
+  if (parts.length !== 2) return ym;
+  return `${parts[1]}/${parts[0]}`;
 }
 
 export function TaxesPage() {
   const { portfolio } = useAppWorkspace();
+  const { zenMode } = useZenMode();
   const state = portfolio.state;
 
-  // Get available years from dividends and orders
-  const getTaxYears = (): TaxYear[] => {
-    if (!state) return [{ year: 2026, hasDividends: false, hasDisposals: false, hasJcp: false }];
-
-    const years = new Set<number>();
-    
-    // From dividends (all years)
-    for (const d of state.dividends) {
-      const year = parseInt(d.payDate.slice(0, 4), 10);
-      if (!isNaN(year)) years.add(year);
-    }
-
-    // From orders (disposals) - extract from dates
-    for (const o of state.orders) {
-      if (o.side === 'SELL') {
-        const year = parseInt(o.date.slice(0, 4), 10);
-        if (!isNaN(year)) years.add(year);
+  const taxYears = React.useMemo(() => {
+    const years = new Set<number>([2026, 2025]);
+    if (state) {
+      for (const d of state.dividends) {
+        const y = Number.parseInt(d.payDate.slice(0, 4), 10);
+        if (!Number.isNaN(y)) years.add(y);
+      }
+      for (const o of state.orders) {
+        const y = Number.parseInt(o.date.slice(0, 4), 10);
+        if (!Number.isNaN(y)) years.add(y);
       }
     }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [state]);
 
-    // Always include 2026 and 2025
-    years.add(2026);
-    years.add(2025);
+  const [selectedYear, setSelectedYear] = React.useState<number>(2026);
+  const [copiedId, setCopiedId] = React.useState<string | null>(null);
 
-    const yearArray = Array.from(years)
-      .sort((a, b) => b - a)
-      .map((year) => ({
-        year,
-        hasDividends: state.dividends.some((d) => d.payDate.startsWith(String(year))),
-        hasDisposals: state.orders.some((o) => o.side === 'SELL' && o.date.startsWith(String(year))),
-        hasJcp: state.dividends.some((d) => d.type === 'JCP' && d.payDate.startsWith(String(year))),
-      }));
+  const report = React.useMemo(() => {
+    if (!state) return null;
+    const asOfDate = asCivilDate(`${selectedYear}-12-31`);
+    return evaluateFullTaxReport(state, selectedYear, asOfDate);
+  }, [state, selectedYear]);
 
-    return yearArray.length > 0 ? yearArray : [{ year: 2026, hasDividends: false, hasDisposals: false, hasJcp: false }];
+  const handleCopyDiscrimination = async (assetId: string, text: string) => {
+    if (zenMode) {
+      toast.info('Desative o Modo Zen para copiar a discriminação com valores.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(assetId);
+      toast.success('Discriminação copiada para a área de transferência.');
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === assetId ? null : prev));
+      }, 2000);
+    } catch {
+      toast.error('Não foi possível copiar automaticamente.');
+    }
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const taxYears = React.useMemo(() => getTaxYears(), [state]);
-  const [selectedYear, setSelectedYear] = React.useState<number>(() => {
-    const firstYear = taxYears[0]?.year ?? 2026;
-    return firstYear;
-  });
-
-  if (portfolio.isLoading || !state) {
+  if (portfolio.isLoading || !state || !report) {
     return (
       <div data-testid="impostos-page" className="mx-auto max-w-6xl space-y-5">
-        <div className="rounded-xl border border-border-subtle bg-surface p-4">
-          <p className="text-sm text-muted-foreground">
-            Carregando dados fiscais...
-          </p>
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm text-muted-foreground">Carregando apuração fiscal...</p>
         </div>
       </div>
     );
   }
 
-  return (
-    <div data-testid="impostos-page" className="mx-auto max-w-6xl space-y-5">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Impostos &amp; Fiscal
-        </h1>
-        <p className="text-sm text-muted-foreground max-w-2xl">
-          Visualização informativa dos seus lançamentos tributáveis. Os cálculos são estimativas
-          baseadas nos dados informados e não substituem a orientação de um contador ou o
-          programa oficial da Receita Federal.
-        </p>
+  const b3Domain = report.domains.find((d) => d.domain === 'B3_DARF_6015');
+  const cryptoDomain = report.domains.find((d) => d.domain === 'CRYPTO_BR_4600');
+  const offshoreDomain = report.domains.find((d) => d.domain === 'OFFSHORE_ANNUAL_15');
+  const withheldDomain = report.domains.find((d) => d.domain === 'WITHHELD_SOURCE');
+  const jcpRatePct = getJcpTaxRate(`${selectedYear}-06-01`) === '0.175' ? '17,5%' : '15%';
 
-        {/* Ano-Calendário Selector */}
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="tax-year-selector" className="text-xs text-muted-foreground">
+  return (
+    <div data-testid="impostos-page" className="mx-auto max-w-6xl min-w-0 space-y-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
+            <Receipt aria-hidden="true" className="size-5 text-primary" />
+            Impostos &amp; Apuração IRPF
+          </h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Apuração matemática local segregada por domínio tributário (B3 DARF 6015, Cripto BR DARF 4600,
+            Exterior Lei 14.754/2023 e IRRF na fonte).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label htmlFor="tax-year-selector" className="text-xs font-medium text-muted-foreground">
             Ano-Calendário:
           </label>
           <select
@@ -95,380 +139,444 @@ export function TaxesPage() {
             data-testid="tax-year-selector"
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number.parseInt(e.target.value, 10))}
-            className="h-9 rounded-md border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="h-9 rounded-md border border-input bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            {taxYears.map((y) => (
-              <option key={y.year} value={y.year}>
-                {y.year}
+            {taxYears.map((year) => (
+              <option key={year} value={year}>
+                {year}
               </option>
             ))}
           </select>
         </div>
       </header>
 
-      {/* Compliance Banner */}
       <section
         data-testid="tax-compliance-banner"
+        role="note"
         className="rounded-xl border border-warning/40 bg-warning-bg p-4 text-warning"
       >
         <div className="flex items-start gap-2.5">
           <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <div>
+          <div className="min-w-0 space-y-1">
             <h2 className="text-sm font-semibold">
-              Estimativa Local de Imposto — Não constitui recomendação
+              Aviso Educativo — Apoio Informativo Local (CVM Res. 19/20 &amp; IRPF)
             </h2>
-            <p className="mt-1 text-xs leading-relaxed opacity-90">
-              Os valores exibidos são cálculos automatizados baseados em seus lançamentos
-              de compra/venda, dividendos e JCP. Esta ferramenta é um apoio à organização
-              pessoal e não substitui a análise de um contador ou a declaração oficial da
-              Receita Federal. Sempre consulte o programa da Receita ou um profissional
-              para declarar corretamente seus impostos.
+            <p className="text-xs leading-relaxed opacity-90">
+              Os cálculos abaixo são estimativas matemáticas geradas localmente a partir dos seus lançamentos.
+              Não constituem recomendação de investimento nem consultoria contábil ou tributária oficial.
+              Sempre confira seus informes de rendimentos e utilize o programa oficial da Receita Federal
+              ou consulte um contador habilitado.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Tabs */}
-      <Tabs
-        defaultValue="b3"
-        className="w-full space-y-4"
-        data-testid="tax-tabs"
-      >
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="b3" data-testid="tab-tax-b3">
+      <Tabs defaultValue="b3" className="w-full space-y-4" data-testid="tax-tabs">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+          <TabsTrigger value="b3" data-testid="tab-tax-b3" className="text-xs sm:text-sm">
             DARF 6015 (B3)
           </TabsTrigger>
-          <TabsTrigger value="domains" data-testid="tab-tax-domains">
+          <TabsTrigger value="domains" data-testid="tab-tax-domains" className="text-xs sm:text-sm">
             Outros Domínios
           </TabsTrigger>
-          <TabsTrigger value="dividends" data-testid="tab-tax-dividends">
+          <TabsTrigger value="dividends" data-testid="tab-tax-dividends" className="text-xs sm:text-sm">
             Proventos &amp; Alertas
           </TabsTrigger>
-          <TabsTrigger value="bens" data-testid="tab-tax-bens">
+          <TabsTrigger value="bens" data-testid="tab-tax-bens" className="text-xs sm:text-sm">
             Bens e Direitos
           </TabsTrigger>
         </TabsList>
 
         {/* Tab 1: DARF 6015 (B3) */}
-        <TabsContent value="b3" data-testid="tab-tax-b3-content">
-          <section className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-            <h2 className="text-sm font-semibold text-foreground">
-              Resumo do ano {selectedYear}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Detalhamento das operações sujeitas ao DARF 6015 (B3): Ações/ETFs/BDRs (15%),
-              Day Trade (20%), FIIs (20%).
-            </p>
-
-            <div className="mt-4 space-y-3">
-              {/* Stock Swing Summary */}
-              <div className="rounded-lg border border-border bg-muted/20 p-3">
-                <h3 className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                  <Calculator aria-hidden="true" className="size-3.5" />
-                  Ações / ETFs / BDRs (15%)
-                </h3>
-                <div className="grid grid-cols-1 gap-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Vendas brutas:</span>
-                    <MoneyValue value="0.00" kind="currency" />
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Isenção (até R$ 20k/mês em ações):</span>
-                    <MoneyValue value="20,000.00" kind="currency" />
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Prejuízo acumulado a compensar:</span>
-                    <MoneyValue value="0.00" kind="currency" />
-                  </div>
-                  <div className="flex justify-between border-t border-border pt-2 font-semibold">
-                    <span>DARF a pagar:</span>
-                    <MoneyValue value="0.00" kind="currency" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Day Trade Summary */}
-              <div className="rounded-lg border border-border bg-muted/20 p-3">
-                <h3 className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                  <TrendingDown aria-hidden="true" className="size-3.5" />
-                  Day Trade (20%)
-                </h3>
-                <div className="grid grid-cols-1 gap-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Vendas brutas:</span>
-                    <MoneyValue value="0.00" kind="currency" />
-                  </div>
-                  <div className="flex justify-between border-t border-border pt-2 font-semibold">
-                    <span>DARF a pagar:</span>
-                    <MoneyValue value="0.00" kind="currency" />
-                  </div>
-                </div>
-              </div>
-
-              {/* FII Summary */}
-              <div className="rounded-lg border border-border bg-muted/20 p-3">
-                <h3 className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                  <ShieldAlert aria-hidden="true" className="size-3.5" />
-                  FIIs (20%)
-                </h3>
-                <div className="grid grid-cols-1 gap-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Vendas + amortizações:</span>
-                    <MoneyValue value="0.00" kind="currency" />
-                  </div>
-                  <div className="flex justify-between border-t border-border pt-2 font-semibold">
-                    <span>DARF a pagar:</span>
-                    <MoneyValue value="0.00" kind="currency" />
-                  </div>
-                </div>
-              </div>
-
-              {/* DARF Total */}
-              <div className="mt-4 rounded-lg border-2 border-primary/30 bg-primary/5 p-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-semibold">Total DARF 6015:</span>
-                  <MoneyValue value="0.00" kind="currency" className="text-xl font-bold" />
-                </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Valores abaixo de R$ 10,00 podem ser acumulados no próximo mês sem penalidade.
+        <TabsContent value="b3" data-testid="tab-tax-b3-content" className="space-y-4">
+          <section className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Calculator aria-hidden="true" className="size-4 text-primary" />
+                  Apuração Mensal B3 — DARF 6015 ({selectedYear})
+                  <GlossaryHelp termKey="darf_6015" />
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Gavetas estritamente isoladas: Swing Trade comum (15%, isenção R$ 20k/mês só em Ações),
+                  Day Trade (20%) e FIIs (20%). Mínimo de recolhimento R$ 10,00 acumula sem multa.
                 </p>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <GlossaryHelp termKey="isencao_20k" />
+                <GlossaryHelp termKey="prejuizo_compensavel" />
+              </div>
             </div>
+
+            {b3Domain ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
+                  <p className="text-[11px] text-muted-foreground">Vendas brutas ({selectedYear})</p>
+                  <p className="mt-1 text-base font-semibold text-foreground">
+                    <MoneyValue value={b3Domain.totalGrossSales} kind="currency" />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
+                  <p className="text-[11px] text-muted-foreground">IR apurado no ano</p>
+                  <p className="mt-1 text-base font-semibold text-foreground">
+                    <MoneyValue value={b3Domain.totalTaxDue} kind="currency" />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
+                  <p className="text-[11px] text-muted-foreground">DARF 6015 a pagar</p>
+                  <p className="mt-1 text-base font-semibold text-foreground">
+                    <MoneyValue value={b3Domain.totalDarfPayable} kind="currency" />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Prejuízo a compensar / DARF &lt; R$ 10
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-foreground">
+                    <MoneyValue value={b3Domain.carryForwardLossEnd} kind="currency" />
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <MoneyValue value={b3Domain.darfCarryForwardEnd} kind="currency" />
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            {report.b3Monthly.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border p-6 text-center">
+                <p className="text-sm font-medium text-foreground">
+                  Nenhuma venda ou amortização tributável em B3 registrada em {selectedYear}.
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Quando houver vendas de Ações, FIIs, ETFs ou BDRs, a apuração mensal por gaveta aparecerá aqui.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="py-2 pr-3 font-medium">Mês</th>
+                      <th className="py-2 pr-3 font-medium">Gaveta</th>
+                      <th className="py-2 pr-3 text-right font-medium">Vendas Brutas</th>
+                      <th className="py-2 pr-3 text-right font-medium">Ganho Líquido</th>
+                      <th className="py-2 pr-3 text-center font-medium">Isenção 20k</th>
+                      <th className="py-2 pr-3 text-right font-medium">Prejuízo Acum.</th>
+                      <th className="py-2 pr-3 text-right font-medium">DARF a Pagar</th>
+                      <th className="py-2 text-right font-medium">Acum. &lt; R$ 10</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {report.b3Monthly.map((row) => (
+                      <tr key={`${row.month}-${row.bucket}`}>
+                        <td className="py-2.5 pr-3 font-mono text-foreground">
+                          {formatYearMonthPt(row.month)}
+                        </td>
+                        <td className="py-2.5 pr-3 text-foreground">
+                          {BUCKET_LABELS[row.bucket]}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right">
+                          <MoneyValue value={row.grossSales} kind="currency" />
+                        </td>
+                        <td className="py-2.5 pr-3 text-right">
+                          <MoneyValue value={row.netGainBeforeLossOffset} kind="currency" showSign />
+                        </td>
+                        <td className="py-2.5 pr-3 text-center">
+                          {row.isExempt ? (
+                            <Badge variant="positive">Isento</Badge>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right">
+                          <MoneyValue value={row.carryForwardLossEnd} kind="currency" />
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-semibold">
+                          <MoneyValue value={row.darfPayableNow} kind="currency" />
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <MoneyValue value={row.darfCarryForwardOut} kind="currency" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </TabsContent>
 
-        {/* Tab 2: Outros Domínios */}
-        <TabsContent value="domains" data-testid="tab-tax-domains-content">
-          <section className="space-y-4">
-            {/* Cripto BR */}
-            <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                <FileText aria-hidden="true" className="size-4" />
-                Cripto BR (DARF 4600)
-              </h2>
-              <p className="text-xs text-muted-foreground mb-3">
-                Regime de tributação específico para criptomoedas negociadas em exchanges
-                brasileiras (Lei 14.337/2022).
-              </p>
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Limite de isenção mensal:</span>
-                  <MoneyValue value="35,000.00" kind="currency" />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Alíquota acima do limite:</span>
-                  <span>15%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Ganhos mensais:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
+        {/* Tab 2: Outros Domínios Fiscais */}
+        <TabsContent value="domains" data-testid="tab-tax-domains-content" className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {/* Cripto BR (DARF 4600) */}
+            <section className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Coins aria-hidden="true" className="size-4 text-primary" />
+                  Cripto BR (DARF 4600)
+                </h2>
+                <GlossaryHelp termKey="darf_4600" />
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                Quando o valor de câmbio bruto em cripto BR ultrapassar R$ 35.000,00 no mês,
-                paga-se 15% de IRRF sobre o excedente.
+              <p className="text-xs text-muted-foreground">
+                Isenção mensal para vendas até R$ 35.000/mês em corretoras no Brasil ou autocustódia.
+                Alíquota de 15% sobre ganho de capital, 100% isolado do DARF 6015.
               </p>
-            </div>
+              <dl className="space-y-1.5 border-t border-border pt-2 text-xs">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Vendas brutas:</dt>
+                  <dd><MoneyValue value={cryptoDomain?.totalGrossSales ?? '0.00'} kind="currency" /></dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Ganho líquido:</dt>
+                  <dd><MoneyValue value={cryptoDomain?.totalNetGain ?? '0.00'} kind="currency" showSign /></dd>
+                </div>
+                <div className="flex justify-between font-semibold">
+                  <dt className="text-foreground">DARF 4600 a pagar:</dt>
+                  <dd><MoneyValue value={cryptoDomain?.totalDarfPayable ?? '0.00'} kind="currency" /></dd>
+                </div>
+              </dl>
+            </section>
 
-            {/* Offshore */}
-            <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                <ShieldAlert aria-hidden="true" className="size-4" />
-                Exterior / Offshore (15% anual)
-              </h2>
-              <p className="text-xs text-muted-foreground mb-3">
-                Lei nº 14.754/2023 estabelece tributação de 15% ao ano sobre ganhos de
-                capital em ativos mantidos em contas ou fundos no exterior.
-              </p>
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Alíquota aplicada:</span>
-                  <span>15% ao ano</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Base tributável (apurada anualmente):</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
-                <div className="flex justify-between border-t border-border pt-2 font-semibold">
-                  <span>IR a declarar:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
+            {/* Exterior / Offshore (Lei 14.754/2023) */}
+            <section className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Globe aria-hidden="true" className="size-4 text-primary" />
+                  Exterior &amp; Offshore (15% anual)
+                </h2>
+                <GlossaryHelp termKey="lei_14754_offshore" />
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                O cálculo considera ganhos de valor no exterior. Não é soma de dividendos ou
-                proventos; são tributados em suas respectivas categorias.
+              <p className="text-xs text-muted-foreground">
+                Lei nº 14.754/2023: ativos no exterior e cripto em exchanges estrangeiras com apuração
+                anual fixa de 15%, sem isenção de R$ 35k e compensação restrita ao domínio offshore.
               </p>
-            </div>
+              <dl className="space-y-1.5 border-t border-border pt-2 text-xs">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Alienações ({selectedYear}):</dt>
+                  <dd><MoneyValue value={offshoreDomain?.totalGrossSales ?? '0.00'} kind="currency" /></dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Resultado líquido:</dt>
+                  <dd><MoneyValue value={offshoreDomain?.totalNetGain ?? '0.00'} kind="currency" showSign /></dd>
+                </div>
+                <div className="flex justify-between font-semibold">
+                  <dt className="text-foreground">IR anual estimado (15%):</dt>
+                  <dd><MoneyValue value={offshoreDomain?.totalTaxDue ?? '0.00'} kind="currency" /></dd>
+                </div>
+              </dl>
+            </section>
 
-            {/* Renda Fixa & Fundos */}
-            <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                <Calculator aria-hidden="true" className="size-4" />
-                Renda Fixa &amp; Fundos (IRRF na fonte)
-              </h2>
-              <p className="text-xs text-muted-foreground mb-3">
-                Títulos públicos, CDBs, LCI/LCA e previdência privada são tributados
-                via IRRF na fonte ou têm isenção parcial conforme o instrumento.
-              </p>
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tesouro Direto (Selic/Prefixado):</span>
-                  <span>Isento até 25% do saldo de princípio</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Fundos de Investimento (Come-cotas):</span>
-                  <span>IR variável por regime (15-22.5%)</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">PGBL/VGBL (Fundos Poupança):</span>
-                  <span>Isento na fonte</span>
-                </div>
+            {/* Renda Fixa & Fundos (IRRF na Fonte) */}
+            <section className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Landmark aria-hidden="true" className="size-4 text-primary" />
+                  Renda Fixa &amp; Fundos
+                </h2>
+                <GlossaryHelp termKey="irrf_fonte" />
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                Consulte a corretora para o código de barras do DARF e o regime exato dos
-                seus fundos de investimento.
+              <p className="text-xs text-muted-foreground">
+                Tributação retida na fonte pela instituição financeira (tabela regressiva / come-cotas).
+                Nunca entra no DARF 6015 nem gera prejuízo compensável com Ações ou FIIs.
               </p>
-            </div>
-          </section>
+              <dl className="space-y-1.5 border-t border-border pt-2 text-xs">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Resgates registrados:</dt>
+                  <dd><MoneyValue value={withheldDomain?.totalGrossSales ?? '0.00'} kind="currency" /></dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Regime:</dt>
+                  <dd className="text-foreground">Retido na fonte</dd>
+                </div>
+                <div className="flex justify-between font-semibold">
+                  <dt className="text-foreground">DARF avulso:</dt>
+                  <dd className="text-muted-foreground">Não aplicável</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
         </TabsContent>
 
         {/* Tab 3: Proventos & Alertas */}
-        <TabsContent value="dividends" data-testid="tab-tax-dividends-content">
-          <section className="space-y-4">
-            {/* JCP Summary */}
-            <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-1.5">
-                <ShieldAlert aria-hidden="true" className="size-4" />
-                JCP (Juros sobre Capital Próprio)
-              </h2>
-              {selectedYear >= 2026 && (
-                <div className="mb-2 text-xs text-warning font-medium">
-                  Alíquota 17,5% a partir de 01/01/2026 (LC 224/2025)
-                </div>
-              )}
-              {selectedYear < 2026 && (
-                <div className="mb-2 text-xs text-muted-foreground">
-                  Alíquota 15% (até 31/12/2025)
-                </div>
-              )}
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">JCP bruto:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">IR retido na fonte:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">JCP líquido:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
+        <TabsContent value="dividends" data-testid="tab-tax-dividends-content" className="space-y-4">
+          <section className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Proventos &amp; Alertas Fiscais ({selectedYear})
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  JCP com IRRF de {jcpRatePct} (LC nº 224/2025: 17,5% a partir de 2026) e monitoramento
+                  de dividendos acima de R$ 50.000/mês por empresa pagadora (Lei nº 15.270/2025).
+                </p>
+              </div>
+              <GlossaryHelp termKey="dividendo_50k_alerta" />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-border bg-muted/20 p-3">
+                <p className="text-[11px] text-muted-foreground">Dividendos isentos</p>
+                <p className="mt-1 text-base font-semibold text-foreground">
+                  <MoneyValue value={report.dividendsSummary.exemptDividendsTotal} kind="currency" />
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/20 p-3">
+                <p className="text-[11px] text-muted-foreground">Rendimentos de FIIs</p>
+                <p className="mt-1 text-base font-semibold text-foreground">
+                  <MoneyValue value={report.dividendsSummary.fiiYieldsTotal} kind="currency" />
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/20 p-3">
+                <p className="text-[11px] text-muted-foreground">JCP líquido (IRRF {jcpRatePct})</p>
+                <p className="mt-1 text-base font-semibold text-foreground">
+                  <MoneyValue value={report.dividendsSummary.jcpNetTotal} kind="currency" />
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Retido: <MoneyValue value={report.dividendsSummary.jcpWithholdingTotal} kind="currency" />
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/20 p-3">
+                <p className="text-[11px] text-muted-foreground">IR retido no exterior</p>
+                <p className="mt-1 text-base font-semibold text-foreground">
+                  <MoneyValue value={report.dividendsSummary.foreignWithholdingTotal} kind="currency" />
+                </p>
               </div>
             </div>
 
-            {/* Dividend Summary */}
-            <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-1.5">
-                <TrendingDown aria-hidden="true" className="size-4" />
-                Dividendos &amp; Proventos
-              </h2>
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Dividendos isentos:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Rendimentos FII:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Total isento/pago:</span>
-                  <MoneyValue value="0.00" kind="currency" />
-                </div>
+            {report.dividendsSummary.alerts.length === 0 ? (
+              <div className="flex items-center gap-2 rounded-lg border border-positive/30 bg-positive-bg px-3 py-2.5 text-xs text-positive">
+                <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+                <span>
+                  Nenhum alerta de retenção adicional de proventos detectado em {selectedYear}.
+                </span>
               </div>
-            </div>
-
-            {/* Lei 15.270/2025 Alert */}
-            <div className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-warning">
-              <h3 className="text-xs font-semibold mb-2 flex items-center gap-1.5">
-                <AlertCircle aria-hidden="true" className="size-3.5" />
-                Alerta: Lei 15.270/2025
-              </h3>
-              <p className="text-xs leading-relaxed opacity-90">
-                A partir de 2025, proventos superiores a R$ 50.000,00 por mês e por empresa
-                passam a ser tributados com alíquota de 10% (IRRF a recolher até o 15º dia
-                do mês seguinte). Atualmente não há proventos acima do limite.
-              </p>
-            </div>
+            ) : (
+              <ul className="space-y-2">
+                {report.dividendsSummary.alerts.map((alert, idx) => (
+                  <li
+                    key={`${alert.month}-${alert.assetId}-${alert.kind}-${idx}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-bg px-3 py-2.5 text-xs text-warning"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                      <div>
+                        <p className="font-semibold">
+                          {alert.ticker} · {formatYearMonthPt(alert.month)} (
+                          {alert.kind === 'DIVIDEND_50K_THRESHOLD'
+                            ? 'Dividendos > R$ 50k/mês'
+                            : 'JCP IRRF 17,5% (2026+)'}
+                          )
+                        </p>
+                        <p className="opacity-90">
+                          Bruto: <MoneyValue value={alert.grossAmount} kind="currency" /> · Retenção
+                          estimada: <MoneyValue value={alert.withholdingTax} kind="currency" /> · Líquido:{' '}
+                          <MoneyValue value={alert.netAmount} kind="currency" />
+                        </p>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </TabsContent>
 
-        {/* Tab 4: Bens e Direitos */}
-        <TabsContent value="bens" data-testid="tab-tax-bens-content">
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold text-foreground">
-              Bens e Direitos - Declaração de Imposto de Renda
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Posição fiscal em 31/12/{selectedYear}. Utilize esses dados para preencher a
-              seção &quot;Bens e Direitos&quot; da Declaração do Imposto de Renda.
-            </p>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border text-muted-foreground">
-                    <th scope="col" className="py-1.5 pr-3 font-medium">
-                      Ticker / CNPJ
-                    </th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium">
-                      Classe
-                    </th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium">
-                      Qtde
-                    </th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium">
-                      Preço Médio
-                    </th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium text-right">
-                      Custo Fiscal Total
-                    </th>
-                    <th scope="col" className="py-1.5 pr-3 font-medium">
-                      Discriminação
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-border/50 last:border-b-0">
-                    <td className="py-1.5 pr-3">
-                      <span className="font-medium">Nenhum ativo</span>
-                    </td>
-                    <td className="py-1.5 pr-3 text-muted-foreground">—</td>
-                    <td className="py-1.5 pr-3 text-muted-foreground">—</td>
-                    <td className="py-1.5 pr-3 text-muted-foreground">—</td>
-                    <td className="py-1.5 pr-3 text-right tabular-nums">—</td>
-                    <td className="py-1.5 pr-3">
-                      <button
-                        type="button"
-                        disabled
-                        data-testid="copy-discrimination-btn"
-                        className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Copiar
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+        {/* Tab 4: Bens e Direitos (31/12/YYYY) */}
+        <TabsContent value="bens" data-testid="tab-tax-bens-content" className="space-y-4">
+          <section className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Building2 aria-hidden="true" className="size-4 text-primary" />
+                  Bens e Direitos — Posição Fiscal em 31/12/{selectedYear}
+                  <GlossaryHelp termKey="bens_e_direitos" />
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Custo fiscal de aquisição em BRL na data-base 31/12/{selectedYear}.
+                  {zenMode
+                    ? ' Modo Zen ativo: valores e cópia da discriminação estão ocultos para proteger sua privacidade.'
+                    : ' Use o botão copiar para colar a discriminação no programa da Receita Federal.'}
+                </p>
+              </div>
             </div>
 
-            <p className="text-xs text-muted-foreground">
-              <strong>Nota:</strong> Para copiar a discriminação, o Modo Zen deve estar
-              desativado, pois os valores monetários são ocultados quando o Zen Mode está
-              ativo. Este campo é usado na declaração do IR para informar o custo de aquisição
-              de cada ativo.
-            </p>
+            {report.bensEDireitos.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border p-6 text-center">
+                <p className="text-sm font-medium text-foreground">
+                  Nenhuma posição em custódia em 31/12/{selectedYear}.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[660px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="py-2 pr-3 font-medium">Ativo</th>
+                      <th className="py-2 pr-3 font-medium">Classe</th>
+                      <th className="py-2 pr-3 text-right font-medium">Quantidade</th>
+                      <th className="py-2 pr-3 text-right font-medium">Preço Médio</th>
+                      <th className="py-2 pr-3 text-right font-medium">Custo Fiscal (BRL)</th>
+                      <th className="py-2 text-right font-medium">Discriminação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {report.bensEDireitos.map((item) => (
+                      <tr key={item.assetId} data-testid={`bens-row-${item.ticker}`}>
+                        <td className="py-2.5 pr-3">
+                          <span className="font-semibold text-foreground">{item.ticker}</span>
+                          {item.name ? (
+                            <span className="block text-[11px] text-muted-foreground">
+                              {item.name}
+                            </span>
+                          ) : null}
+                          {item.cnpj ? (
+                            <span className="block font-mono text-[10px] text-muted-foreground">
+                              CNPJ: {item.cnpj}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2.5 pr-3 text-foreground">
+                          {ASSET_CLASS_PT[item.assetClass]}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right">
+                          <MoneyValue value={item.qty} kind="quantity" />
+                        </td>
+                        <td className="py-2.5 pr-3 text-right">
+                          <MoneyValue value={item.averagePrice} kind="currency" />
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-semibold">
+                          <MoneyValue value={item.fiscalCostBasisBrl} kind="currency" />
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={zenMode}
+                            data-testid={`copy-bens-${item.ticker}`}
+                            onClick={() => {
+                              void handleCopyDiscrimination(item.assetId, item.discriminationText);
+                            }}
+                          >
+                            {copiedId === item.assetId ? (
+                              <>
+                                <Check aria-hidden="true" className="size-3.5" />
+                                Copiado
+                              </>
+                            ) : (
+                              <>
+                                <Copy aria-hidden="true" className="size-3.5" />
+                                {zenMode ? 'Oculto (Zen)' : 'Copiar'}
+                              </>
+                            )}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </TabsContent>
       </Tabs>

@@ -268,7 +268,9 @@ describe('computeEffectiveRuleAmount', () => {
 });
 
 describe('buildMonthlyChecklist', () => {
-  function checklistState(executions: any[] = []): PortfolioState {
+  function checklistState(
+    executions: PortfolioState['monthlyPlanning']['executions'] = [],
+  ): PortfolioState {
     return minimalState({
       monthlyPlanning: {
         enabled: true,

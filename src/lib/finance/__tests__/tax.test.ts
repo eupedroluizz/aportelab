@@ -1074,7 +1074,7 @@ describe('computeBensEDireitos (v1.2a)', () => {
 });
 
 describe('evaluateDividendTaxAlerts (v1.2a)', () => {
-  const dividendState = (dividends: any[]): PortfolioState => ({
+  const dividendState = (dividends: PortfolioState['dividends']): PortfolioState => ({
     portfolio: {
       id: 'da-1',
       name: 'DA',
