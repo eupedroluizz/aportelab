@@ -108,12 +108,6 @@ const BUCKET_ORDER: readonly TaxBucket[] = [
  * STOCK / ETF / BDR => COMMON_SWING (ou DAY_TRADE quando day trade).
  */
 function getBucketForDisposal(event: TaxableDisposalEvent): TaxBucket {
-  if (event.assetClass === 'FII') {
-    return 'FII';
-  }
-  if (event.isDayTrade) {
-    return 'DAY_TRADE';
-  }
   if (event.assetClass === 'FIXED_INCOME' || event.assetClass === 'FUND') {
     return 'WITHHELD_SOURCE';
   }
@@ -124,6 +118,12 @@ function getBucketForDisposal(event: TaxableDisposalEvent): TaxBucket {
   }
   if (event.assetClass === 'INTERNATIONAL') {
     return 'OFFSHORE_ANNUAL';
+  }
+  if (event.assetClass === 'FII') {
+    return 'FII';
+  }
+  if (event.isDayTrade) {
+    return 'DAY_TRADE';
   }
   return 'COMMON_SWING';
 }
@@ -137,8 +137,9 @@ function getBucketTaxRate(bucket: TaxBucket): Decimal {
     case 'FII':
       return D(TAX_RATE_FII);
     case 'CRYPTO_BR':
+      return D(TAX_RATE_CRYPTO_BR);
     case 'OFFSHORE_ANNUAL':
-      return D('0.15');
+      return D(OFFSHORE_ANNUAL_TAX_RATE);
     case 'WITHHELD_SOURCE':
       return ZERO;
   }
@@ -821,14 +822,80 @@ export function computeBensEDireitos(
   const items: BensEDireitosItem[] = [];
 
   for (const asset of state.assets) {
-    const assetOrders = state.orders.filter(
-      (o) => o.assetId === asset.id && compareCivilDates(o.date, asOfDate) <= 0,
-    );
+    const assetOrders = state.orders
+      .filter((o) => o.assetId === asset.id && compareCivilDates(o.date, asOfDate) <= 0)
+      .sort((a, b) => {
+        const cmp = compareCivilDates(a.date, b.date);
+        if (cmp !== 0) return cmp;
+        const pA = a.side === 'SELL' ? 3 : 2;
+        const pB = b.side === 'SELL' ? 3 : 2;
+        if (pA !== pB) return pA - pB;
+        return (a.sequence ?? 0) - (b.sequence ?? 0);
+      });
+
+    const assetActions = state.corporateActions
+      .filter((ca) => ca.assetId === asset.id && compareCivilDates(ca.date, asOfDate) <= 0)
+      .sort((a, b) => {
+        const cmp = compareCivilDates(a.date, b.date);
+        if (cmp !== 0) return cmp;
+        return (a.sequence ?? 0) - (b.sequence ?? 0);
+      });
+
+    type TimelineItem =
+      | { date: CivilDate; priority: number; seq: number; kind: 'ORDER'; order: (typeof assetOrders)[number] }
+      | { date: CivilDate; priority: number; seq: number; kind: 'ACTION'; action: (typeof assetActions)[number] };
+
+    const timeline: TimelineItem[] = [
+      ...assetOrders.map((order, idx) => ({
+        date: order.date,
+        priority: order.side === 'SELL' ? 3 : 2,
+        seq: order.sequence ?? idx,
+        kind: 'ORDER' as const,
+        order,
+      })),
+      ...assetActions.map((action, idx) => ({
+        date: action.date,
+        priority: action.type === 'AMORTIZATION' ? 4 : 1,
+        seq: action.sequence ?? idx,
+        kind: 'ACTION' as const,
+        action,
+      })),
+    ].sort((a, b) => {
+      const cmp = compareCivilDates(a.date, b.date);
+      if (cmp !== 0) return cmp;
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      return a.seq - b.seq;
+    });
 
     let qty = ZERO;
     let fiscalCostBasisBrl = ZERO;
 
-    for (const o of assetOrders) {
+    for (const item of timeline) {
+      if (item.kind === 'ACTION') {
+        const action = item.action;
+        if (qty.lte(ZERO)) continue;
+        if (action.type === 'SPLIT' || action.type === 'REVERSE_SPLIT' || action.type === 'COME_COTAS') {
+          qty = qty.times(D(action.factor));
+        } else if (action.type === 'BONUS') {
+          const bonusQty = qty.times(D(action.factor));
+          qty = qty.plus(bonusQty);
+          if (action.attributedUnitCost) {
+            fiscalCostBasisBrl = fiscalCostBasisBrl.plus(
+              bonusQty.times(D(action.attributedUnitCost)),
+            );
+          }
+        } else if (action.type === 'AMORTIZATION') {
+          const amortCash = action.cashAmount
+            ? D(action.cashAmount)
+            : action.unitCashAmount
+              ? qty.times(D(action.unitCashAmount))
+              : ZERO;
+          fiscalCostBasisBrl = clampMinZero(fiscalCostBasisBrl.minus(amortCash));
+        }
+        continue;
+      }
+
+      const o = item.order;
       const q = D(o.qty);
       const unitPrice = D(o.unitPrice);
       const fees = D(o.fees);
@@ -844,9 +911,9 @@ export function computeBensEDireitos(
       } else if (o.side === 'SELL') {
         if (qty.gt(ZERO)) {
           const avgCostBrl = fiscalCostBasisBrl.div(qty);
-          const costOut = q.times(avgCostBrl);
-          fiscalCostBasisBrl = fiscalCostBasisBrl.minus(costOut);
-          qty = qty.minus(q);
+          const costOut = q.gte(qty) ? fiscalCostBasisBrl : q.times(avgCostBrl);
+          fiscalCostBasisBrl = clampMinZero(fiscalCostBasisBrl.minus(costOut));
+          qty = clampMinZero(qty.minus(q));
         }
       }
     }
@@ -1048,11 +1115,6 @@ export function evaluateFullTaxReport(
     asOfDate: effectiveAsOfDate,
   });
 
-  const b3Monthly = summaries.filter(
-    (s) =>
-      s.bucket === 'COMMON_SWING' || s.bucket === 'DAY_TRADE' || s.bucket === 'FII',
-  );
-
   const domainMeta: Record<
     TaxDomainId,
     { label: string; darfCode: TaxDarfCode; periodicity: 'MONTHLY' | 'ANNUAL' | 'AT_SOURCE' }
@@ -1101,6 +1163,19 @@ export function evaluateFullTaxReport(
     monthlySummaries: [],
   });
 
+  const yearStr = String(taxYear);
+  const belongsToTaxYear = (month: string): boolean =>
+    month === yearStr || month.startsWith(`${yearStr}-`);
+
+  const b3Monthly = summaries.filter(
+    (s) =>
+      belongsToTaxYear(s.month) &&
+      (s.bucket === 'COMMON_SWING' || s.bucket === 'DAY_TRADE' || s.bucket === 'FII'),
+  );
+
+  const latestLossByBucket = new Map<TaxBucket, Decimal>();
+  const latestDarfByBucket = new Map<TaxBucket, Decimal>();
+
   const accumMap = new Map<TaxDomainId, DomainAccum>([
     ['B3_DARF_6015', zeroAccum()],
     ['CRYPTO_BR_4600', zeroAccum()],
@@ -1108,24 +1183,39 @@ export function evaluateFullTaxReport(
     ['WITHHELD_SOURCE', zeroAccum()],
   ]);
 
+  const bucketToDomain = (bucket: TaxBucket): TaxDomainId =>
+    bucket === 'CRYPTO_BR'
+      ? 'CRYPTO_BR_4600'
+      : bucket === 'OFFSHORE_ANNUAL'
+        ? 'OFFSHORE_ANNUAL_15'
+        : bucket === 'WITHHELD_SOURCE'
+          ? 'WITHHELD_SOURCE'
+          : 'B3_DARF_6015';
+
   for (const s of summaries) {
-    const domain: TaxDomainId =
-      s.bucket === 'CRYPTO_BR'
-        ? 'CRYPTO_BR_4600'
-        : s.bucket === 'OFFSHORE_ANNUAL'
-          ? 'OFFSHORE_ANNUAL_15'
-          : s.bucket === 'WITHHELD_SOURCE'
-            ? 'WITHHELD_SOURCE'
-            : 'B3_DARF_6015';
+    // Track latest carry-forward pools per bucket across all periods up to effectiveAsOfDate.
+    latestLossByBucket.set(s.bucket, D(s.carryForwardLossEnd));
+    latestDarfByBucket.set(s.bucket, D(s.darfCarryForwardOut));
+
+    // Only aggregate flow totals for the requested taxYear.
+    if (!belongsToTaxYear(s.month)) continue;
+    const domain = bucketToDomain(s.bucket);
     const acc = accumMap.get(domain)!;
     acc.totalGrossSales = acc.totalGrossSales.plus(D(s.grossSales));
     acc.totalNetGain = acc.totalNetGain.plus(D(s.netGainBeforeLossOffset));
     acc.totalTaxableBase = acc.totalTaxableBase.plus(D(s.taxableBase));
     acc.totalTaxDue = acc.totalTaxDue.plus(D(s.taxDue));
     acc.totalDarfPayable = acc.totalDarfPayable.plus(D(s.darfPayableNow));
-    acc.carryForwardLossEnd = D(s.carryForwardLossEnd);
-    acc.darfCarryForwardEnd = D(s.darfCarryForwardOut);
     acc.monthlySummaries.push(s);
+  }
+
+  for (const [bucket, loss] of latestLossByBucket.entries()) {
+    const acc = accumMap.get(bucketToDomain(bucket))!;
+    acc.carryForwardLossEnd = acc.carryForwardLossEnd.plus(loss);
+  }
+  for (const [bucket, darf] of latestDarfByBucket.entries()) {
+    const acc = accumMap.get(bucketToDomain(bucket))!;
+    acc.darfCarryForwardEnd = acc.darfCarryForwardEnd.plus(darf);
   }
 
   const domains: TaxDomainSummary[] = Array.from(accumMap.entries()).map(

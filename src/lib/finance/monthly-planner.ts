@@ -526,7 +526,7 @@ export function auditMonthlyPlan(
               'LEAD_TIME_VIOLATION',
               'CRITICAL',
               currentYM,
-              `Regra "${rule.name}": saldo projetado do cofrinho "${bank.name}" (${toDecimalString(available, 2)}) insuficiente para a despesa de ${toDecimalString(amount, 2)} com ${rule.leadTimeMonths} mês(es) de antecedência.`,
+              `Regra "${rule.name}": saldo projetado do cofrinho "${bank.name}" insuficiente com ${rule.leadTimeMonths} mês(es) de antecedência.`,
               {
                 piggyBankId: bank.id,
                 ruleId: rule.id,
@@ -560,8 +560,11 @@ export function auditMonthlyPlan(
             'PROJECTED_NEGATIVE_BALANCE',
             'CRITICAL',
             currentYM,
-            `Cofrinho "${bank.name}" projeta saldo negativo (${toDecimalString(bal, 2)}) no mês ${currentYM} e não permite adiantamento temporário.`,
-            { piggyBankId: bank.id },
+            `Cofrinho "${bank.name}" projeta saldo negativo no mês ${currentYM} e não permite adiantamento temporário.`,
+            {
+              piggyBankId: bank.id,
+              shortfallAmount: toDecimalString(bal.abs(), 2),
+            },
           ),
         );
       }

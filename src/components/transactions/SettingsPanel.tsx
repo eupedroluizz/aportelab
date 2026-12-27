@@ -592,6 +592,7 @@ export function SettingsPanel() {
             <div className="space-y-3 rounded-lg border border-border p-3">
               <div className="flex items-start gap-3">
                 <input
+                  id="toggle-monthly-planning"
                   type="checkbox"
                   data-testid="toggle-monthly-planning"
                   checked={state.monthlyPlanning?.enabled ?? false}
@@ -625,8 +626,8 @@ export function SettingsPanel() {
                     Ativar Planejamento Mensal &amp; Cascata
                   </Label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Controle receitas recorrentes, distribua via cascata (waterfall) e 
-                    planeje saques mensais. Ativa também a aba &#x201c;Impostos&#x201D; no menu lateral.
+                    Controle receitas recorrentes, distribua via cascata (waterfall) e
+                    planeje saques mensais com auditoria de blindagem em /cofrinhos.
                   </p>
                 </div>
               </div>

@@ -1296,4 +1296,326 @@ describe('evaluateFullTaxReport (v1.2a)', () => {
     // dividendsSummary vazio sem dividendos.
     expect(report.dividendsSummary.taxYear).toBe(2026);
   });
+
+  it('computeBensEDireitos applies SPLIT, BONUS, AMORTIZATION, COME_COTAS and sorts out-of-order orders', () => {
+    const stockId = asAssetId('ca-stock');
+    const fiiId = asAssetId('ca-fii');
+    const fundId = asAssetId('ca-fund');
+
+    const state: PortfolioState = {
+      portfolio: {
+        id: 'ca-p1',
+        name: 'CA Test',
+        goalMode: 'percentage',
+        toleranceBandPct: d('3'),
+        currency: 'BRL',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-12-31T00:00:00Z',
+      },
+      assets: [
+        {
+          id: stockId,
+          ticker: asTickerSymbol('BANK4'),
+          tickerHistory: [],
+          assetClass: 'STOCK',
+          status: 'portfolio',
+          valuationProfile: 'STOCK_DIVIDEND',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('40'),
+        },
+        {
+          id: fiiId,
+          ticker: asTickerSymbol('FIIP11'),
+          tickerHistory: [],
+          assetClass: 'FII',
+          status: 'portfolio',
+          valuationProfile: 'FII_PAPER',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('30'),
+        },
+        {
+          id: fundId,
+          ticker: asTickerSymbol('FND1'),
+          tickerHistory: [],
+          assetClass: 'FUND',
+          status: 'portfolio',
+          valuationProfile: 'GENERIC_DCA',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('30'),
+          fundSpec: {
+            cnpj: '12.345.678/0001-99',
+            fundTaxRegime: 'LONG_TERM',
+            hasComeCotas: true,
+          },
+        },
+      ],
+      cashLedger: [],
+      contributionSessions: [],
+      // Deliberately out-of-order dates to verify sorting
+      orders: [
+        {
+          id: 'o-sell',
+          assetId: stockId,
+          date: asCivilDate('2026-06-15'),
+          side: 'SELL',
+          qty: d('20'),
+          unitPrice: d('10.00'),
+          fees: d('0'),
+          isEstimatedPrice: false,
+          fundedBy: 'NEW_CASH',
+        },
+        {
+          id: 'o-buy',
+          assetId: stockId,
+          date: asCivilDate('2026-01-10'),
+          side: 'BUY',
+          qty: d('100'),
+          unitPrice: d('10.00'),
+          fees: d('0'),
+          isEstimatedPrice: false,
+          fundedBy: 'NEW_CASH',
+        },
+        {
+          id: 'o-fii',
+          assetId: fiiId,
+          date: asCivilDate('2026-02-10'),
+          side: 'BUY',
+          qty: d('10'),
+          unitPrice: d('100.00'),
+          fees: d('0'),
+          isEstimatedPrice: false,
+          fundedBy: 'NEW_CASH',
+        },
+        {
+          id: 'o-fund',
+          assetId: fundId,
+          date: asCivilDate('2026-03-10'),
+          side: 'BUY',
+          qty: d('100'),
+          unitPrice: d('10.00'),
+          fees: d('0'),
+          isEstimatedPrice: false,
+          fundedBy: 'NEW_CASH',
+        },
+      ],
+      corporateActions: [
+        {
+          id: 'ca-split',
+          assetId: stockId,
+          date: asCivilDate('2026-03-01'),
+          type: 'SPLIT',
+          factor: d('2'), // 100 -> 200 shares, cost still 1000
+        },
+        {
+          id: 'ca-bonus',
+          assetId: stockId,
+          date: asCivilDate('2026-04-01'),
+          type: 'BONUS',
+          factor: d('0.1'), // +20 shares -> 220 shares, attributed cost 20*5 = 100 -> cost 1100
+          attributedUnitCost: d('5.00'),
+        },
+        {
+          id: 'ca-amort-cash',
+          assetId: fiiId,
+          date: asCivilDate('2026-05-01'),
+          type: 'AMORTIZATION',
+          factor: d('1'),
+          cashAmount: d('100.00'), // cost 1000 -> 900
+        },
+        {
+          id: 'ca-amort-unit',
+          assetId: fiiId,
+          date: asCivilDate('2026-06-01'),
+          type: 'AMORTIZATION',
+          factor: d('1'),
+          unitCashAmount: d('10.00'), // 10*10 = 100 -> cost 900 -> 800
+        },
+        {
+          id: 'ca-comecotas',
+          assetId: fundId,
+          date: asCivilDate('2026-05-31'),
+          type: 'COME_COTAS',
+          factor: d('0.98'), // 100 -> 98 quotas
+        },
+      ],
+      dividends: [],
+      challenge: { enabled: false, preset: '60_aportes', cycleNumber: 1, enforceFloorRule: true, cells: [] },
+      customGoals: [],
+      piggyBanks: [],
+      custodyPools: [],
+      piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
+      appliedPatches: [],
+    };
+
+    const items = computeBensEDireitos(state, 2026);
+    const byTicker = new Map(items.map((i) => [i.ticker, i]));
+
+    // BANK4: 220 shares (cost 1100, avg 5) - 20 sold = 200 shares, cost 1000.00
+    expect(byTicker.get(asTickerSymbol('BANK4'))?.qty).toBe(d('200.00'));
+    expect(byTicker.get(asTickerSymbol('BANK4'))?.fiscalCostBasisBrl).toBe(d('1000.00'));
+
+    // FIIP11: 10 shares, cost 1000 - 100 - 100 = 800.00
+    expect(byTicker.get(asTickerSymbol('FIIP11'))?.fiscalCostBasisBrl).toBe(d('800.00'));
+
+    // FND1: 98 quotas after come-cotas, CNPJ preserved
+    expect(byTicker.get(asTickerSymbol('FND1'))?.qty).toBe(d('98.00'));
+    expect(byTicker.get(asTickerSymbol('FND1'))?.cnpj).toBe('12.345.678/0001-99');
+  });
+
+  it('prevents same-day FIXED_INCOME/FUND/CRYPTO/INTERNATIONAL disposals from contaminating B3 DAY_TRADE and isolates taxYear totals', () => {
+    const ledger = evaluateTaxLedger([
+      {
+        date: asCivilDate('2026-01-15'),
+        assetClass: 'FIXED_INCOME',
+        isDayTrade: true,
+        grossSales: '10000.00',
+        netGain: '500.00',
+      },
+      {
+        date: asCivilDate('2026-01-15'),
+        assetClass: 'FUND',
+        isDayTrade: true,
+        grossSales: '10000.00',
+        netGain: '-300.00',
+      },
+      {
+        date: asCivilDate('2026-01-15'),
+        assetClass: 'CRYPTO',
+        custodyJurisdiction: 'BR_EXCHANGE',
+        isDayTrade: true,
+        grossSales: '20000.00',
+        netGain: '1000.00',
+      },
+      {
+        date: asCivilDate('2026-01-15'),
+        assetClass: 'INTERNATIONAL',
+        isDayTrade: true,
+        grossSales: '15000.00',
+        netGain: '2000.00',
+      },
+    ]);
+
+    expect(ledger.some((s) => s.bucket === 'DAY_TRADE')).toBe(false);
+    expect(ledger.some((s) => s.bucket === 'WITHHELD_SOURCE')).toBe(true);
+    expect(ledger.some((s) => s.bucket === 'CRYPTO_BR' && s.isExempt)).toBe(true);
+    expect(ledger.some((s) => s.bucket === 'OFFSHORE_ANNUAL' && s.taxDue === '300.00')).toBe(true);
+  });
+
+  it('evaluateFullTaxReport isolates requested taxYear flows and aggregates carry-forward across B3 buckets', () => {
+    const stockId = asAssetId('multi-stock');
+    const fiiId = asAssetId('multi-fii');
+    const cryptoId = asAssetId('multi-btc');
+    const intlId = asAssetId('multi-voo');
+
+    const state: PortfolioState = {
+      portfolio: {
+        id: 'multi-p1',
+        name: 'Multi Year Tax',
+        goalMode: 'percentage',
+        toleranceBandPct: d('3'),
+        currency: 'BRL',
+        createdAt: '2025-01-01T00:00:00Z',
+        updatedAt: '2026-12-31T00:00:00Z',
+      },
+      assets: [
+        {
+          id: stockId,
+          ticker: asTickerSymbol('BANK4'),
+          tickerHistory: [],
+          assetClass: 'STOCK',
+          status: 'portfolio',
+          valuationProfile: 'STOCK_DIVIDEND',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('25'),
+        },
+        {
+          id: fiiId,
+          ticker: asTickerSymbol('FIIP11'),
+          tickerHistory: [],
+          assetClass: 'FII',
+          status: 'portfolio',
+          valuationProfile: 'FII_PAPER',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('25'),
+        },
+        {
+          id: cryptoId,
+          ticker: asTickerSymbol('BTC'),
+          tickerHistory: [],
+          assetClass: 'CRYPTO',
+          custodyJurisdiction: 'BR_EXCHANGE',
+          status: 'portfolio',
+          valuationProfile: 'GENERIC_DCA',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('25'),
+        },
+        {
+          id: intlId,
+          ticker: asTickerSymbol('VOO'),
+          tickerHistory: [],
+          assetClass: 'INTERNATIONAL',
+          currency: 'USD',
+          status: 'portfolio',
+          valuationProfile: 'GENERIC_DCA',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('25'),
+        },
+      ],
+      cashLedger: [],
+      contributionSessions: [],
+      orders: [
+        // 2025 loss in STOCK (COMMON_SWING) and FII
+        { id: 'm1', assetId: stockId, date: asCivilDate('2025-02-01'), side: 'BUY', qty: d('100'), unitPrice: d('300.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+        { id: 'm2', assetId: stockId, date: asCivilDate('2025-03-01'), side: 'SELL', qty: d('100'), unitPrice: d('290.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' }, // loss 1000
+        { id: 'm3', assetId: fiiId, date: asCivilDate('2025-02-01'), side: 'BUY', qty: d('100'), unitPrice: d('100.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+        { id: 'm4', assetId: fiiId, date: asCivilDate('2025-04-01'), side: 'SELL', qty: d('100'), unitPrice: d('95.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' }, // loss 500
+        // 2026 day-trade small tax (< R$ 10) + crypto BR > 35k + offshore
+        { id: 'm5', assetId: stockId, date: asCivilDate('2026-05-10'), side: 'BUY', qty: d('10'), unitPrice: d('10.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+        { id: 'm6', assetId: stockId, date: asCivilDate('2026-05-10'), side: 'SELL', qty: d('10'), unitPrice: d('12.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' }, // gain 20 * 20% = 4.00 (< 10)
+        { id: 'm7', assetId: cryptoId, date: asCivilDate('2026-06-01'), side: 'BUY', qty: d('1'), unitPrice: d('30000.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+        { id: 'm8', assetId: cryptoId, date: asCivilDate('2026-06-15'), side: 'SELL', qty: d('1'), unitPrice: d('40000.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' }, // gain 10000 * 15% = 1500
+        { id: 'm9', assetId: intlId, date: asCivilDate('2026-07-01'), side: 'BUY', qty: d('10'), unitPrice: d('100.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+        { id: 'm10', assetId: intlId, date: asCivilDate('2026-08-01'), side: 'SELL', qty: d('10'), unitPrice: d('120.00'), fees: d('0'), isEstimatedPrice: false, fundedBy: 'NEW_CASH' }, // gain 200 * 15% = 30
+      ],
+      corporateActions: [],
+      dividends: [],
+      challenge: { enabled: false, preset: '60_aportes', cycleNumber: 1, enforceFloorRule: true, cells: [] },
+      customGoals: [],
+      piggyBanks: [],
+      custodyPools: [],
+      piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
+      appliedPatches: [],
+    };
+
+    const report2026 = evaluateFullTaxReport(state, 2026);
+    const b3 = report2026.domains.find((dom) => dom.domain === 'B3_DARF_6015')!;
+    const crypto = report2026.domains.find((dom) => dom.domain === 'CRYPTO_BR_4600')!;
+    const offshore = report2026.domains.find((dom) => dom.domain === 'OFFSHORE_ANNUAL_15')!;
+
+    // 2026 B3 flows exclude 2025 sales (only the 2026-05 day trade of 120.00)
+    expect(b3.totalGrossSales).toBe(d('120.00'));
+    // Carry-forward losses from BOTH COMMON_SWING (1000) and FII (500) are preserved (sum = 1500.00)
+    expect(b3.carryForwardLossEnd).toBe(d('1500.00'));
+    expect(b3.darfCarryForwardEnd).toBe(d('4.00'));
+    expect(crypto.totalDarfPayable).toBe(d('1500.00'));
+    expect(offshore.totalTaxDue).toBe(d('30.00'));
+  });
 });

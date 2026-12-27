@@ -520,4 +520,71 @@ describe('auditMonthlyPlan', () => {
     expect(mismatchIssues.length).toBeGreaterThan(0);
     expect(result.isShielded).toBe(false);
   });
+
+  it('cobre disabled, waterfall com origin violation, template sem incomeSourceId e step sem targetAmount', () => {
+    const base = minimalState();
+    const disabled = auditMonthlyPlan(
+      { ...base, monthlyPlanning: { ...base.monthlyPlanning, enabled: false } },
+      c('2026-01-10'),
+      0,
+    );
+    expect(disabled.enabled).toBe(false);
+    expect(disabled.isShielded).toBe(true);
+
+    const wf: IncomeWaterfall = {
+      id: 'wf-edge',
+      name: 'Edge',
+      originKind: 'FIXED_RECURRING',
+      active: true,
+      steps: [
+        { id: 's1', priority: 1, label: 'Sem limite', targetPiggyBankId: 'pb-extra' },
+      ],
+    };
+    const alloc = computeWaterfallAllocation(wf, '500.00');
+    expect(alloc.totalAllocated).toBe(d('500.00'));
+    expect(alloc.unallocatedRemainder).toBe(d('0.00'));
+
+    const violationState = minimalState({
+      monthlyPlanning: {
+        enabled: true,
+        defaultWithdrawalDay: 1,
+        incomeSources: [
+          { id: 'inc-fix', name: 'Fixa', kind: 'FIXED_RECURRING', expectedAmount: d('1000.00'), active: true },
+          { id: 'inc-off', name: 'Inativa', kind: 'FIXED_RECURRING', expectedAmount: d('500.00'), active: false },
+        ],
+        waterfalls: [wf],
+        expenseRules: [
+          { id: 'r-off', name: 'Inativa', piggyBankId: 'pb-extra', amount: d('100.00'), leadTimeMonths: 0, active: false },
+          { id: 'r-excl', name: 'Excluída', piggyBankId: 'pb-extra', amount: d('100.00'), leadTimeMonths: 1, excludedYearMonths: ['2026-01'], active: true },
+        ],
+        planTemplates: [
+          {
+            id: 'tpl-global',
+            name: 'Global',
+            active: true,
+            slices: [
+              { id: 'sl-g', piggyBankId: 'pb-extra', amount: d('800.00'), originKind: 'FIXED_RECURRING' },
+            ],
+          },
+        ],
+        executions: [
+          {
+            id: 'ex-1',
+            yearMonth: '2026-01',
+            date: c('2026-01-05'),
+            kind: 'WATERFALL',
+            waterfallId: 'wf-edge',
+            actualAmount: d('500.00'),
+            generatedEntryIds: ['e1'],
+          },
+        ],
+      },
+      piggyBanks: [piggyBank('pb-extra', 'PERSONAL_GOAL', ['EXTRA_VARIABLE'], false)],
+    });
+
+    const audited = auditMonthlyPlan(violationState, c('2026-01-10'), 2);
+    expect(audited.issues.some((i) => i.code === 'ORIGIN_RESTRICTION_VIOLATION')).toBe(true);
+    expect(audited.issues.some((i) => i.code === 'DISTRIBUTION_MISMATCH')).toBe(true);
+    expect(audited.checklist.recordedInflows).toBe(d('500.00'));
+  });
 });

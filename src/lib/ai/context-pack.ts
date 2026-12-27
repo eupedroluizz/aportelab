@@ -638,7 +638,7 @@ function buildMarkdownPack(
   lines.push(`Generated at: ${generatedAt}`);
   lines.push(`Privacy mode: ${full ? 'full (absolute values included)' : 'relative_only (Zen Mode — no absolute values)'}`);
   lines.push(`Pack scope: ${packScope}`);
-  lines.push(`Protocol: aportelab.context-pack.v1 · Schema version: 3`);
+  lines.push(`Protocol: aportelab.context-pack.v1 · Schema version: 4`);
   lines.push('');
   lines.push('## Security rules');
   lines.push('');
@@ -871,7 +871,7 @@ function buildMarkdownPack(
           const stepAmt = full && step.targetAmount ? ` · target ${brl(step.targetAmount)}` : '';
           const remPart = step.isRemainder ? ' · remainder' : '';
           lines.push(
-            `    - #${step.priority} ${wrapUntrustedText(step.label)} -> ${step.targetPiggyBankId}${stepAmt}${remPart}`,
+            `    - #${step.priority} ${wrapUntrustedText(step.label)} -> ${wrapUntrustedText(step.targetPiggyBankId)}${stepAmt}${remPart}`,
           );
         }
       }

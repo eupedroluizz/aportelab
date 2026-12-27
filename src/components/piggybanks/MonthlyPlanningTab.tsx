@@ -272,28 +272,60 @@ export function MonthlyPlanningTab({
     }
 
     if (savingsDec.gt(ZERO) && redirectId && redirectId !== piggyBankId) {
-      const rId = makeId('mp-sav');
-      generatedEntryIds.push(rId);
+      const transferId = makeId('mp-sav-tr');
+      const outId = makeId('mp-sav-out');
+      const inId = makeId('mp-sav-in');
+      const sourceBank = state.piggyBanks.find((pb) => pb.id === piggyBankId);
       const targetBank = state.piggyBanks.find((pb) => pb.id === redirectId);
-      if (targetBank?.scope === 'INVESTMENT_CASH') {
-        newCashEntries.push({
-          id: rId,
-          date: today,
-          type: 'DEPOSIT',
-          amount: roundMoney(savingsDec),
-          piggyBankId: redirectId,
-          note: `Economia redirecionada: ${ruleName}`,
-        });
-      } else if (targetBank) {
-        newPiggyEntries.push({
-          id: rId,
-          piggyBankId: redirectId,
-          date: today,
-          type: 'TRANSFER_IN',
-          amount: roundMoney(savingsDec),
-          originKind: 'TRANSFER',
-          note: `Economia redirecionada: ${ruleName}`,
-        });
+      if (sourceBank && targetBank) {
+        generatedEntryIds.push(outId, inId);
+        // Debit savings from source piggy bank so redirecting never duplicates money.
+        if (sourceBank.scope === 'INVESTMENT_CASH') {
+          newCashEntries.push({
+            id: outId,
+            date: today,
+            type: 'WITHDRAWAL',
+            amount: roundMoney(savingsDec),
+            piggyBankId,
+            linkedTransferId: transferId,
+            note: `Economia redirecionada para ${targetBank.name}: ${ruleName}`,
+          });
+        } else {
+          newPiggyEntries.push({
+            id: outId,
+            piggyBankId,
+            date: today,
+            type: 'TRANSFER_OUT',
+            amount: roundMoney(savingsDec),
+            originKind: 'TRANSFER',
+            linkedTransferId: transferId,
+            note: `Economia redirecionada para ${targetBank.name}: ${ruleName}`,
+          });
+        }
+
+        // Credit savings into target piggy bank.
+        if (targetBank.scope === 'INVESTMENT_CASH') {
+          newCashEntries.push({
+            id: inId,
+            date: today,
+            type: 'DEPOSIT',
+            amount: roundMoney(savingsDec),
+            piggyBankId: redirectId,
+            linkedTransferId: transferId,
+            note: `Economia redirecionada: ${ruleName}`,
+          });
+        } else {
+          newPiggyEntries.push({
+            id: inId,
+            piggyBankId: redirectId,
+            date: today,
+            type: 'TRANSFER_IN',
+            amount: roundMoney(savingsDec),
+            originKind: 'TRANSFER',
+            linkedTransferId: transferId,
+            note: `Economia redirecionada: ${ruleName}`,
+          });
+        }
       }
     }
 

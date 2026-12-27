@@ -62,7 +62,7 @@ test.describe('v1.2a Monthly Planning, Multi-Class Taxes (/impostos) & Zen Mode'
 
     // 3. Activate Zen Mode -> verify zero monetary leakage on /impostos and /cofrinhos
     await page.getByTestId('zen-mode-toggle').click();
-    await expect(page.locator('[data-zen-mode="true"]')).toBeVisible();
+    await expect(page.locator('main[data-zen-mode="true"]')).toBeVisible();
 
     // Copy button in Bens e Direitos must be disabled in Zen Mode
     await expect(page.getByTestId('copy-bens-FIIP11')).toBeDisabled();
@@ -76,21 +76,16 @@ test.describe('v1.2a Monthly Planning, Multi-Class Taxes (/impostos) & Zen Mode'
 
     // 4. AI Context Pack in Zen Mode (relative_only) for piggy_banks_only and full -> zero R$
     await navigateToSection(page, 'ia');
-    await expect(page.getByTestId('ai-hub-page')).toBeVisible();
+    await expect(page.getByTestId('ai-context-pack-panel')).toBeVisible();
 
-    const scopeSelect = page.getByTestId('ai-pack-scope-select');
-    if (await scopeSelect.isVisible()) {
-      await scopeSelect.selectOption('piggy_banks_only');
-      const previewPiggy = (await page.getByTestId('ai-context-preview').textContent()) ?? '';
-      expect(previewPiggy).toContain('Monthly planning');
-      expect(previewPiggy).not.toContain('R$');
+    await page.getByTestId('ai-scope-piggy-banks-btn').click();
+    await expect(page.getByTestId('ai-context-preview')).toContainText('Monthly planning');
+    await expect(page.getByTestId('ai-context-preview')).not.toContainText('R$');
 
-      await scopeSelect.selectOption('full');
-      const previewFull = (await page.getByTestId('ai-context-preview').textContent()) ?? '';
-      expect(previewFull).toContain('Monthly planning');
-      expect(previewFull).toContain('Tax summary');
-      expect(previewFull).not.toContain('R$');
-    }
+    await page.getByTestId('ai-scope-full-btn').click();
+    await expect(page.getByTestId('ai-context-preview')).toContainText('Monthly planning');
+    await expect(page.getByTestId('ai-context-preview')).toContainText('Tax summary');
+    await expect(page.getByTestId('ai-context-preview')).not.toContainText('R$');
 
     expect(consoleErrors).toEqual([]);
   });
