@@ -252,6 +252,9 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
         cells: [],
       },
       customGoals: [],
+      piggyBanks: [],
+      custodyPools: [],
+      piggyBankEntries: [],
       appliedPatches: [],
     };
 
@@ -631,6 +634,9 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
         ],
       },
       customGoals: [],
+      piggyBanks: [],
+      custodyPools: [],
+      piggyBankEntries: [],
       appliedPatches: [],
     });
 

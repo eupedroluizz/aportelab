@@ -51,9 +51,9 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
     expect(B3TickerSchema.safeParse('12343').success).toBe(false);
   });
 
-  it('validates a complete BackupEnvelope v2 and rejects unknown fields', () => {
+  it('validates a complete BackupEnvelope v3 and rejects unknown fields', () => {
     const validEnvelope = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       app: 'aportelab',
       exportedAt: '2026-12-23T21:30:00Z',
       checksumSha256: 'a'.repeat(64),
@@ -115,6 +115,9 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
             targetDate: '2028-12-31',
           },
         ],
+        piggyBanks: [],
+        custodyPools: [],
+        piggyBankEntries: [],
         appliedPatches: [],
       },
     };

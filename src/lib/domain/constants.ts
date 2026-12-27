@@ -4,9 +4,10 @@
  */
 
 export const APP_NAME = 'aportelab' as const;
-export const SCHEMA_VERSION = 2 as const;
-export const SUPPORTED_SCHEMA_VERSIONS = [1, 2] as const;
+export const SCHEMA_VERSION = 3 as const;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3] as const;
 export const PATCH_KIND = 'aportelab.patch' as const;
+export const DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID = 'default-investment-cash' as const;
 
 export const MAX_PATCH_OPERATIONS = 100 as const;
 export const MAX_BATCH_QUOTES_TICKERS = 15 as const;

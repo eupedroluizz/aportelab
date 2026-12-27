@@ -10,9 +10,12 @@
  */
 
 import { z } from 'zod';
-import { SCHEMA_VERSION } from '@/lib/domain/constants';
+import {
+  DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID,
+  SCHEMA_VERSION,
+} from '@/lib/domain/constants';
 import { PortfolioStateSchema } from '@/lib/domain/schemas';
-import type { PortfolioState } from '@/lib/domain/types';
+import type { PiggyBank, PortfolioState } from '@/lib/domain/types';
 import {
   CURRENT_SNAPSHOT_KEY,
   META_KEYS,
@@ -82,10 +85,79 @@ const migrationV1ToV2: MigrationStep = {
   },
 };
 
+/**
+ * Creates the canonical default INVESTMENT_CASH piggy bank ("Saldo p/ Aporte").
+ */
+export function createDefaultInvestmentCashPiggyBank(): PiggyBank {
+  return {
+    id: DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID,
+    name: 'Saldo p/ Aporte',
+    scope: 'INVESTMENT_CASH',
+    category: 'INVESTMENT_RESERVE',
+    isDefaultInvestmentCash: true,
+    allowTemporaryOverdraft: false,
+    archived: false,
+  };
+}
+
+/**
+ * v2 → v3: introduces isolated piggyBanks, custodyPools and piggyBankEntries,
+ * creates the default INVESTMENT_CASH piggy bank ("Saldo p/ Aporte") and
+ * associates existing cashLedger entries without data loss.
+ */
+const migrationV2ToV3: MigrationStep = {
+  from: 2,
+  to: 3,
+  description:
+    'Create default INVESTMENT_CASH piggy bank, backfill cashLedger piggyBankId and initialize custodyPools/piggyBankEntries for schema v3',
+  migrate: (raw) => {
+    const next = cloneRecord(raw);
+    const existingPiggyBanks = Array.isArray(next.piggyBanks)
+      ? (next.piggyBanks as Record<string, unknown>[])
+      : [];
+
+    const hasDefaultInvestmentCash = existingPiggyBanks.some(
+      (pb) =>
+        pb &&
+        typeof pb === 'object' &&
+        (pb.id === DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID ||
+          (pb.scope === 'INVESTMENT_CASH' && pb.isDefaultInvestmentCash === true)),
+    );
+
+    next.piggyBanks = hasDefaultInvestmentCash
+      ? existingPiggyBanks
+      : [createDefaultInvestmentCashPiggyBank(), ...existingPiggyBanks];
+
+    if (Array.isArray(next.cashLedger)) {
+      next.cashLedger = next.cashLedger.map((entry) => {
+        if (!entry || typeof entry !== 'object') return entry;
+        const record = entry as Record<string, unknown>;
+        if (typeof record.piggyBankId !== 'string' || record.piggyBankId.length === 0) {
+          return {
+            ...record,
+            piggyBankId: DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID,
+          };
+        }
+        return record;
+      });
+    }
+
+    if (!Array.isArray(next.custodyPools)) {
+      next.custodyPools = [];
+    }
+    if (!Array.isArray(next.piggyBankEntries)) {
+      next.piggyBankEntries = [];
+    }
+
+    return next;
+  },
+};
+
 /** Ordered registry of available migration steps. */
 export const MIGRATIONS: readonly MigrationStep[] = [
   migrationV0ToV1,
   migrationV1ToV2,
+  migrationV2ToV3,
 ];
 
 export class MigrationPathError extends Error {

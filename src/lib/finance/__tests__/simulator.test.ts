@@ -94,6 +94,9 @@ function makeBaseState(overrides: Partial<PortfolioState> = {}): PortfolioState 
       cells: make60Cells(),
     },
     customGoals: [],
+    piggyBanks: [],
+    custodyPools: [],
+    piggyBankEntries: [],
     appliedPatches: [],
     ...overrides,
   };

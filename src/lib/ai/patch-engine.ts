@@ -16,6 +16,9 @@ import {
   type PatchOperationDiff,
 } from '@/lib/ai/patch-schema';
 import {
+  DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID,
+} from '@/lib/domain/constants';
+import {
   asCivilDate,
   asDecimalString,
   type AppliedPatchRecord,
@@ -24,9 +27,12 @@ import {
   type ChallengeCell,
   type CivilDate,
   type CorporateAction,
+  type CustodyPool,
   type CustomGoal,
   type DividendEvent,
   type Order,
+  type PiggyBank,
+  type PiggyBankEntry,
   type PortfolioState,
   type TickerSymbol,
 } from '@/lib/domain/types';
@@ -352,6 +358,16 @@ function applyOperation(
       return applyUpsertCustomGoal(draft, operation);
     case 'DELETE_CUSTOM_GOAL':
       return applyDeleteCustomGoal(draft, operation);
+    case 'UPSERT_PIGGY_BANK':
+      return applyUpsertPiggyBank(draft, operation);
+    case 'UPSERT_CUSTODY_POOL':
+      return applyUpsertCustodyPool(draft, operation);
+    case 'ADD_PIGGY_BANK_ENTRY':
+      return applyAddPiggyBankEntry(draft, operation);
+    case 'TRANSFER_PIGGY_BANK':
+      return applyTransferPiggyBank(draft, operation);
+    case 'RECONCILE_CUSTODY_POOL':
+      return applyReconcileCustodyPool(draft, operation);
     default:
       throw new OperationRejected('Unsupported patch operation.');
   }
@@ -869,11 +885,26 @@ function applyAddCashEntry(
     }
   }
 
+  const targetPiggyBankId =
+    operation.piggyBankId ?? DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID;
+  if (operation.piggyBankId !== undefined) {
+    const pb = draft.piggyBanks.find((item) => item.id === operation.piggyBankId);
+    if (!pb) {
+      throw new OperationRejected(`Piggy bank ${operation.piggyBankId} was not found.`);
+    }
+    if (pb.scope !== 'INVESTMENT_CASH') {
+      throw new OperationRejected(
+        `Piggy bank ${pb.name} has scope PERSONAL_GOAL. Use ADD_PIGGY_BANK_ENTRY instead of ADD_CASH_ENTRY.`,
+      );
+    }
+  }
+
   draft.cashLedger.push({
     id: newId('cash'),
     date: operation.date,
     type: operation.type,
     amount: operation.amount,
+    piggyBankId: targetPiggyBankId,
     ...(operation.sessionId !== undefined ? { sessionId: operation.sessionId } : {}),
     ...(operation.note !== undefined ? { note: operation.note } : {}),
   });
@@ -1157,6 +1188,529 @@ function applyDeleteCustomGoal(
     warnings: [],
     affectedTickers: [],
   };
+}
+
+function applyUpsertPiggyBank(
+  draft: PortfolioState,
+  operation: Extract<PatchOperation, { op: 'UPSERT_PIGGY_BANK' }>,
+): OperationOutcome {
+  if (operation.targetDate !== undefined && operation.targetDate !== null) {
+    assertRealDate(operation.targetDate, 'targetDate');
+  }
+  if (operation.custodyPoolId !== undefined && operation.custodyPoolId !== null) {
+    const pool = draft.custodyPools.find((p) => p.id === operation.custodyPoolId);
+    if (!pool) {
+      throw new OperationRejected(`Custody pool ${operation.custodyPoolId} was not found.`);
+    }
+    if (pool.status === 'DISBANDED') {
+      throw new OperationRejected(`Custody pool "${pool.name}" is DISBANDED and cannot accept piggy banks.`);
+    }
+  }
+
+  const piggyBankId = operation.id ?? newId('pb');
+  const existingIndex = draft.piggyBanks.findIndex((pb) => pb.id === piggyBankId);
+  const existing = existingIndex >= 0 ? draft.piggyBanks[existingIndex] : undefined;
+
+  if (existing) {
+    const hasEntries =
+      existing.scope === 'INVESTMENT_CASH'
+        ? draft.cashLedger.some((e) => (e.piggyBankId ?? DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID) === existing.id)
+        : draft.piggyBankEntries.some((e) => e.piggyBankId === existing.id);
+
+    if (existing.scope !== operation.scope && hasEntries) {
+      throw new OperationRejected(
+        `Cannot change scope of piggy bank "${existing.name}" because it already has recorded entries.`,
+      );
+    }
+
+    const willBeDefault =
+      operation.isDefaultInvestmentCash !== undefined
+        ? operation.isDefaultInvestmentCash
+        : existing.isDefaultInvestmentCash;
+
+    if (
+      existing.isDefaultInvestmentCash &&
+      (willBeDefault === false || operation.scope !== 'INVESTMENT_CASH' || operation.archived === true)
+    ) {
+      const hasOtherDefault = draft.piggyBanks.some(
+        (pb) => pb.id !== existing.id && pb.scope === 'INVESTMENT_CASH' && pb.isDefaultInvestmentCash && !pb.archived,
+      );
+      if (!hasOtherDefault) {
+        throw new OperationRejected(
+          'At least one active default INVESTMENT_CASH piggy bank must exist.',
+        );
+      }
+    }
+
+    const updated: PiggyBank = {
+      ...existing,
+      name: operation.name,
+      scope: operation.scope,
+      category: operation.category,
+      allowTemporaryOverdraft:
+        operation.allowTemporaryOverdraft ?? existing.allowTemporaryOverdraft,
+      archived: operation.archived ?? existing.archived,
+      ...(willBeDefault !== undefined ? { isDefaultInvestmentCash: willBeDefault } : {}),
+      ...(operation.colorToken !== undefined ? { colorToken: operation.colorToken } : {}),
+      ...(operation.iconName !== undefined ? { iconName: operation.iconName } : {}),
+      ...(operation.priorityOrder !== undefined ? { priorityOrder: operation.priorityOrder } : {}),
+      ...(operation.note !== undefined ? { note: operation.note } : {}),
+    };
+
+    if (operation.custodyPoolId === null) {
+      delete updated.custodyPoolId;
+    } else if (operation.custodyPoolId !== undefined) {
+      updated.custodyPoolId = operation.custodyPoolId;
+    }
+
+    if (operation.targetAmount === null) {
+      delete updated.targetAmount;
+    } else if (operation.targetAmount !== undefined) {
+      updated.targetAmount = operation.targetAmount;
+    }
+
+    if (operation.targetDate === null) {
+      delete updated.targetDate;
+    } else if (operation.targetDate !== undefined) {
+      updated.targetDate = operation.targetDate;
+    }
+
+    if (operation.allowedIncomeKinds === null) {
+      delete updated.allowedIncomeKinds;
+    } else if (operation.allowedIncomeKinds !== undefined) {
+      updated.allowedIncomeKinds = operation.allowedIncomeKinds;
+    }
+
+    if (operation.yieldRateCdiPct === null) {
+      delete updated.yieldRateCdiPct;
+    } else if (operation.yieldRateCdiPct !== undefined) {
+      updated.yieldRateCdiPct = operation.yieldRateCdiPct;
+    }
+
+    draft.piggyBanks[existingIndex] = updated;
+    return {
+      summary: `Updated piggy bank "${updated.name}"`,
+      changes: [`PiggyBank ${updated.id}: ${updated.name} (${updated.scope} · ${updated.category})`],
+      warnings: [],
+      affectedTickers: [],
+    };
+  }
+
+  const created: PiggyBank = {
+    id: piggyBankId,
+    name: operation.name,
+    scope: operation.scope,
+    category: operation.category,
+    allowTemporaryOverdraft: operation.allowTemporaryOverdraft ?? false,
+    archived: operation.archived ?? false,
+    ...(operation.isDefaultInvestmentCash !== undefined
+      ? { isDefaultInvestmentCash: operation.isDefaultInvestmentCash }
+      : {}),
+    ...(operation.custodyPoolId ? { custodyPoolId: operation.custodyPoolId } : {}),
+    ...(operation.targetAmount ? { targetAmount: operation.targetAmount } : {}),
+    ...(operation.targetDate ? { targetDate: operation.targetDate } : {}),
+    ...(operation.allowedIncomeKinds ? { allowedIncomeKinds: operation.allowedIncomeKinds } : {}),
+    ...(operation.yieldRateCdiPct ? { yieldRateCdiPct: operation.yieldRateCdiPct } : {}),
+    ...(operation.colorToken !== undefined ? { colorToken: operation.colorToken } : {}),
+    ...(operation.iconName !== undefined ? { iconName: operation.iconName } : {}),
+    ...(operation.priorityOrder !== undefined ? { priorityOrder: operation.priorityOrder } : {}),
+    ...(operation.note !== undefined ? { note: operation.note } : {}),
+  };
+
+  draft.piggyBanks.push(created);
+  return {
+    summary: `Created piggy bank "${created.name}"`,
+    changes: [`PiggyBank ${created.id}: ${created.name} (${created.scope} · ${created.category})`],
+    warnings: [],
+    affectedTickers: [],
+  };
+}
+
+function applyUpsertCustodyPool(
+  draft: PortfolioState,
+  operation: Extract<PatchOperation, { op: 'UPSERT_CUSTODY_POOL' }>,
+): OperationOutcome {
+  if (operation.promoEndDate !== undefined) {
+    assertRealDate(operation.promoEndDate, 'promoEndDate');
+  }
+  if (operation.lastReconciledAt !== undefined) {
+    assertRealDate(operation.lastReconciledAt, 'lastReconciledAt');
+  }
+
+  const poolId = operation.id ?? newId('pool');
+  const existingIndex = draft.custodyPools.findIndex((p) => p.id === poolId);
+  const existing = existingIndex >= 0 ? draft.custodyPools[existingIndex] : undefined;
+  const nextStatus = operation.status ?? existing?.status ?? 'ACTIVE';
+  const changes: string[] = [];
+
+  if (existing) {
+    const updated: CustodyPool = {
+      ...existing,
+      name: operation.name,
+      status: nextStatus,
+      ...(operation.institution !== undefined ? { institution: operation.institution } : {}),
+      ...(operation.yieldRateCdiPct !== undefined ? { yieldRateCdiPct: operation.yieldRateCdiPct } : {}),
+      ...(operation.promoEndDate !== undefined ? { promoEndDate: operation.promoEndDate } : {}),
+      ...(operation.lastReportedRealBalance !== undefined
+        ? { lastReportedRealBalance: operation.lastReportedRealBalance }
+        : {}),
+      ...(operation.lastReconciledAt !== undefined
+        ? { lastReconciledAt: operation.lastReconciledAt }
+        : {}),
+      ...(operation.note !== undefined ? { note: operation.note } : {}),
+    };
+    draft.custodyPools[existingIndex] = updated;
+    changes.push(`CustodyPool ${updated.id}: ${updated.name} (${updated.status})`);
+
+    if (nextStatus === 'DISBANDED') {
+      let unlinked = 0;
+      for (const pb of draft.piggyBanks) {
+        if (pb.custodyPoolId === poolId) {
+          delete pb.custodyPoolId;
+          unlinked += 1;
+        }
+      }
+      if (unlinked > 0) {
+        changes.push(`Unlinked ${unlinked} piggy bank(s) from disbanded pool ${poolId}`);
+      }
+    }
+
+    return {
+      summary: `Updated custody pool "${updated.name}"`,
+      changes,
+      warnings: [],
+      affectedTickers: [],
+    };
+  }
+
+  const created: CustodyPool = {
+    id: poolId,
+    name: operation.name,
+    allocatedYieldTotal: asDecimalString('0.00'),
+    status: nextStatus,
+    ...(operation.institution !== undefined ? { institution: operation.institution } : {}),
+    ...(operation.yieldRateCdiPct !== undefined ? { yieldRateCdiPct: operation.yieldRateCdiPct } : {}),
+    ...(operation.promoEndDate !== undefined ? { promoEndDate: operation.promoEndDate } : {}),
+    ...(operation.lastReportedRealBalance !== undefined
+      ? { lastReportedRealBalance: operation.lastReportedRealBalance }
+      : {}),
+    ...(operation.lastReconciledAt !== undefined
+      ? { lastReconciledAt: operation.lastReconciledAt }
+      : {}),
+    ...(operation.note !== undefined ? { note: operation.note } : {}),
+  };
+  draft.custodyPools.push(created);
+
+  return {
+    summary: `Created custody pool "${created.name}"`,
+    changes: [`CustodyPool ${created.id}: ${created.name} (${created.status})`],
+    warnings: [],
+    affectedTickers: [],
+  };
+}
+
+function applyAddPiggyBankEntry(
+  draft: PortfolioState,
+  operation: Extract<PatchOperation, { op: 'ADD_PIGGY_BANK_ENTRY' }>,
+): OperationOutcome {
+  assertRealDate(operation.date, 'date');
+  const pb = draft.piggyBanks.find((item) => item.id === operation.piggyBankId);
+  if (!pb) {
+    throw new OperationRejected(`Piggy bank ${operation.piggyBankId} was not found.`);
+  }
+  if (pb.scope !== 'PERSONAL_GOAL') {
+    throw new OperationRejected(
+      `Piggy bank "${pb.name}" has scope INVESTMENT_CASH. Use ADD_CASH_ENTRY instead.`,
+    );
+  }
+  if (pb.archived) {
+    throw new OperationRejected(`Piggy bank "${pb.name}" is archived.`);
+  }
+
+  if (
+    operation.type === 'DEPOSIT' &&
+    pb.allowedIncomeKinds &&
+    pb.allowedIncomeKinds.length > 0 &&
+    operation.originKind !== undefined &&
+    !pb.allowedIncomeKinds.includes(operation.originKind)
+  ) {
+    throw new OperationRejected(
+      `Origin "${operation.originKind}" is not allowed for piggy bank "${pb.name}" (allowed: ${pb.allowedIncomeKinds.join(', ')}).`,
+    );
+  }
+
+  const currentBalance = piggyBankBalance(draft, pb);
+  const amount = new Decimal(operation.amount);
+  const isDebit = operation.type === 'WITHDRAWAL' || operation.type === 'TRANSFER_OUT';
+  const nextBalance = isDebit ? currentBalance.minus(amount) : currentBalance.plus(amount);
+
+  if (nextBalance.lt(0) && !pb.allowTemporaryOverdraft) {
+    throw new OperationRejected(
+      `Entry would drive piggy bank "${pb.name}" negative (${nextBalance.toFixed(2)}) and allowTemporaryOverdraft is false.`,
+    );
+  }
+
+  const entry: PiggyBankEntry = {
+    id: newId('pbe'),
+    piggyBankId: pb.id,
+    date: operation.date,
+    type: operation.type,
+    amount: operation.amount,
+    ...(operation.originKind !== undefined ? { originKind: operation.originKind } : {}),
+    ...(operation.custodyPoolId !== undefined ? { custodyPoolId: operation.custodyPoolId } : {}),
+    ...(operation.note !== undefined ? { note: operation.note } : {}),
+  };
+  draft.piggyBankEntries.push(entry);
+
+  const warnings: string[] = [];
+  if (nextBalance.lt(0)) {
+    warnings.push(
+      `Piggy bank "${pb.name}" is in temporary overdraft (${nextBalance.toFixed(2)} — A repor).`,
+    );
+  }
+
+  return {
+    summary: `${operation.type} ${operation.amount} on piggy bank "${pb.name}"`,
+    changes: [
+      `${pb.name}: ${currentBalance.toFixed(2)} → ${nextBalance.toFixed(2)} (${isDebit ? '−' : '+'}${operation.amount})`,
+    ],
+    warnings,
+    affectedTickers: [],
+  };
+}
+
+function applyTransferPiggyBank(
+  draft: PortfolioState,
+  operation: Extract<PatchOperation, { op: 'TRANSFER_PIGGY_BANK' }>,
+): OperationOutcome {
+  assertRealDate(operation.date, 'date');
+  if (operation.fromPiggyBankId === operation.toPiggyBankId) {
+    throw new OperationRejected('fromPiggyBankId and toPiggyBankId must be different.');
+  }
+
+  const fromPb = draft.piggyBanks.find((pb) => pb.id === operation.fromPiggyBankId);
+  const toPb = draft.piggyBanks.find((pb) => pb.id === operation.toPiggyBankId);
+  if (!fromPb) {
+    throw new OperationRejected(`Source piggy bank ${operation.fromPiggyBankId} was not found.`);
+  }
+  if (!toPb) {
+    throw new OperationRejected(`Destination piggy bank ${operation.toPiggyBankId} was not found.`);
+  }
+  if (fromPb.archived || toPb.archived) {
+    throw new OperationRejected('Cannot transfer to or from an archived piggy bank.');
+  }
+
+  const amount = new Decimal(operation.amount);
+  const fromBalanceBefore = piggyBankBalance(draft, fromPb);
+  const fromBalanceAfter = fromBalanceBefore.minus(amount);
+  const toBalanceBefore = piggyBankBalance(draft, toPb);
+  const toBalanceAfter = toBalanceBefore.plus(amount);
+
+  if (fromBalanceAfter.lt(0)) {
+    if (fromPb.scope === 'INVESTMENT_CASH' || !fromPb.allowTemporaryOverdraft) {
+      throw new OperationRejected(
+        `Transfer would drive "${fromPb.name}" negative (${fromBalanceAfter.toFixed(2)}).`,
+      );
+    }
+  }
+
+  const linkedTransferId = newId('xfer');
+  const note = operation.note ?? `Transferência: ${fromPb.name} → ${toPb.name}`;
+
+  if (fromPb.scope === 'PERSONAL_GOAL') {
+    draft.piggyBankEntries.push({
+      id: newId('pbe'),
+      piggyBankId: fromPb.id,
+      date: operation.date,
+      type: 'TRANSFER_OUT',
+      amount: operation.amount,
+      originKind: 'TRANSFER',
+      linkedTransferId,
+      note,
+    });
+  } else {
+    draft.cashLedger.push({
+      id: newId('cash'),
+      date: operation.date,
+      type: 'WITHDRAWAL',
+      amount: operation.amount,
+      piggyBankId: fromPb.id,
+      linkedTransferId,
+      note,
+    });
+  }
+
+  if (toPb.scope === 'PERSONAL_GOAL') {
+    draft.piggyBankEntries.push({
+      id: newId('pbe'),
+      piggyBankId: toPb.id,
+      date: operation.date,
+      type: 'TRANSFER_IN',
+      amount: operation.amount,
+      originKind: 'TRANSFER',
+      linkedTransferId,
+      note,
+    });
+  } else {
+    draft.cashLedger.push({
+      id: newId('cash'),
+      date: operation.date,
+      type: 'DEPOSIT',
+      amount: operation.amount,
+      piggyBankId: toPb.id,
+      linkedTransferId,
+      note,
+    });
+  }
+
+  const warnings: string[] = [];
+  if (fromBalanceAfter.lt(0)) {
+    warnings.push(
+      `Source piggy bank "${fromPb.name}" is in temporary overdraft (${fromBalanceAfter.toFixed(2)} — A repor).`,
+    );
+  }
+
+  const changes = [
+    `${fromPb.name} (${fromPb.scope}): ${fromBalanceBefore.toFixed(2)} → ${fromBalanceAfter.toFixed(2)}`,
+    `${toPb.name} (${toPb.scope}): ${toBalanceBefore.toFixed(2)} → ${toBalanceAfter.toFixed(2)}`,
+    `Linked transfer ID: ${linkedTransferId}`,
+  ];
+
+  return {
+    summary: `Transferred ${operation.amount} from "${fromPb.name}" to "${toPb.name}"`,
+    changes,
+    warnings,
+    affectedTickers: [],
+  };
+}
+
+function applyReconcileCustodyPool(
+  draft: PortfolioState,
+  operation: Extract<PatchOperation, { op: 'RECONCILE_CUSTODY_POOL' }>,
+): OperationOutcome {
+  assertRealDate(operation.date, 'date');
+  const pool = draft.custodyPools.find((p) => p.id === operation.custodyPoolId);
+  if (!pool) {
+    throw new OperationRejected(`Custody pool ${operation.custodyPoolId} was not found.`);
+  }
+  if (pool.status !== 'ACTIVE') {
+    throw new OperationRejected(`Custody pool "${pool.name}" is not ACTIVE.`);
+  }
+
+  const members = draft.piggyBanks.filter(
+    (pb) => pb.custodyPoolId === pool.id && !pb.archived,
+  );
+  const virtualSum = members.reduce(
+    (acc, pb) => acc.plus(piggyBankBalance(draft, pb)),
+    new Decimal(0),
+  );
+  const reported = new Decimal(operation.reportedRealBalance);
+  const unallocatedYield = reported.minus(virtualSum);
+
+  const warnings: string[] = [];
+  const changes: string[] = [
+    `Pool "${pool.name}": reported real balance ${reported.toFixed(2)} vs virtual sum ${virtualSum.toFixed(2)} (unallocated yield: ${unallocatedYield.toFixed(2)})`,
+  ];
+
+  if (unallocatedYield.lt(0)) {
+    warnings.push(
+      `Divergência detectada no pool "${pool.name}": falta lançar saída de ${unallocatedYield.abs().toFixed(2)} no extrato do pool.`,
+    );
+  }
+
+  if (
+    operation.allocateToPiggyBankId !== undefined ||
+    operation.allocateAmount !== undefined
+  ) {
+    if (!operation.allocateToPiggyBankId || !operation.allocateAmount) {
+      throw new OperationRejected(
+        'Both allocateToPiggyBankId and allocateAmount must be provided together.',
+      );
+    }
+    const targetPb = draft.piggyBanks.find(
+      (pb) => pb.id === operation.allocateToPiggyBankId,
+    );
+    if (!targetPb || targetPb.scope !== 'PERSONAL_GOAL' || targetPb.custodyPoolId !== pool.id) {
+      throw new OperationRejected(
+        `Target piggy bank ${operation.allocateToPiggyBankId} must be an active PERSONAL_GOAL member of pool "${pool.name}".`,
+      );
+    }
+    const alloc = new Decimal(operation.allocateAmount);
+    if (unallocatedYield.lte(0) || alloc.gt(unallocatedYield)) {
+      throw new OperationRejected(
+        `Cannot allocate ${alloc.toFixed(2)}; available unallocated yield is ${Decimal.max(0, unallocatedYield).toFixed(2)}.`,
+      );
+    }
+
+    draft.piggyBankEntries.push({
+      id: newId('pbe'),
+      piggyBankId: targetPb.id,
+      date: operation.date,
+      type: 'YIELD_CREDIT',
+      amount: operation.allocateAmount,
+      originKind: 'YIELD',
+      custodyPoolId: pool.id,
+      note: operation.note ?? `Rendimento CDI alocado de ${pool.name}`,
+    });
+
+    const nextAllocatedTotal = new Decimal(pool.allocatedYieldTotal).plus(alloc);
+    pool.allocatedYieldTotal = asDecimalString(nextAllocatedTotal.toFixed(2));
+    changes.push(
+      `Allocated ${alloc.toFixed(2)} yield to "${targetPb.name}" (remaining unallocated: ${unallocatedYield.minus(alloc).toFixed(2)})`,
+    );
+  }
+
+  pool.lastReportedRealBalance = operation.reportedRealBalance;
+  pool.lastReconciledAt = operation.date;
+
+  return {
+    summary: `Reconciled custody pool "${pool.name}" on ${operation.date}`,
+    changes,
+    warnings,
+    affectedTickers: [],
+  };
+}
+
+function piggyBankBalance(state: PortfolioState, pb: PiggyBank): Decimal {
+  if (pb.scope === 'INVESTMENT_CASH') {
+    let balance = new Decimal(0);
+    for (const entry of state.cashLedger) {
+      const entryPbId = entry.piggyBankId ?? DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID;
+      if (entryPbId !== pb.id) continue;
+      const amount = new Decimal(entry.amount);
+      switch (entry.type) {
+        case 'DEPOSIT':
+        case 'DIVIDEND_CREDIT':
+        case 'SELL_CREDIT':
+          balance = balance.plus(amount);
+          break;
+        case 'BUY_DEBIT':
+        case 'WITHDRAWAL':
+          balance = balance.minus(amount);
+          break;
+      }
+    }
+    return balance;
+  }
+
+  let balance = new Decimal(0);
+  for (const entry of state.piggyBankEntries) {
+    if (entry.piggyBankId !== pb.id) continue;
+    const amount = new Decimal(entry.amount);
+    switch (entry.type) {
+      case 'DEPOSIT':
+      case 'TRANSFER_IN':
+      case 'YIELD_CREDIT':
+      case 'REIMBURSEMENT':
+        balance = balance.plus(amount);
+        break;
+      case 'WITHDRAWAL':
+      case 'TRANSFER_OUT':
+        balance = balance.minus(amount);
+        break;
+    }
+  }
+  return balance;
 }
 
 // ---------------------------------------------------------------------------

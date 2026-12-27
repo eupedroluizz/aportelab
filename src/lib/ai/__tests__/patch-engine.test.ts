@@ -517,4 +517,65 @@ describe('Action Patch engine', () => {
     expect(applied.report.isValid).toBe(true);
     expect(applied.nextState.appliedPatches).toHaveLength(1);
   });
+
+  it('supports v3 piggy bank & custody pool ops including ACID cross-scope transfer', () => {
+    const state = createDemoPortfolioState();
+    const patch = buildPatch([
+      {
+        op: 'UPSERT_CUSTODY_POOL',
+        id: 'pool-test-cdi',
+        name: 'Pool Teste 125% CDI',
+        yieldRateCdiPct: '125',
+        promoEndDate: '2027-08-31',
+      },
+      {
+        op: 'UPSERT_PIGGY_BANK',
+        id: 'pb-test-goal',
+        name: 'Objetivo Teste',
+        scope: 'PERSONAL_GOAL',
+        category: 'PERSONAL_OBJECTIVE',
+        custodyPoolId: 'pool-test-cdi',
+        targetAmount: '1000.00',
+        allowTemporaryOverdraft: false,
+      },
+      {
+        op: 'ADD_PIGGY_BANK_ENTRY',
+        piggyBankId: 'pb-test-goal',
+        date: '2026-12-20',
+        type: 'DEPOSIT',
+        amount: '500.00',
+        originKind: 'EXTRA_VARIABLE',
+      },
+      {
+        op: 'RECONCILE_CUSTODY_POOL',
+        custodyPoolId: 'pool-test-cdi',
+        date: '2026-12-21',
+        reportedRealBalance: '525.00',
+        allocateToPiggyBankId: 'pb-test-goal',
+        allocateAmount: '25.00',
+      },
+      {
+        op: 'TRANSFER_PIGGY_BANK',
+        fromPiggyBankId: 'pb-test-goal',
+        toPiggyBankId: 'default-investment-cash',
+        date: '2026-12-22',
+        amount: '100.00',
+        note: 'Transferência para aporte',
+      },
+    ]);
+
+    const applied = applyPatch(state, patch, evaluator);
+    expect(applied.report.isValid).toBe(true);
+    expect(applied.report.validCount).toBe(5);
+    expect(applied.nextState.custodyPools.some((p) => p.id === 'pool-test-cdi')).toBe(true);
+
+    const lastCash = applied.nextState.cashLedger[applied.nextState.cashLedger.length - 1];
+    const lastPbe = applied.nextState.piggyBankEntries[applied.nextState.piggyBankEntries.length - 1];
+    expect(lastCash?.type).toBe('DEPOSIT');
+    expect(lastCash?.amount).toBe('100.00');
+    expect(lastPbe?.type).toBe('TRANSFER_OUT');
+    expect(lastPbe?.amount).toBe('100.00');
+    expect(lastCash?.linkedTransferId).toBeDefined();
+    expect(lastCash?.linkedTransferId).toBe(lastPbe?.linkedTransferId);
+  });
 });

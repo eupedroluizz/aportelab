@@ -151,6 +151,36 @@ export const CustomGoalTypeSchema = z.enum([
   'MONTHLY_PASSIVE_INCOME',
 ]);
 
+export const PiggyBankScopeSchema = z.enum(['INVESTMENT_CASH', 'PERSONAL_GOAL']);
+
+export const PiggyBankCategorySchema = z.enum([
+  'INVESTMENT_RESERVE',
+  'DEBT_OBLIGATION',
+  'RECURRING_EXPENSE',
+  'LIVING_PERIOD',
+  'EMERGENCY_BUFFER',
+  'PERSONAL_OBJECTIVE',
+  'EXTRA_RESERVE',
+]);
+
+export const IncomeOriginKindSchema = z.enum([
+  'FIXED_RECURRING',
+  'EXTRA_VARIABLE',
+  'YIELD',
+  'TRANSFER',
+]);
+
+export const PiggyBankEntryTypeSchema = z.enum([
+  'DEPOSIT',
+  'WITHDRAWAL',
+  'TRANSFER_IN',
+  'TRANSFER_OUT',
+  'YIELD_CREDIT',
+  'REIMBURSEMENT',
+]);
+
+export const CustodyPoolStatusSchema = z.enum(['ACTIVE', 'DISBANDED']);
+
 /**
  * Route/API allowlist schemas.
  */
@@ -200,6 +230,50 @@ export const CustomGoalSchema = z.strictObject({
   note: z.string().max(500).optional(),
 });
 
+export const CustodyPoolSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  name: z.string().min(1).max(160),
+  institution: z.string().max(120).optional(),
+  yieldRateCdiPct: PositiveDecimalStringSchema.optional(),
+  promoEndDate: CivilDateSchema.optional(),
+  lastReportedRealBalance: NonNegativeDecimalStringSchema.optional(),
+  lastReconciledAt: CivilDateSchema.optional(),
+  allocatedYieldTotal: NonNegativeDecimalStringSchema,
+  status: CustodyPoolStatusSchema,
+  note: z.string().max(500).optional(),
+});
+
+export const PiggyBankSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  name: z.string().min(1).max(160),
+  scope: PiggyBankScopeSchema,
+  category: PiggyBankCategorySchema,
+  isDefaultInvestmentCash: z.boolean().optional(),
+  custodyPoolId: z.string().min(1).max(128).optional(),
+  targetAmount: PositiveDecimalStringSchema.optional(),
+  targetDate: CivilDateSchema.optional(),
+  allowTemporaryOverdraft: z.boolean(),
+  allowedIncomeKinds: z.array(IncomeOriginKindSchema).max(4).optional(),
+  yieldRateCdiPct: PositiveDecimalStringSchema.optional(),
+  colorToken: z.string().max(64).optional(),
+  iconName: z.string().max(64).optional(),
+  priorityOrder: z.number().int().min(1).optional(),
+  archived: z.boolean(),
+  note: z.string().max(500).optional(),
+});
+
+export const PiggyBankEntrySchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  piggyBankId: z.string().min(1).max(128),
+  date: CivilDateSchema,
+  type: PiggyBankEntryTypeSchema,
+  amount: PositiveDecimalStringSchema,
+  originKind: IncomeOriginKindSchema.optional(),
+  linkedTransferId: z.string().min(1).max(128).optional(),
+  custodyPoolId: z.string().min(1).max(128).optional(),
+  note: z.string().max(500).optional(),
+});
+
 export const PortfolioSchema = z.strictObject({
   id: z.string().min(1).max(128),
   name: z.string().min(1).max(120),
@@ -244,6 +318,8 @@ export const CashLedgerEntrySchema = z.strictObject({
   sessionId: z.string().min(1).max(128).optional(),
   orderId: z.string().min(1).max(128).optional(),
   dividendId: z.string().min(1).max(128).optional(),
+  piggyBankId: z.string().min(1).max(128).optional(),
+  linkedTransferId: z.string().min(1).max(128).optional(),
   note: z.string().max(500).optional(),
 });
 
@@ -338,6 +414,9 @@ export const PortfolioStateSchema = z.strictObject({
   dividends: z.array(DividendEventSchema),
   challenge: SavingsChallengeSchema,
   customGoals: z.array(CustomGoalSchema),
+  piggyBanks: z.array(PiggyBankSchema),
+  custodyPools: z.array(CustodyPoolSchema),
+  piggyBankEntries: z.array(PiggyBankEntrySchema),
   appliedPatches: z.array(AppliedPatchRecordSchema),
 });
 

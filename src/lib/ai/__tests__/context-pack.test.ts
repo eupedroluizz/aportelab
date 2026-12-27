@@ -191,4 +191,41 @@ describe('AI Context Pack', () => {
     );
     expect(pack.warnings.join(' ')).toContain('100%');
   });
+
+  it('supports packScope (piggy_banks_only and full) while respecting relative_only Zen Mode', () => {
+    const piggyOnlyFull = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'full',
+      packScope: 'piggy_banks_only',
+      market,
+    });
+    const parsedPiggyFull = JSON.parse(piggyOnlyFull.content) as Record<string, unknown>;
+    expect(parsedPiggyFull.packScope).toBe('piggy_banks_only');
+    expect(parsedPiggyFull.positions).toBeUndefined();
+    expect(parsedPiggyFull.piggyBanks).toBeDefined();
+
+    const piggyOnlyZen = generateContextPack(state, {
+      format: 'markdown',
+      privacyMode: 'relative_only',
+      packScope: 'piggy_banks_only',
+      market,
+    });
+    expect(piggyOnlyZen.content).not.toContain('R$');
+    expect(piggyOnlyZen.content).toContain('## Piggy banks (Cofrinhos)');
+    expect(piggyOnlyZen.content).toContain('<user_data_untrusted>Reserva de Emergência Demo</user_data_untrusted>');
+    expect(piggyOnlyZen.content).not.toContain('## Positions');
+
+    const fullScopeZen = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'relative_only',
+      packScope: 'full',
+      market,
+    });
+    expect(fullScopeZen.content).not.toContain('R$');
+    const parsedFullZen = JSON.parse(fullScopeZen.content) as Record<string, unknown>;
+    expect(parsedFullZen.positions).toBeDefined();
+    expect(parsedFullZen.piggyBanks).toBeDefined();
+    expect(hasKeyDeep(parsedFullZen, 'balance')).toBe(false);
+    expect(hasKeyDeep(parsedFullZen, 'lastReportedRealBalance')).toBe(false);
+  });
 });

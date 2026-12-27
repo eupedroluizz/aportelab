@@ -18,7 +18,7 @@ import {
 import type { AporteLabDatabase, QuarantineSource } from './db';
 
 const RawBackupEnvelopeSchema = z.strictObject({
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   app: z.literal(APP_NAME),
   exportedAt: IsoTimestampSchema,
   checksumSha256: z

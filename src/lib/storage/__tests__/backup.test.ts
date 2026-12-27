@@ -49,7 +49,7 @@ describe('versioned backup envelope and SHA-256 checksums', () => {
       exportedAt: '2026-12-23T21:30:00Z',
     });
 
-    expect(exported.envelope.schemaVersion).toBe(2);
+    expect(exported.envelope.schemaVersion).toBe(3);
     expect(exported.envelope.app).toBe('aportelab');
     expect(exported.envelope.exportedAt).toBe('2026-12-23T21:30:00Z');
     expect(exported.envelope.checksumSha256).toMatch(/^[a-f0-9]{64}$/);
@@ -63,10 +63,13 @@ describe('versioned backup envelope and SHA-256 checksums', () => {
     }
   });
 
-  it('imports a v1 backup by verifying SHA-256 on the original payload BEFORE migrating to v2', async () => {
-    const v2State = createDemoPortfolioState();
-    const v1Payload = JSON.parse(JSON.stringify(v2State)) as Record<string, unknown>;
+  it('imports a v1 backup by verifying SHA-256 on the original payload BEFORE migrating to v3', async () => {
+    const v3State = createDemoPortfolioState();
+    const v1Payload = JSON.parse(JSON.stringify(v3State)) as Record<string, unknown>;
     delete v1Payload.customGoals;
+    delete v1Payload.piggyBanks;
+    delete v1Payload.custodyPools;
+    delete v1Payload.piggyBankEntries;
 
     const checksumSha256 = await computeSha256Hex(canonicalJsonStringify(v1Payload));
     const v1Envelope = {
@@ -82,9 +85,36 @@ describe('versioned backup envelope and SHA-256 checksums', () => {
     if (imported.status === 'ok') {
       expect(imported.checksumVerified).toBe(true);
       expect(imported.migratedFromVersion).toBe(1);
-      expect(imported.envelope.schemaVersion).toBe(2);
+      expect(imported.envelope.schemaVersion).toBe(3);
       expect(imported.state.customGoals).toEqual([]);
-      expect(imported.state.portfolio.name).toBe(v2State.portfolio.name);
+      expect(imported.state.piggyBanks.some((pb) => pb.id === 'default-investment-cash')).toBe(true);
+      expect(imported.state.custodyPools).toEqual([]);
+      expect(imported.state.piggyBankEntries).toEqual([]);
+      expect(imported.state.cashLedger.every((e) => e.piggyBankId === 'default-investment-cash')).toBe(true);
+      expect(imported.state.portfolio.name).toBe(v3State.portfolio.name);
+    }
+
+    // Also verifies v2 -> v3 backup import with SHA-256 verified before migration.
+    const v2Payload = JSON.parse(JSON.stringify(v3State)) as Record<string, unknown>;
+    delete v2Payload.piggyBanks;
+    delete v2Payload.custodyPools;
+    delete v2Payload.piggyBankEntries;
+    const v2Checksum = await computeSha256Hex(canonicalJsonStringify(v2Payload));
+    const v2Envelope = {
+      schemaVersion: 2,
+      app: 'aportelab',
+      exportedAt: '2026-06-01T12:00:00Z',
+      checksumSha256: v2Checksum,
+      payload: v2Payload,
+    };
+    const importedV2 = await parseBackupJson(JSON.stringify(v2Envelope));
+    expect(importedV2.status).toBe('ok');
+    if (importedV2.status === 'ok') {
+      expect(importedV2.checksumVerified).toBe(true);
+      expect(importedV2.migratedFromVersion).toBe(2);
+      expect(importedV2.envelope.schemaVersion).toBe(3);
+      expect(importedV2.state.piggyBanks).toHaveLength(1);
+      expect(importedV2.state.piggyBanks[0]?.id).toBe('default-investment-cash');
     }
 
     // Tampering with the v1 payload must fail CHECKSUM_MISMATCH before migration.
