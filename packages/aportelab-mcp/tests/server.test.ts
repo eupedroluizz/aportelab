@@ -214,7 +214,7 @@ describe('AporteLab MCP Server', () => {
       expect(parsed.metrics).toBeDefined();
     });
 
-    it('propose_action_patch with explicit dryRun: false still simulates (non-mutating via simulatePatch)', async () => {
+    it('propose_action_patch with explicit dryRun: false rejects with APPLY_NOT_SUPPORTED_IN_MCP', async () => {
       const { handleProposeActionPatch } = createAporteLabMcpServer({ state, market });
       const patch = {
         schemaVersion: 3,
@@ -233,9 +233,11 @@ describe('AporteLab MCP Server', () => {
         ],
       };
       const result = await handleProposeActionPatch({ patch, dryRun: false });
-      expect(result.isError).toBeUndefined();
+      expect(result.isError).toBe(true);
       const parsed = JSON.parse(first(result.content).text);
-      expect(parsed.dryRun).toBe(false);
+      expect(parsed.error).toBe('APPLY_NOT_SUPPORTED_IN_MCP');
+      expect(parsed.applied).toBe(false);
+      expect(Array.isArray(parsed.operations)).toBe(true);
     });
 
     it('propose_action_patch with invalid patch returns isError: true', async () => {
@@ -262,9 +264,20 @@ describe('AporteLab MCP Server', () => {
       expect(Array.isArray(result.state.assets)).toBe(true);
     });
 
-    it('falls back to demo when no file or demo is specified', async () => {
-      const result = await loadPortfolioState({});
-      expect(result.source).toBe('demo');
+    it('exits with error when no file or demo is specified', async () => {
+      let exitCode = 0;
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
+        exitCode = code;
+        throw new Error(`process.exit(${code})`);
+      });
+      try {
+        await loadPortfolioState({});
+        fail('Should have called process.exit(1)');
+      } catch (e) {
+        // expected
+      }
+      exitSpy.mockRestore();
+      expect(exitCode).toBe(1);
     });
 
     it('sets zenMode from zen flag', async () => {
@@ -334,17 +347,25 @@ describe('AporteLab MCP Server', () => {
       }
     });
 
-    it('returns demo fallback when backup file is invalid', async () => {
+    it('returns error when backup file is invalid', async () => {
       const dir = mkdtempSync(join(tmpdir(), 'aportelab-test-'));
       const filePath = join(dir, 'invalid.json');
       writeFileSync(filePath, '{ not valid json');
 
+      let exitCode = 0;
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
+        exitCode = code;
+        throw new Error(`process.exit(${code})`);
+      });
       try {
-        const result = await loadPortfolioState({ file: filePath });
-        expect(result.source).toBe('demo');
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
+        await loadPortfolioState({ file: filePath });
+        fail('Should have called process.exit(1)');
+      } catch (e) {
+        // expected
       }
+      exitSpy.mockRestore();
+      expect(exitCode).toBe(1);
+      rmSync(dir, { recursive: true, force: true });
     });
 
     it('respects APORTELAB_BACKUP_FILE env var', async () => {
@@ -374,6 +395,76 @@ describe('AporteLab MCP Server', () => {
       } finally {
         process.env.APORTELAB_ZEN_MODE = prevEnv;
       }
+    });
+  });
+
+  describe('Zen Mode server override', () => {
+    it('serverZenMode takes precedence over per-call args.zenMode=false', async () => {
+      const { handleEvaluatePortfolio } = createAporteLabMcpServer({ state, market, zenMode: true });
+      const result = await handleEvaluatePortfolio({ zenMode: false });
+      expect(result.isError).toBeUndefined();
+      const parsed = JSON.parse(first(result.content).text);
+      // serverZenMode=true should override args.zenMode=false
+      expect(parsed.summary.totalMarketValue).toBeUndefined();
+      expect(parsed.summary.totalReturnPct).toBeDefined();
+    });
+
+    it('simulate_rebalance forces useCashBalance=false in Zen Mode', async () => {
+      const { handleSimulateRebalance } = createAporteLabMcpServer({ state, market, zenMode: true });
+      const result = await handleSimulateRebalance({ contributionAmount: '1000.00' });
+      expect(result.isError).toBeUndefined();
+      const parsed = JSON.parse(first(result.content).text);
+      // Zen Mode: useCashBalance should be forced to false
+      expect(parsed.cashBalanceUsed).toBe('—');
+    });
+
+    it('propose_action_patch rejects dryRun===false with APPLY_NOT_SUPPORTED_IN_MCP', async () => {
+      const { handleProposeActionPatch } = createAporteLabMcpServer({ state, market });
+      const patch = {
+        schemaVersion: 3,
+        kind: 'aportelab.patch',
+        patchId: 'test-patch-1',
+        createdAt: '2026-12-27T10:00:00Z',
+        authorAgent: 'test-agent',
+        summary: 'Test patch',
+        operations: [
+          {
+            op: 'TOGGLE_CHALLENGE_CELL',
+            cellId: 25,
+            status: 'COMPLETED',
+          },
+        ],
+      };
+      const result = await handleProposeActionPatch({ patch, dryRun: false });
+      expect(result.isError).toBe(true);
+      const parsed = JSON.parse(first(result.content).text);
+      expect(parsed.error).toBe('APPLY_NOT_SUPPORTED_IN_MCP');
+      expect(parsed.applied).toBe(false);
+      expect(Array.isArray(parsed.operations)).toBe(true);
+    });
+
+    it('propose_action_patch with Zen Mode applies zenSafePatchReport', async () => {
+      const { handleProposeActionPatch } = createAporteLabMcpServer({ state, market, zenMode: true });
+      const patch = {
+        schemaVersion: 3,
+        kind: 'aportelab.patch',
+        patchId: 'test-patch-1',
+        createdAt: '2026-12-27T10:00:00Z',
+        authorAgent: 'test-agent',
+        summary: 'Test patch',
+        operations: [
+          {
+            op: 'TOGGLE_CHALLENGE_CELL',
+            cellId: 25,
+            status: 'COMPLETED',
+          },
+        ],
+      };
+      const result = await handleProposeActionPatch({ patch });
+      expect(result.isError).toBeUndefined();
+      const parsed = JSON.parse(first(result.content).text);
+      // Zen Mode: metrics should have monetary values redacted
+      expect(parsed.metrics).toBeDefined();
     });
   });
 

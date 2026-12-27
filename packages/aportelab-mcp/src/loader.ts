@@ -38,9 +38,22 @@ export async function loadPortfolioState(options: LoaderOptions): Promise<Loader
           source: 'file',
         };
       }
-    } catch {
-      // Fall through to demo on any file/parse error
+      // Explicit error for invalid/mismatched/checksum backups — never silently fall into demo
+      const reason = (result as { reason?: string }).reason || 'unknown error';
+      const message = (result as { message?: string }).message || 'Arquivo de backup inválido ou corrompido.';
+      console.error(`Erro ao carregar backup: ${reason}`);
+      console.error(message);
+      process.exit(1);
+    } catch (err: any) {
+      console.error('Erro ao ler arquivo de backup:', err.message);
+      process.exit(1);
     }
+  }
+
+  // If no file path provided and no demo flag, show error and exit
+  if (!options.demo) {
+    console.error('Erro: Nenhum arquivo de backup especificado (use --file ou APORTELAB_BACKUP_FILE) e modo demo não ativado.');
+    process.exit(1);
   }
 
   return {
