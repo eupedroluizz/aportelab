@@ -11,7 +11,9 @@ import {
   buildConfirmedEntries,
   buildProjectedEntries,
   dividendPerUnit,
+  estimateMonthlyIncome,
   medianPerUnitLast12m,
+  monthlyPerUnitFromPublicDpa,
   nextProbablePayDate,
 } from '@/components/calendar/dividend-estimates';
 import {
@@ -21,6 +23,7 @@ import {
 } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { FreshnessBadge } from '@/components/shared/FreshnessBadge';
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import {
   ChartSkeleton,
@@ -137,6 +140,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
   const basePrice = snapshot?.currentPrice ?? quote?.price ?? null;
 
   const [range, setRange] = React.useState<AssetHistoryRange>('1y');
+  const [simQtyInput, setSimQtyInput] = React.useState('10');
   const [reloadNonce, setReloadNonce] = React.useState(0);
   const requestKey = `${normalizedTicker}:${range}:${reloadNonce}`;
   const [historyState, setHistoryState] = React.useState<{
@@ -290,24 +294,30 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
 
   // Renda Clara: "Quanto recebo e quando?" — neutral mathematical estimates.
   const incomeToday = getTodayCivilDateSaoPaulo();
+  const isFii = asset.assetClass === 'FII';
   const lastDividend = assetDividends[0] ?? null;
   const lastPerUnit = lastDividend ? dividendPerUnit(lastDividend) : null;
-  const medianPerUnit12m = medianPerUnitLast12m(assetDividends, incomeToday);
-  const heldQty = (() => {
-    try {
-      const qty = new Decimal(snapshot.qty);
-      return qty.isFinite() && qty.gt(0) ? qty : null;
-    } catch {
-      return null;
-    }
-  })();
-  const estimatedMonthlyIncome =
-    medianPerUnit12m && heldQty ? heldQty.times(medianPerUnit12m) : null;
+  const manualPerUnit12m = medianPerUnitLast12m(assetDividends, incomeToday);
+  const marketPerUnitMonthly = isFii
+    ? monthlyPerUnitFromPublicDpa(quote?.fundamentals?.dpa12m)
+    : null;
+  const usedMarketFallback =
+    manualPerUnit12m === null && marketPerUnitMonthly !== null;
+  const effectivePerUnit =
+    manualPerUnit12m ?? (usedMarketFallback ? marketPerUnitMonthly : null);
+  const estimatedMonthlyIncome = estimateMonthlyIncome(
+    effectivePerUnit,
+    snapshot.qty,
+  );
+  const hasIncomeData = assetDividends.length > 0 || usedMarketFallback;
   const nextProbablePay = nextProbablePayDate(assetDividends, incomeToday);
+  const classOf = (assetId: string) =>
+    state.assets.find((item) => item.id === assetId)?.assetClass;
   const confirmedCalendarEntries = buildConfirmedEntries(
     assetDividends,
     (assetId) =>
       state.assets.find((item) => item.id === assetId)?.ticker ?? '—',
+    classOf,
   );
   const calendarEntries = [
     ...confirmedCalendarEntries,
@@ -318,12 +328,37 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           ticker: asset.ticker,
           qty: snapshot.qty,
           dividends: assetDividends,
+          assetClass: asset.assetClass,
         },
       ],
       confirmedCalendarEntries,
       incomeToday,
     ),
   ];
+  const simQtyDecimal = (() => {
+    if (!/^\d+$/.test(simQtyInput)) return null;
+    try {
+      const parsed = new Decimal(simQtyInput);
+      return parsed.isFinite() && parsed.gt(0) ? parsed : null;
+    } catch {
+      return null;
+    }
+  })();
+  const simulatedMonthlyIncome = estimateMonthlyIncome(
+    effectivePerUnit,
+    simQtyInput || null,
+  );
+
+  function addSimQty(delta: number) {
+    setSimQtyInput((current) => {
+      try {
+        const base = current ? new Decimal(current) : new Decimal(0);
+        return base.plus(delta).toFixed(0);
+      } catch {
+        return String(delta);
+      }
+    });
+  }
 
   return (
     <div
@@ -617,7 +652,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           </Badge>
         </div>
 
-        {assetDividends.length === 0 ? (
+        {!hasIncomeData ? (
           <p
             data-testid="asset-income-empty"
             className="mt-3 rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground"
@@ -629,49 +664,70 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
         ) : (
           <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
             <div className="space-y-3">
-              <div className="rounded-lg border border-border-subtle bg-background p-3">
-                <p className="text-xs text-muted-foreground">
-                  Último rendimento por cota
-                </p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">
-                  <MoneyValue
-                    value={lastPerUnit ? lastPerUnit.toFixed(4) : null}
-                    maximumFractionDigits={4}
-                    placeholder="—"
-                  />
-                </p>
-                {lastDividend ? (
+              {lastDividend ? (
+                <div className="rounded-lg border border-border-subtle bg-background p-3">
+                  <p className="text-xs text-muted-foreground">
+                    Último rendimento por cota
+                  </p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums">
+                    <MoneyValue
+                      value={lastPerUnit ? lastPerUnit.toFixed(4) : null}
+                      maximumFractionDigits={4}
+                      placeholder="—"
+                    />
+                  </p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     Pago em {formatCivilDateShort(lastDividend.payDate)} ·{' '}
                     {DIVIDEND_TYPE_LABELS[lastDividend.type] ?? lastDividend.type}
                   </p>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
 
               <div className="rounded-lg border border-border-subtle bg-background p-3">
-                <p className="text-xs text-muted-foreground">
-                  Renda mensal estimada (Qtd atual × Mediana 12m)
+                <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  <span>
+                    Renda mensal estimada (Qtd atual × valor típico por cota)
+                  </span>
+                  <GlossaryHelp termKey="renda_mensal_estimada" />
                 </p>
                 <p className="mt-1 text-lg font-semibold tabular-nums">
                   <MoneyValue
-                    value={estimatedMonthlyIncome?.toFixed(2) ?? null}
+                    value={
+                      estimatedMonthlyIncome
+                        ? estimatedMonthlyIncome.toFixed(2)
+                        : null
+                    }
                     placeholder="—"
                   />
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
                   Qtd atual{' '}
                   <MoneyValue value={snapshot.qty} kind="quantity" />
-                  {medianPerUnit12m ? (
+                  {effectivePerUnit ? (
                     <>
                       {' '}
-                      × mediana 12m de{' '}
+                      × valor típico por cota de{' '}
                       <MoneyValue
-                        value={medianPerUnit12m.toFixed(4)}
+                        value={effectivePerUnit.toFixed(4)}
                         maximumFractionDigits={4}
                       />
                     </>
                   ) : null}
                 </p>
+                {usedMarketFallback ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                    <Badge
+                      variant="neutral"
+                      data-testid="asset-income-market-fallback-badge"
+                    >
+                      Estimativa com dados públicos de mercado
+                    </Badge>
+                    <span className="text-[11px] text-muted-foreground">
+                      Provento público dos últimos 12 meses ÷ 12 (sem proventos
+                      manuais nos últimos 12 meses).
+                    </span>
+                  </div>
+                ) : null}
               </div>
 
               <div className="rounded-lg border border-border-subtle bg-background p-3">
@@ -693,6 +749,83 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   Baseada no dia típico dos últimos pagamentos registrados.
                 </p>
               </div>
+
+              {isFii ? (
+                <div
+                  data-testid="asset-fii-simulator"
+                  className="rounded-lg border border-border-subtle bg-background p-3"
+                >
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Simulador rápido de cotas (FII)
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+                      Cotas
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        data-testid="fii-simulator-qty-input"
+                        aria-label="Quantidade de cotas para simular"
+                        value={simQtyInput}
+                        onChange={(event) =>
+                          setSimQtyInput(
+                            event.target.value.replace(/\D/g, '').slice(0, 9),
+                          )
+                        }
+                        className="h-8 w-24 rounded-md border border-border bg-surface px-2 text-sm font-medium tabular-nums text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      />
+                    </label>
+                    <div
+                      role="group"
+                      aria-label="Atalhos de quantidade de cotas"
+                      className="flex flex-wrap gap-1"
+                    >
+                      {[10, 50, 100].map((delta) => (
+                        <button
+                          key={delta}
+                          type="button"
+                          data-testid={`fii-simulator-add-${delta}`}
+                          onClick={() => addSimQty(delta)}
+                          className="rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        >
+                          +{delta}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p
+                    data-testid="fii-simulator-result"
+                    className="mt-2 text-sm font-semibold text-foreground"
+                  >
+                    {simQtyDecimal && simulatedMonthlyIncome ? (
+                      <>
+                        Com{' '}
+                        <MoneyValue
+                          value={simQtyDecimal.toFixed(0)}
+                          kind="quantity"
+                        />{' '}
+                        cotas → estimativa matemática de ~
+                        <MoneyValue
+                          value={simulatedMonthlyIncome.toFixed(2)}
+                          kind="currency"
+                        />
+                        /mês
+                      </>
+                    ) : (
+                      <span className="text-xs font-normal text-muted-foreground">
+                        Informe uma quantidade de cotas para ver a estimativa
+                        matemática.
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Referência histórica pelo valor típico por cota dos últimos
+                    12 meses. Não constitui recomendação nem garantia de
+                    pagamentos futuros.
+                  </p>
+                </div>
+              ) : null}
             </div>
 
             <div className="rounded-lg border border-border-subtle bg-background p-3">

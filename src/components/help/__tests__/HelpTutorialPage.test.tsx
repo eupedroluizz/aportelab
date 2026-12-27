@@ -36,8 +36,8 @@ describe('HelpTutorialPage', () => {
       screen.getByText(/backup sha-256 & assistente de ia/i),
     ).not.toBeNull();
 
-    // Verify all 15 glossary items are present in the DOM
-    expect(GLOSSARY_LIST).toHaveLength(15);
+    // Verify all 19 glossary items are present in the DOM
+    expect(GLOSSARY_LIST).toHaveLength(19);
     for (const entry of GLOSSARY_LIST) {
       expect(
         screen.getByTestId(`glossary-item-${entry.key}`),

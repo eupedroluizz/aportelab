@@ -17,6 +17,8 @@ import { toast } from 'sonner';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { NAV_ITEMS } from '@/components/layout/nav-items';
+import { useExperienceMode } from '@/hooks/useExperienceMode';
+import { cn } from '@/lib/utils';
 import {
   getLocalProfile,
   saveLocalProfile,
@@ -67,6 +69,31 @@ export function SettingsPanel() {
   const [homeGoalDisplay, setHomeGoalDisplay] = React.useState<'value' | 'shares' | 'both'>(
     uiPrefs?.homeGoalDisplay ?? 'value',
   );
+
+  // Perfil de experiência (Essencial | Intermediário | Completo)
+  const { mode: experienceMode, setMode: setExperienceMode } = useExperienceMode();
+
+  const EXPERIENCE_MODES: ReadonlyArray<{
+    id: 'essential' | 'intermediate' | 'complete';
+    label: string;
+    description: string;
+  }> = [
+    {
+      id: 'essential',
+      label: 'Essencial',
+      description: 'Só o necessário: resumos limpos (Quanto tenho, Quanto rendeu, Quanto falta, Quanto recebo por mês) sem jargões avançados.',
+    },
+    {
+      id: 'intermediate',
+      label: 'Intermediário',
+      description: 'Padrão equilibrado: critérios de teto, pesos-alvo, datas e detalhes. É o comportamento atual do app.',
+    },
+    {
+      id: 'complete',
+      label: 'Completo',
+      description: 'Analítico: todas as colunas avançadas liberadas com atalhos de personalização rápida (Essencial / Padrão / Tudo).',
+    },
+  ];
 
   // Local profile & PIN
   const [ownerDisplayName, setOwnerDisplayName] = React.useState(
@@ -453,6 +480,41 @@ export function SettingsPanel() {
                   );
                 })}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Perfil de experiência da interface</Label>
+              <div
+                data-testid="experience-mode-selector"
+                role="radiogroup"
+                aria-label="Perfil de experiência da interface"
+                className="flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
+              >
+                {EXPERIENCE_MODES.map((m) => {
+                  const active = experienceMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      data-testid={`experience-mode-${m.id}`}
+                      onClick={() => setExperienceMode(m.id)}
+                      className={cn(
+                        'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                        active
+                          ? 'bg-primary text-primary-foreground'
+                          : 'text-muted-foreground hover:text-foreground border-transparent hover:border-border/50',
+                      )}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {EXPERIENCE_MODES.find((m) => m.id === experienceMode)?.description}
+              </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">

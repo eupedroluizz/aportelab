@@ -21,7 +21,11 @@ export type GlossaryTermKey =
   | 'magic_number'
   | 'caixinha_deposito'
   | 'caixinha_saque'
-  | 'action_patch';
+  | 'action_patch'
+  | 'carteira_vs_radar'
+  | 'adicionar_vs_aportar'
+  | 'ritmo_meta'
+  | 'renda_mensal_estimada';
 
 export type GlossaryCategory =
   | 'planejamento'
@@ -53,7 +57,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'ciclo_fixo',
     term: 'Ciclo Fixo (Meta por R$)',
     shortDescription:
-      'Você define uma meta em reais (ex.: R$ 5.000) para cada ativo ou para o ciclo da carteira, em vez de trabalhar com porcentagens.',
+      'Você define um valor em reais para alcançar em cada ativo (por exemplo, R$ 1.000 por papel), em vez de trabalhar com porcentagens.',
     detailedDescription:
       'No modo Ciclo Fixo, o foco é preencher valores nominais em reais por ativo (por exemplo, completar R$ 1.000 em cada ativo antes de iniciar um novo ciclo). É útil para quem prefere metas concretas em dinheiro e quer acompanhar o progresso barra por barra.',
     example:
@@ -65,7 +69,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'percentual',
     term: 'Percentual (Peso-Alvo %)',
     shortDescription:
-      'Você define qual porcentagem da carteira cada ativo deve representar (ex.: 20% em Ações, 15% em FIIs) e o app calcula o desvio.',
+      'Você escolhe qual fatia da carteira cada ativo deve ter (por exemplo, 20% em Ações) e o painel mostra o que está abaixo ou acima do combinado.',
     detailedDescription:
       'No modo Percentual, cada ativo da carteira recebe um peso-alvo cuja soma idealmente fecha em 100%. Conforme os preços mudam ou novos aportes entram, o AporteLab mostra quais ativos estão abaixo ou acima da faixa de tolerância configurada por você.',
     example:
@@ -77,7 +81,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'subscricao',
     term: 'Subscrição',
     shortDescription:
-      'Direito de adquirir novas cotas ou ações diretamente em uma oferta do emissor, normalmente por um preço definido no prospecto.',
+      'Quando um fundo ou empresa oferece novas cotas ou ações diretamente para quem já é investidor, normalmente por um preço definido no aviso.',
     detailedDescription:
       'Na subscrição, o investidor que já possui o ativo na data de corte pode exercer o direito de adquirir novas cotas/ações. No AporteLab, registrar uma ordem como Subscrição mantém o cálculo exato do preço médio e separa esse lançamento das compras comuns no mercado secundário.',
     example:
@@ -89,7 +93,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'emolumentos',
     term: 'Emolumentos e Taxas',
     shortDescription:
-      'Taxas operacionais cobradas pela bolsa (B3) e eventual corretagem sobre a ordem; somam-se ao custo de aquisição.',
+      'Pequenas taxas cobradas pela bolsa (B3) e pela corretora em cada ordem; elas entram no custo total da compra.',
     detailedDescription:
       'Ao comprar um ativo, emolumentos, taxa de liquidação e corretagem entram no custo total da operação, elevando ligeiramente o preço médio fiscal. Ao vender, reduzem o valor líquido apurado. Se a corretora tiver taxa zero e você não quiser detalhar centavos, pode informar 0.',
     example:
@@ -101,7 +105,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'sem_backup',
     term: 'Selo "Sem backup"',
     shortDescription:
-      'Seus dados ficam salvos apenas no navegador (Local-First). Este aviso aparece até você exportar um arquivo JSON de segurança.',
+      'Seus dados ficam guardados só neste navegador. Esse aviso lembra você de baixar uma cópia de segurança em arquivo JSON.',
     detailedDescription:
       'O AporteLab não envia sua carteira para servidores externos. Se você limpar os dados do navegador ou trocar de dispositivo sem uma cópia de segurança, pode perder o histórico. Clique no botão Backup no topo para baixar um arquivo JSON verificado com assinatura SHA-256.',
     example:
@@ -113,11 +117,11 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'yoc',
     term: 'Yield on Cost (YoC)',
     shortDescription:
-      'Percentual de proventos recebidos nos últimos 12 meses dividido pelo seu próprio preço médio de compra.',
+      'Mostra quanto você recebeu em proventos nos últimos 12 meses comparado ao preço médio que pagou na compra.',
     detailedDescription:
       'Enquanto o Dividend Yield (DY) compara o provento com a cotação atual de mercado, o Yield on Cost (YoC) mede o retorno em proventos sobre o capital que você efetivamente desembolsou. Ele reflete o histórico do seu preço médio ao longo do tempo.',
     example:
-      'Ex.: Proventos líquidos de R$ 1,20/cota em 12 meses sobre preço médio de R$ 10,00 = YoC de 12,0%.',
+      'Ex.: Proventos líquidos de R$ 1,20/cota nos últimos 12 meses sobre preço médio de R$ 10,00 = YoC de 12,0%.',
     category: 'proventos',
     keywords: ['yield', 'dividendos', 'custo', 'preco medio', 'renda'],
   },
@@ -125,11 +129,11 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'bazin',
     term: 'Critério de Bazin (Preço-Teto)',
     shortDescription:
-      'Fórmula matemática que divide o dividendo anual por ação pelo Dividend Yield mínimo escolhido por você (ex.: 6%).',
+      'Conta matemática que divide o dividendo anual pago por ação pela taxa de dividendos mínima que você escolheu (por exemplo, 6% ao ano).',
     detailedDescription:
       'No método popularizado por Décio Bazin, o preço-teto é calculado como DPA / DY-alvo. O AporteLab usa a taxa-alvo e a base de proventos (média de 5 anos ou últimos 12 meses) configuradas por você apenas como referência matemática objetiva, sem constituir recomendação.',
     example:
-      'Ex.: DPA de R$ 0,90 com DY-alvo de 6% (0,06) resulta em preço-teto matemático de R$ 15,00.',
+      'Ex.: Dividendo anual de R$ 0,90 com meta de 6% (0,06) resulta em preço-teto matemático de R$ 15,00.',
     category: 'indicadores',
     keywords: ['preco teto', 'dpa', 'dividend yield', 'decio bazin', 'valuation'],
   },
@@ -137,7 +141,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'graham',
     term: 'Fórmula de Graham',
     shortDescription:
-      'Cálculo clássico √(22,5 × LPA × VPA) que combina lucro por ação e valor patrimonial por ação em um valor de referência.',
+      'Cálculo clássico que combina lucro por ação e valor patrimonial por ação para estimar um preço de referência matemático.',
     detailedDescription:
       'A fórmula de Benjamin Graham estima um valor intrínseco teórico multiplicando 22,5 pelo Lucro por Ação (LPA) e pelo Valor Patrimonial por Ação (VPA) e extraindo a raiz quadrada. Por segurança matemática, o AporteLab não calcula o valor quando LPA ou VPA são negativos ou zero.',
     example:
@@ -149,11 +153,11 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'pvp',
     term: 'P/VP (Preço sobre Valor Patrimonial)',
     shortDescription:
-      'Razão entre a cotação atual do ativo e o seu Valor Patrimonial por cota ou ação (VP).',
+      'Compara o preço atual na bolsa com o valor contábil do patrimônio por cota ou ação. Abaixo de 1,00 está abaixo do valor patrimonial.',
     detailedDescription:
       'Um P/VP igual a 1,00 indica que a cotação está igual ao valor contábil patrimonial informado. Abaixo de 1,00 indica negociação abaixo do valor patrimonial; acima de 1,00 indica ágio sobre o patrimônio. Muito usado em FIIs e bancos. Se o VP for menor ou igual a zero, o indicador é exibido como indisponível.',
     example:
-      'Ex.: Cota a R$ 95,00 e VP de R$ 100,00 → P/VP = 0,95.',
+      'Ex.: Cota a R$ 95,00 e valor patrimonial de R$ 100,00 → P/VP = 0,95.',
     category: 'indicadores',
     keywords: ['valor patrimonial', 'vp', 'fii', 'multiplo', 'valuation'],
   },
@@ -161,7 +165,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'jcp',
     term: 'JCP (Juros sobre Capital Próprio)',
     shortDescription:
-      'Tipo de provento pago por empresas brasileiras sujeito a Imposto de Renda retido na fonte.',
+      'Tipo de provento pago por empresas brasileiras que já vem com Imposto de Renda descontado na fonte antes de cair na conta.',
     detailedDescription:
       'Diferente dos dividendos isentos, o JCP sofre retenção de IR na fonte na data de pagamento. Seguindo a legislação brasileira (LC 224/2025), o AporteLab aplica automaticamente 15% de IRRF para pagamentos até 31/12/2025 e 17,5% a partir de 01/01/2026 para apurar o valor líquido.',
     example:
@@ -173,7 +177,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'data_com',
     term: 'Data-Com (e Data-Ex)',
     shortDescription:
-      'Último dia de pregão em que você precisa ter o ativo em carteira para ter direito ao provento anunciado.',
+      'Último dia de pregão em que você precisa terminar com o ativo em carteira para receber aquele provento anunciado.',
     detailedDescription:
       'Quem encerra o pregão da Data-Com com o ativo em custódia garante o recebimento daquele dividendo, JCP ou rendimento de FII. No pregão seguinte (Data-Ex), o ativo passa a negociar sem direito àquele provento específico.',
     example:
@@ -185,7 +189,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'magic_number',
     term: 'Magic Number (Número Mágico)',
     shortDescription:
-      'Quantidade estimada de cotas necessária para que o provento mensal do ativo adquira 1 nova cota dele mesmo.',
+      'Quantas cotas você precisaria ter para que o rendimento mensal do próprio ativo pague o preço de 1 nova cota.',
     detailedDescription:
       'Calculado dividindo a cotação atual pelo último provento por cota (arredondado para cima). É uma métrica educativa popular entre investidores de FIIs para visualizar o efeito de reinvestimento de proventos. Quando o provento é zero, o cálculo fica indisponível.',
     example:
@@ -197,7 +201,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'caixinha_deposito',
     term: 'Depósito na Caixinha (Caixa)',
     shortDescription:
-      'Entrada de dinheiro novo na sua reserva de caixa da carteira, disponível para futuras compras.',
+      'Dinheiro novo que você guarda na reserva da carteira para usar em compras futuras, sem comprar nenhum ativo agora.',
     detailedDescription:
       'Registrar um depósito aumenta o saldo de caixa da carteira sem comprar um ativo imediatamente. Esse valor pode ser usado depois para financiar ordens de compra (evitando duplicidade com novos aportes) e manter o livro-caixa reconciliado.',
     example:
@@ -209,7 +213,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'caixinha_saque',
     term: 'Saque da Caixinha (Caixa)',
     shortDescription:
-      'Retirada de dinheiro do saldo de caixa da carteira para sua conta bancária ou uso externo.',
+      'Retirada de dinheiro do saldo livre da carteira para sua conta bancária, sem mexer nas ações ou FIIs que você já tem.',
     detailedDescription:
       'Registrar um saque reduz o saldo disponível na caixinha sem alterar suas posições em ações ou FIIs. Serve para manter o saldo de caixa do AporteLab sincronizado com o dinheiro que realmente permanece na corretora.',
     example:
@@ -221,13 +225,61 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'action_patch',
     term: 'Action Patch (JSON da IA)',
     shortDescription:
-      'Pacote JSON estruturado e validado que um assistente de IA gera para sugerir alterações na sua carteira com prévia e Desfazer.',
+      'Arquivo JSON estruturado que um assistente de IA gera para propor ajustes na carteira; você revisa a prévia e pode desfazer depois.',
     detailedDescription:
       'Em vez de dar acesso direto ao seu banco de dados, você exporta o AI Context Pack (inclusive no Modo Zen sem valores em R$), conversa com a IA de sua preferência e importa o Action Patch retornado. O AporteLab valida todas as operações contra o schema oficial, exibe o diff completo antes de aplicar e permite desfazer.',
     example:
       'Ex.: Pedir à IA para ajustar pesos-alvo ou cadastrar 3 novos ativos via JSON validado.',
     category: 'seguranca_ia',
     keywords: ['ia', 'json', 'patch', 'automacao', 'diff', 'undo'],
+  },
+  carteira_vs_radar: {
+    key: 'carteira_vs_radar',
+    term: 'Carteira-Alvo vs. Radar (Favoritos)',
+    shortDescription:
+      'Carteira-Alvo entra nas suas metas e porcentagens planejadas; Radar serve apenas para acompanhar o preço sem mexer nas metas.',
+    detailedDescription:
+      'Ao cadastrar um ativo, você escolhe se ele faz parte da Carteira-Alvo (contabilizado na soma de 100% dos pesos-alvo ou no Ciclo Fixo) ou se fica no Radar / Favoritos (lista de observação). Você pode mover um ativo do Radar para a Carteira-Alvo quando quiser.',
+    example:
+      'Ex.: Deixar um ETF novo no Radar para acompanhar a cotação antes de dar um peso-alvo a ele.',
+    category: 'planejamento',
+    keywords: ['carteira', 'radar', 'watchlist', 'favoritos', 'metas', 'peso'],
+  },
+  adicionar_vs_aportar: {
+    key: 'adicionar_vs_aportar',
+    term: 'Adicionar Ativo vs. Registrar Aporte',
+    shortDescription:
+      'Adicionar Ativo só cadastra o papel para acompanhar e definir metas; para registrar uma compra real com quantidade e preço, use "+ Novo Aporte".',
+    detailedDescription:
+      'Cadastrar um ativo cria a ficha dele na carteira ou no radar com quantidade zero até você lançar uma operação. Quando você efetivamente compra ou vende cotas na corretora, o registro é feito em "+ Novo Aporte" (Lançamentos), o que atualiza quantidade, preço médio e saldo da caixinha.',
+    example:
+      'Ex.: Primeiro cadastre PETR4 como ativo; depois registre a compra de 10 ações em "+ Novo Aporte".',
+    category: 'operacoes',
+    keywords: ['adicionar', 'aportar', 'compra', 'cadastro', 'lancamento'],
+  },
+  ritmo_meta: {
+    key: 'ritmo_meta',
+    term: 'Ritmo da Meta',
+    shortDescription:
+      'Mostra quanto você precisa juntar por mês ou por semana, em média, para atingir o valor da meta até a data escolhida.',
+    detailedDescription:
+      'O cálculo pega o valor que ainda falta para completar a sua meta personalizada e divide de forma linear pelos meses ou semanas restantes até a data-alvo informada. É uma conta puramente matemática para ajudar no seu planejamento mensal, sem considerar rentabilidade futura.',
+    example:
+      'Ex.: Faltando R$ 1.200 para uma meta daqui a 6 meses → ritmo estimado de R$ 200 por mês.',
+    category: 'planejamento',
+    keywords: ['ritmo', 'meta', 'prazo', 'mensal', 'semanal', 'planejamento'],
+  },
+  renda_mensal_estimada: {
+    key: 'renda_mensal_estimada',
+    term: 'Renda Mensal Estimada',
+    shortDescription:
+      'Estimativa matemática de quanto um ativo pode pagar por mês multiplicando suas cotas pelo valor típico pago por cota nos últimos 12 meses.',
+    detailedDescription:
+      'Para calcular o valor típico por cota, o AporteLab ordena os pagamentos dos últimos 12 meses e usa o valor central (o que evita distorções por um mês fora do padrão). Quando ainda não há pagamentos manuais registrados, o app pode usar a média mensal de dados públicos de mercado. Trata-se apenas de referência histórica, sem garantia de pagamentos futuros.',
+    example:
+      'Ex.: 50 cotas × R$ 0,80 típicos por cota = estimativa matemática de R$ 40,00 por mês.',
+    category: 'proventos',
+    keywords: ['renda', 'mensal', 'estimada', 'valor tipico', 'mediana', 'fii', 'proventos'],
   },
 };
 

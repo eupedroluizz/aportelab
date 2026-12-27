@@ -44,16 +44,30 @@ function inferAssetClass(
   if (normalizedType === 'bdr') {
     return 'BDR';
   }
-  if (normalizedType === 'fund') {
-    if (
-      normalizedName.includes('etf') ||
-      normalizedName.includes('fundo de indice') ||
-      normalizedName.includes('fundo de índice') ||
-      normalizedName.includes('ishares') ||
-      normalizedName.includes('it now')
-    ) {
-      return 'ETF';
-    }
+  if (
+    normalizedType === 'etf' ||
+    normalizedName.includes('etf') ||
+    normalizedName.includes('fundo de indice') ||
+    normalizedName.includes('fundo de índice') ||
+    normalizedName.includes('ishares') ||
+    normalizedName.includes('it now') ||
+    normalizedName.includes('investo') ||
+    normalizedName.includes('hashdex') ||
+    normalizedName.includes('nu asset') ||
+    normalizedName.includes('nu renda') ||
+    normalizedName.includes('nu ibov') ||
+    normalizedName.includes('buena vista') ||
+    normalizedName.includes('qr cme')
+  ) {
+    return 'ETF';
+  }
+  if (
+    normalizedType === 'fund' ||
+    normalizedName.includes('fiagro') ||
+    normalizedName.includes('fi-infra') ||
+    normalizedName.includes('fii') ||
+    normalizedName.includes('fundo imobili')
+  ) {
     return 'FII';
   }
   if (normalizedType === 'stock') {
@@ -65,6 +79,33 @@ function inferAssetClass(
   return 'STOCK';
 }
 
+function inferSector(
+  assetClass: B3CatalogAssetClass,
+  rawSector?: string,
+  name?: string,
+): string {
+  const normalizedName = (name ?? '').toLowerCase();
+  if (assetClass === 'FII') {
+    if (normalizedName.includes('fiagro')) {
+      return 'Fiagro';
+    }
+    if (
+      normalizedName.includes('fi-infra') ||
+      normalizedName.includes('infraestrutura') ||
+      normalizedName.includes('infra ')
+    ) {
+      return 'FI-Infra';
+    }
+  }
+  if (typeof rawSector === 'string' && rawSector.trim().length > 0) {
+    return rawSector.trim();
+  }
+  if (assetClass === 'FII') return 'Fundo Imobiliário';
+  if (assetClass === 'ETF') return 'ETF';
+  if (assetClass === 'BDR') return 'BDR';
+  return 'Outros';
+}
+
 async function fetchBrapiEnrichment(): Promise<B3CatalogEntry[]> {
   if (process.env.APORTELAB_SKIP_LIVE_CATALOG === '1') {
     return [];
@@ -73,14 +114,13 @@ async function fetchBrapiEnrichment(): Promise<B3CatalogEntry[]> {
   const url = new URL('https://brapi.dev/api/quote/list');
   url.searchParams.set('sortBy', 'volume');
   url.searchParams.set('sortOrder', 'desc');
-  url.searchParams.set('limit', '200');
   if (token) {
     url.searchParams.set('token', token);
   }
 
   try {
     const response = await fetch(url.toString(), {
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(15000),
       headers: { accept: 'application/json' },
     });
     if (!response.ok) {
@@ -101,16 +141,7 @@ async function fetchBrapiEnrichment(): Promise<B3CatalogEntry[]> {
           : ticker;
       const assetClass = inferAssetClass(ticker, item.type, name);
       if (!assetClass) continue;
-      const sector =
-        typeof item.sector === 'string' && item.sector.trim().length > 0
-          ? item.sector.trim()
-          : assetClass === 'FII'
-            ? 'Fundo Imobiliário'
-            : assetClass === 'ETF'
-              ? 'ETF'
-              : assetClass === 'BDR'
-                ? 'BDR'
-                : 'Outros';
+      const sector = inferSector(assetClass, item.sector, name);
       entries.push({ ticker, name, assetClass, sector });
     }
     return entries;

@@ -18,6 +18,7 @@ import {
 } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { ChartSkeleton, KpiSkeleton } from '@/components/shared/Skeletons';
 import { cn } from '@/lib/utils';
@@ -117,7 +118,9 @@ export function EvolutionPage() {
     }
     const tickerOf = (assetId: string) =>
       state.assets.find((item) => item.id === assetId)?.ticker ?? '—';
-    const confirmed = buildConfirmedEntries(state.dividends, tickerOf);
+    const classOf = (assetId: string) =>
+      state.assets.find((item) => item.id === assetId)?.assetClass;
+    const confirmed = buildConfirmedEntries(state.dividends, tickerOf, classOf);
 
     const dividendsByAsset = new Map<string, DividendEvent[]>();
     for (const dividend of state.dividends) {
@@ -157,6 +160,7 @@ export function EvolutionPage() {
         ticker: tickerOf(assetId),
         qty,
         dividends,
+        assetClass: classOf(assetId),
       });
     }
 
@@ -288,8 +292,9 @@ export function EvolutionPage() {
             data-testid="evolution-kpi-renda-estimada"
             className="rounded-xl border border-border bg-surface p-4"
           >
-            <p className="text-xs font-medium text-muted-foreground">
-              Renda Mensal Estimada
+            <p className="flex flex-wrap items-center gap-1 text-xs font-medium text-muted-foreground">
+              <span>Renda Mensal Estimada</span>
+              <GlossaryHelp termKey="renda_mensal_estimada" />
             </p>
             <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
               <MoneyValue
@@ -299,7 +304,7 @@ export function EvolutionPage() {
             </p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               {income.hasEstimate
-                ? 'Qtd atual × mediana 12m dos proventos. Estimativa matemática com base no histórico recente.'
+                ? 'Qtd atual × valor típico por cota dos últimos 12 meses. Estimativa matemática com base no histórico recente.'
                 : 'Sem histórico de proventos + posição para estimar.'}
             </p>
           </div>
@@ -368,8 +373,8 @@ export function EvolutionPage() {
             Consolidado da carteira: <strong className="font-medium">Confirmado</strong>{' '}
             = registrado em Lançamentos;{' '}
             <strong className="font-medium">Projetado</strong> = estimativa
-            matemática com base no histórico recente (mediana de 12 meses ×
-            quantidade atual, no dia típico de pagamento).
+            matemática com base no histórico recente (valor típico por cota dos
+            últimos 12 meses × quantidade atual, no dia típico de pagamento).
           </p>
         </div>
         <DividendCalendar

@@ -3,7 +3,9 @@
 import * as React from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
 
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { Button } from '@/components/ui/button';
 import {
@@ -78,6 +80,7 @@ export function AddAssetDialog({
   trigger,
 }: AddAssetDialogProps) {
   const { portfolio } = useAppWorkspace();
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = React.useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -258,6 +261,12 @@ export function AddAssetDialog({
         `Ativo ${normalizedTicker} adicionado ${
           status === 'portfolio' ? 'à Carteira-Alvo' : 'ao Radar (Watchlist)'
         }.`,
+        {
+          action: {
+            label: 'Registrar 1º aporte agora',
+            onClick: () => router.push('/lancamentos?novo=1'),
+          },
+        },
       );
       handleOpenChange(false);
     } finally {
@@ -288,6 +297,7 @@ export function AddAssetDialog({
             critério matemático definido por você.
           </DialogDescription>
         </DialogHeader>
+        <GlossaryHelp termKey="adicionar_vs_aportar" />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -332,6 +342,7 @@ export function AddAssetDialog({
                 <option value="portfolio">Carteira-Alvo</option>
                 <option value="watchlist">Radar (Watchlist)</option>
               </select>
+              <GlossaryHelp termKey="carteira_vs_radar" />
             </div>
 
             <div className="space-y-1.5">

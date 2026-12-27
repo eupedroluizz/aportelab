@@ -10,22 +10,299 @@ import Decimal from 'decimal.js';
 
 import {
   addMonthsToCivilDate,
+  civilDateToEpochDay,
   getTodayCivilDateSaoPaulo,
   isValidCivilDate,
   parseCivilDateParts,
 } from '@/lib/finance/decimal';
-import type { DividendEvent } from '@/lib/domain/types';
+import type { AssetClass, DividendEvent } from '@/lib/domain/types';
 
 export type DividendEntryStatus = 'Confirmado' | 'Projetado';
 
 export interface DividendCalendarEntry {
   /** Civil date "YYYY-MM-DD" of the payment (or projected payment). */
   date: string;
+  /**
+   * Optional ex-dividend civil date ("data-com" is the day before the ex-date;
+   * the ex-date is the canonical date used by the "Por Data-Com" view).
+   */
+  exDate?: string;
   status: DividendEntryStatus;
   assetId: string;
   ticker: string;
+  /** Asset class used by the calendar class filter (Todos / FIIs / Ações). */
+  assetClass?: AssetClass;
   /** Decimal string of the amount (net for confirmed, estimate for projected). */
   amount: string;
+}
+
+/** Sunday-first weekday header with all 7 columns (DOM–SÁB). */
+export const WEEKDAY_LABELS = [
+  'DOM',
+  'SEG',
+  'TER',
+  'QUA',
+  'QUI',
+  'SEX',
+  'SÁB',
+] as const;
+
+export type WeekdayLabel = (typeof WEEKDAY_LABELS)[number];
+
+export interface CalendarMonthGrid {
+  /** Civil month key "YYYY-MM". */
+  monthKey: string;
+  year: number;
+  /** 1..12 */
+  month: number;
+  daysInMonth: number;
+  /** Sunday-first column index (0..6) of day 1; equals number of leading blanks. */
+  leadingBlanks: number;
+  firstWeekdayIndex: number;
+  firstWeekdayLabel: WeekdayLabel;
+  weekdayLabels: readonly WeekdayLabel[];
+}
+
+/**
+ * Pure civil-calendar grid descriptor for a "YYYY-MM" month key.
+ *
+ * Uses integer epoch-day arithmetic only (never `new Date("YYYY-MM-DD")`):
+ * 1970-01-01 was a Thursday (Sunday-first column 4), so the weekday column
+ * of any civil date is `((civilDateToEpochDay(date) + 4) % 7 + 7) % 7`.
+ */
+export function getCalendarMonthGrid(
+  monthKey: string,
+): CalendarMonthGrid | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (!Number.isInteger(year) || month < 1 || month > 12) return null;
+  const firstDate = `${monthKey}-01`;
+  if (!isValidCivilDate(firstDate)) return null;
+
+  const firstEpochDay = civilDateToEpochDay(firstDate);
+  const leadingBlanks = (((firstEpochDay + 4) % 7) + 7) % 7;
+  const nextMonthFirst = addMonthsToCivilDate(firstDate, 1);
+  const daysInMonth = civilDateToEpochDay(nextMonthFirst) - firstEpochDay;
+  const firstWeekdayLabel = WEEKDAY_LABELS[leadingBlanks] ?? 'DOM';
+
+  return {
+    monthKey,
+    year,
+    month,
+    daysInMonth,
+    leadingBlanks,
+    firstWeekdayIndex: leadingBlanks,
+    firstWeekdayLabel,
+    weekdayLabels: WEEKDAY_LABELS,
+  };
+}
+
+/** Sunday-first column (0..6) of a valid civil date. */
+export function civilDateWeekdayColumn(date: string): number | null {
+  if (!isValidCivilDate(date)) return null;
+  return (((civilDateToEpochDay(date) + 4) % 7) + 7) % 7;
+}
+
+export type CalendarDateMode = 'payment' | 'exDate';
+export type CalendarClassFilter = 'all' | 'fii' | 'stock';
+
+export interface CalendarFilterOptions {
+  /** "payment" groups by pay date; "exDate" groups by ex-date (data-com base). */
+  mode?: CalendarDateMode;
+  /** "all" (Todos) | "fii" (FIIs) | "stock" (Ações). */
+  classFilter?: CalendarClassFilter;
+}
+
+/**
+ * Effective date of an entry for the selected calendar mode. In "exDate"
+ * mode entries without a valid ex-date fall back to the payment date so no
+ * recorded payable is silently dropped.
+ */
+export function entryEffectiveDate(
+  entry: DividendCalendarEntry,
+  mode: CalendarDateMode = 'payment',
+): string {
+  if (mode === 'exDate' && entry.exDate && isValidCivilDate(entry.exDate)) {
+    return entry.exDate;
+  }
+  return entry.date;
+}
+
+export function matchesClassFilter(
+  entry: DividendCalendarEntry,
+  classFilter: CalendarClassFilter,
+): boolean {
+  if (classFilter === 'all') return true;
+  if (classFilter === 'fii') return entry.assetClass === 'FII';
+  if (classFilter === 'stock') return entry.assetClass === 'STOCK';
+  return true;
+}
+
+/** Filters entries by asset class only (date mode is applied when grouping). */
+export function filterCalendarEntries(
+  entries: ReadonlyArray<DividendCalendarEntry>,
+  options: CalendarFilterOptions = {},
+): DividendCalendarEntry[] {
+  const classFilter = options.classFilter ?? 'all';
+  return entries.filter((entry) => matchesClassFilter(entry, classFilter));
+}
+
+/**
+ * Entries belonging to `monthKey` for the selected mode and class filter,
+ * chronologically sorted by effective date then ticker.
+ */
+export function filterEntriesForMonth(
+  entries: ReadonlyArray<DividendCalendarEntry>,
+  monthKey: string,
+  options: CalendarFilterOptions = {},
+): DividendCalendarEntry[] {
+  const mode = options.mode ?? 'payment';
+  return filterCalendarEntries(entries, options)
+    .filter((entry) => entryEffectiveDate(entry, mode).slice(0, 7) === monthKey)
+    .slice()
+    .sort((a, b) => {
+      const byDate = entryEffectiveDate(a, mode).localeCompare(
+        entryEffectiveDate(b, mode),
+      );
+      if (byDate !== 0) return byDate;
+      return a.ticker.localeCompare(b.ticker);
+    });
+}
+
+export interface CalendarTotals {
+  confirmed: string;
+  projected: string;
+  total: string;
+  count: number;
+}
+
+function safeAmount(value: string): Decimal | null {
+  try {
+    const amount = new Decimal(value);
+    return amount.isFinite() ? amount : null;
+  } catch {
+    return null;
+  }
+}
+
+function toMoneyString(value: Decimal): string {
+  return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+}
+
+/** Exact decimal totals for a set of entries (Confirmado + Projetado). */
+export function summarizeEntries(
+  entries: ReadonlyArray<DividendCalendarEntry>,
+): CalendarTotals {
+  let confirmed = new Decimal(0);
+  let projected = new Decimal(0);
+  for (const entry of entries) {
+    const amount = safeAmount(entry.amount);
+    if (!amount) continue;
+    if (entry.status === 'Confirmado') confirmed = confirmed.plus(amount);
+    else if (entry.status === 'Projetado') projected = projected.plus(amount);
+  }
+  return {
+    confirmed: toMoneyString(confirmed),
+    projected: toMoneyString(projected),
+    total: toMoneyString(confirmed.plus(projected)),
+    count: entries.length,
+  };
+}
+
+export function summarizeMonth(
+  entries: ReadonlyArray<DividendCalendarEntry>,
+  monthKey: string,
+  options: CalendarFilterOptions = {},
+): CalendarTotals {
+  return summarizeEntries(filterEntriesForMonth(entries, monthKey, options));
+}
+
+export interface CalendarMonthSummary extends CalendarTotals {
+  monthKey: string;
+  /** 1..12 */
+  month: number;
+}
+
+/** 12 monthly summaries (jan..dez) for the selected year and filters. */
+export function buildAnnualSummary(
+  entries: ReadonlyArray<DividendCalendarEntry>,
+  year: number,
+  options: CalendarFilterOptions = {},
+): CalendarMonthSummary[] {
+  const rows: CalendarMonthSummary[] = [];
+  for (let month = 1; month <= 12; month += 1) {
+    const monthKey = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+    const totals = summarizeMonth(entries, monthKey, options);
+    rows.push({ monthKey, month, ...totals });
+  }
+  return rows;
+}
+
+/** Sums the 12 monthly rows produced by `buildAnnualSummary`. */
+export function summarizeAnnualRows(
+  rows: ReadonlyArray<CalendarMonthSummary>,
+): CalendarTotals {
+  let confirmed = new Decimal(0);
+  let projected = new Decimal(0);
+  let count = 0;
+  for (const row of rows) {
+    confirmed = confirmed.plus(safeAmount(row.confirmed) ?? 0);
+    projected = projected.plus(safeAmount(row.projected) ?? 0);
+    count += row.count;
+  }
+  return {
+    confirmed: toMoneyString(confirmed),
+    projected: toMoneyString(projected),
+    total: toMoneyString(confirmed.plus(projected)),
+    count,
+  };
+}
+
+/**
+ * Monthly per-unit estimate derived from public 12-month dividend-per-share
+ * data (`dpa12m / 12`). Used only as a fallback for FIIs without manually
+ * recorded dividends in the last 12 months. Neutral mathematical reference.
+ */
+export function monthlyPerUnitFromPublicDpa(
+  dpa12m: string | null | undefined,
+): Decimal | null {
+  if (!dpa12m) return null;
+  const dpa = safeAmount(dpa12m);
+  if (!dpa || !dpa.gt(0)) return null;
+  return dpa.div(12);
+}
+
+/**
+ * Exact monthly income estimate = quantity × per-unit monthly estimate,
+ * rounded half-up to 2 decimal places. Returns null for invalid inputs.
+ */
+export function estimateMonthlyIncome(
+  perUnitMonthly: Decimal | null | undefined,
+  qty: string | number | null | undefined,
+): Decimal | null {
+  if (!perUnitMonthly || !perUnitMonthly.isFinite() || !perUnitMonthly.gt(0)) {
+    return null;
+  }
+  if (qty === null || qty === undefined || qty === '') return null;
+  try {
+    const quantity = new Decimal(qty);
+    if (!quantity.isFinite() || !quantity.gt(0)) return null;
+    return quantity
+      .times(perUnitMonthly)
+      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  } catch {
+    return null;
+  }
+}
+
+/** Convenience wrapper: `qty × (dpa12m / 12)` with exact decimal math. */
+export function estimateMonthlyIncomeFromPublicDpa(
+  dpa12m: string | null | undefined,
+  qty: string | number | null | undefined,
+): Decimal | null {
+  return estimateMonthlyIncome(monthlyPerUnitFromPublicDpa(dpa12m), qty);
 }
 
 /**
@@ -149,12 +426,15 @@ export function nextProbablePayDate(
 export function buildConfirmedEntries(
   dividends: ReadonlyArray<DividendEvent>,
   tickerOf: (assetId: string) => string,
+  classOf?: (assetId: string) => AssetClass | undefined,
 ): DividendCalendarEntry[] {
   return dividends.map((dividend) => ({
     date: dividend.payDate,
+    ...(dividend.exDate ? { exDate: dividend.exDate } : {}),
     status: 'Confirmado' as const,
     assetId: dividend.assetId,
     ticker: tickerOf(dividend.assetId),
+    ...(classOf ? { assetClass: classOf(dividend.assetId) } : {}),
     amount: dividend.netAmount,
   }));
 }
@@ -165,6 +445,7 @@ export interface ProjectedAssetInput {
   /** Current held quantity as a decimal string. */
   qty: string;
   dividends: ReadonlyArray<DividendEvent>;
+  assetClass?: AssetClass;
 }
 
 /**
@@ -221,6 +502,7 @@ export function buildProjectedEntries(
         status: 'Projetado',
         assetId: input.assetId,
         ticker: input.ticker,
+        ...(input.assetClass ? { assetClass: input.assetClass } : {}),
         amount: amount.toFixed(2),
       });
     }

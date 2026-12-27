@@ -16,7 +16,7 @@ export function DemoBanner({ onExit, isExiting = false }: DemoBannerProps) {
     <div
       data-testid="demo-banner"
       role="note"
-      className="sticky top-14 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warning/30 bg-warning-bg px-3 py-2 text-center text-xs font-medium text-warning"
+      className="sticky top-14 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border-subtle bg-amber-950 dark:bg-amber-950 px-3 py-2 text-center text-xs font-medium text-white"
     >
       <span className="flex items-center gap-1.5">
         <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />

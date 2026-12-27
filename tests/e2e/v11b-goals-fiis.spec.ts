@@ -265,4 +265,91 @@ test.describe('v1.1b: Schema v2, Metas v2, Carteira, FIIs, Lançamentos & Person
     await page.getByTestId('toggle-widget-watchlist').click();
     await page.getByTestId('settings-save-btn').click();
   });
+
+  test('v1.1b-polish: validates 7-day DOM-SÁB calendar, 375px mobile list, calendar filters, experience modes, and ritmo_meta / carteira_vs_radar popovers', async ({
+    page,
+    isMobile,
+  }) => {
+    await installMarketMocks(page);
+
+    // 1. Calendar on /evolucao?demo=1: 7 weekdays DOM..SÁB (with SEG), filters, totals & mobile 375px no-overflow
+    await page.goto('/evolucao?demo=1');
+    await waitForAppReady(page);
+
+    await expect(page.getByTestId('calendar-month-total')).toBeVisible();
+    await expect(page.getByTestId('calendar-annual-summary')).toBeVisible();
+    await expect(page.getByTestId('calendar-mobile-list')).toBeVisible();
+
+    if (isMobile) {
+      // Mobile 375px: verify no horizontal overflow and chronological list renders cleanly
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      );
+      expect(hasOverflow).toBe(false);
+    } else {
+      const weekdayHeaders = await page
+        .getByTestId('calendar-weekday-header')
+        .allInnerTexts();
+      expect(weekdayHeaders).toEqual([
+        'DOM',
+        'SEG',
+        'TER',
+        'QUA',
+        'QUI',
+        'SEX',
+        'SÁB',
+      ]);
+    }
+
+    // Toggle calendar filters: Por pagamento / Por Data-Com & Todos / FIIs / Ações
+    await page.getByTestId('calendar-filter-mode-exDate').click();
+    await page.getByTestId('calendar-filter-mode-payment').click();
+    await page.getByTestId('calendar-filter-class-fii').click();
+    await page.getByTestId('calendar-filter-class-stock').click();
+    await page.getByTestId('calendar-filter-class-all').click();
+
+    // 2. Experience Mode switching (Essencial | Intermediário | Completo) in /carteira
+    await page.goto('/carteira?demo=1');
+    await waitForAppReady(page);
+
+    await expect(page.getByTestId('experience-mode-selector')).toBeVisible();
+    await page.getByTestId('experience-mode-essential').click();
+    await page.getByTestId('experience-mode-complete').click();
+    await page.getByTestId('experience-mode-intermediate').click();
+
+    // 3. Popover of ritmo_meta in /metas (after configuring a targetDate so pace badge renders)
+    await page.goto('/metas?demo=1');
+    await waitForAppReady(page);
+
+    await page.getByTestId('goal-input-basis-FIIP11').selectOption('SHARES');
+    await page.getByTestId('goal-input-shares-FIIP11').fill('100');
+    await page.getByTestId('goal-input-date-FIIP11').fill('2027-12-31');
+    await page.getByTestId('goal-save-FIIP11').click();
+
+    const ritmoHelpBtn = page.getByTestId('glossary-help-ritmo_meta').first();
+    await expect(ritmoHelpBtn).toBeVisible();
+    await ritmoHelpBtn.click();
+    await expect(
+      page.locator('[data-slot="popover-content"]').getByText('Ritmo da Meta', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // 4. Popover of carteira_vs_radar in AddAssetDialog
+    await page.getByTestId('header-add-asset-btn').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const radarHelpBtn = page
+      .getByTestId('glossary-help-carteira_vs_radar')
+      .first();
+    await expect(radarHelpBtn).toBeVisible();
+    await radarHelpBtn.click();
+    await expect(
+      page
+        .locator('[data-slot="popover-content"]')
+        .getByText('Carteira-Alvo vs. Radar (Favoritos)', { exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+  });
 });
