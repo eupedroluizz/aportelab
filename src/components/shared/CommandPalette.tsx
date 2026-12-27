@@ -36,6 +36,17 @@ export function CommandPalette() {
 
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (open) {
+      const id = window.requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [open]);
 
   const state = portfolio.state;
   const assets = state?.assets ?? [];
@@ -133,7 +144,7 @@ export function CommandPalette() {
 
         <div className="flex items-center border-b border-border px-3 py-2.5">
           <input
-            autoFocus
+            ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Digite para buscar telas, ativos ou ações (Ctrl+K)..."

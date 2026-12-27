@@ -426,7 +426,7 @@ test.describe('Pre-Launch Exploratory QA Suite (Cases A-E)', () => {
       };
     };
     expect(exportedEnvelope.app).toBe('aportelab');
-    expect(exportedEnvelope.schemaVersion).toBe(1);
+    expect(exportedEnvelope.schemaVersion).toBe(2);
     expect(exportedEnvelope.payload.portfolio.name).toBe('Carteira QA Backup');
     expect(exportedEnvelope.payload.assets).toHaveLength(1);
     expect(exportedEnvelope.payload.orders).toHaveLength(1);

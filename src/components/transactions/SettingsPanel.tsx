@@ -309,11 +309,10 @@ export function SettingsPanel() {
 
   const homeWidgets = [
     { id: 'kpis', label: 'KPIs e Patrimônio' },
-    { id: 'goal-deficit', label: 'Déficit e Metas do Ciclo' },
     { id: 'allocation', label: 'Gráfico de Alocação por Classe' },
-    { id: 'challenge', label: 'Caixinha de Desafio (Desafio dos Aportes)' },
+    { id: 'goal-deficit', label: 'Déficit e Metas do Ciclo' },
+    { id: 'positions', label: 'Tabela de Posições da Carteira' },
     { id: 'watchlist', label: 'Watchlist / Radar' },
-    { id: 'recent-sessions', label: 'Sessões de Aporte Recentes' },
   ];
 
   return (
