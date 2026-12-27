@@ -583,6 +583,66 @@ export function SettingsPanel() {
             </div>
           </div>
 
+          {/* Monthly Planning Section */}
+          <div className="border-t border-border pt-4 mt-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="size-4 text-primary" />
+              <h3 className="text-sm font-semibold">Planejamento Mensal &amp; Cascata</h3>
+            </div>
+            <div className="space-y-3 rounded-lg border border-border p-3">
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  data-testid="toggle-monthly-planning"
+                  checked={state.monthlyPlanning?.enabled ?? false}
+                  onChange={async (e) => {
+                    const nextEnabled = e.target.checked;
+                    try {
+                      await portfolio.updatePortfolio((current) => ({
+                        ...current,
+                        monthlyPlanning: {
+                          ...current.monthlyPlanning,
+                          enabled: nextEnabled,
+                        },
+                      }));
+                      if (nextEnabled) {
+                        toast.success('Planejamento Mensal & Cascata ativado.');
+                      } else {
+                        toast.success('Planejamento Mensal desativado.');
+                      }
+                    } catch (cause) {
+                      toast.error(
+                        cause instanceof Error
+                          ? cause.message
+                          : 'Não foi possível alterar a configuração.',
+                      );
+                    }
+                  }}
+                  className="mt-0.5 size-4 accent-primary"
+                />
+                <div>
+                  <Label htmlFor="toggle-monthly-planning" className="text-sm font-normal cursor-pointer">
+                    Ativar Planejamento Mensal &amp; Cascata
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Controle receitas recorrentes, distribua via cascata (waterfall) e 
+                    planeje saques mensais. Ativa também a aba &#x201c;Impostos&#x201D; no menu lateral.
+                  </p>
+                </div>
+              </div>
+              {state.monthlyPlanning?.enabled ? (
+                <div className="mt-2 text-xs text-muted-foreground">
+                  <p>Status: <span className="text-positive">Ativado</span></p>
+                  <p className="mt-1">
+                    Fontes de renda: {state.monthlyPlanning.incomeSources?.length ?? 0} |
+                    Regras de despesa: {state.monthlyPlanning.expenseRules?.length ?? 0} |
+                    Cascata: {state.monthlyPlanning.waterfalls?.length ?? 0}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
           <div className="border-t border-border pt-4 mt-4 space-y-4">
             <div className="flex items-center gap-2">
               <User className="size-4 text-primary" />

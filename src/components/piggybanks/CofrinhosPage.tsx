@@ -51,6 +51,7 @@ import {
   TransferModal,
   type BuiltEntries,
 } from './CofrinhosModals';
+import { MonthlyPlanningTab } from './MonthlyPlanningTab';
 
 type GroupBy = 'none' | 'scope' | 'category';
 
@@ -853,6 +854,12 @@ export function CofrinhosPage() {
             Evolução detalhada
             <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
+          <Link
+            href="/impostos"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Impostos
+          </Link>
           <Button
             type="button"
             size="sm"
@@ -1096,6 +1103,40 @@ export function CofrinhosPage() {
         today={today}
         onDeleteEntry={deleteLedgerEntry}
       />
+
+      {/* Monthly Planning Section */}
+      <section className="space-y-4">
+        <h3 className="text-sm font-semibold text-foreground">
+          Planejamento Mensal &amp; Cascata
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Controle receitas recorrentes, distribua via cascata (waterfall) e planeje saques mensais.
+          Ative a funcionalidade em{" "}
+          <a
+            href="/impostos"
+            className="font-medium text-primary hover:underline"
+          >
+            Impostos
+          </a>
+          .
+        </p>
+        <MonthlyPlanningTab
+          enabled={state.monthlyPlanning?.enabled ?? false}
+          piggyBanks={state.piggyBanks}
+          entries={state.piggyBankEntries}
+          monthlyPlanning={state.monthlyPlanning}
+          onToggleEnabled={(enabled) => {
+            void portfolio.updatePortfolio((current) => ({
+              ...current,
+              monthlyPlanning: {
+                ...current.monthlyPlanning,
+                enabled,
+              },
+            }));
+          }}
+          today={today}
+        />
+      </section>
 
       <footer className="rounded-xl border border-border bg-muted/20 px-4 py-3 text-[11px] text-muted-foreground">
         Ferramenta de organização pessoal e simulação matemática neutra. Não
