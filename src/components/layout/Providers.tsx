@@ -14,7 +14,9 @@ function ThemedToaster() {
   return (
     <Toaster
       theme={resolvedTheme === 'light' ? 'light' : 'dark'}
-      position="top-right"
+      position="bottom-right"
+      offset={{ bottom: 20, right: 16 }}
+      mobileOffset={{ bottom: 88, left: 16, right: 16 }}
       richColors
       closeButton
       toastOptions={{ className: 'tabular-nums' }}

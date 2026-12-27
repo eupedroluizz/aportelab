@@ -28,11 +28,13 @@ Environment:
       process.exit(0);
     }
     if (arg === '--file') {
-      if (i + 1 >= args.length || args[i + 1] == null || args[i + 1].startsWith('-')) {
+      const next = args[i + 1];
+      if (!next || next.startsWith('-')) {
         console.error('Erro: --file requer um caminho de arquivo. Próximo argumento não pode ser uma flag.');
         process.exit(1);
       }
-      file = args[++i];
+      file = next;
+      i += 1;
     } else if (arg === '--demo') {
       demo = true;
     } else if (arg === '--zen') {

@@ -71,7 +71,15 @@ test.describe('v1.1c Cofrinhos, CustodyPool, packScope & Lightweight Charts v5',
     await expect(page.getByTestId('rec-submit')).toBeHidden();
     await expect(page.getByTestId('custody-pool-banner-pool-demo-cdi')).toContainText('3.750,00');
 
-    // 3. ACID cross-scope transfer: PERSONAL_GOAL -> INVESTMENT_CASH
+    // Capture Rendimento Livre and Consolidado Global BEFORE cross-scope transfer out of CustodyPool
+    const consolidatedBeforeText =
+      (await page.getByTestId('cofrinhos-kpi-global').textContent()) ?? '';
+    const poolYieldBeforeText =
+      (await page.getByTestId('cofrinhos-kpi-pool-yield').textContent()) ?? '';
+    const poolBannerBeforeText =
+      (await page.getByTestId('custody-pool-banner-pool-demo-cdi').textContent()) ?? '';
+
+    // 3. ACID cross-scope transfer: PERSONAL_GOAL (in pool) -> INVESTMENT_CASH
     await page.getByTestId('piggybank-transfer-pb-demo-emergency').click();
     await page.getByTestId('tr-destination').selectOption('default-investment-cash');
     await page.getByTestId('tr-amount').fill('200,00');
@@ -80,17 +88,85 @@ test.describe('v1.1c Cofrinhos, CustodyPool, packScope & Lightweight Charts v5',
     await page.getByTestId('tr-submit').click();
     await expect(page.getByTestId('tr-submit')).toBeHidden();
 
+    // Global Consolidated & Rendimento Livre stay intact after internal cross-scope transfer, and pool real balance decreased by 200 -> 3.550,00
+    await expect(page.getByTestId('cofrinhos-kpi-global')).toHaveText(consolidatedBeforeText);
+    await expect(page.getByTestId('cofrinhos-kpi-pool-yield')).toHaveText(poolYieldBeforeText);
+    await expect(page.getByTestId('custody-pool-banner-pool-demo-cdi')).toContainText('3.550,00');
+    expect(poolBannerBeforeText).toContain('3.750,00');
+
+    // Verify Transferência de Cofrinho badge in /lancamentos
+    await navigateToSection(page, 'lancamentos');
+    await expect(page.getByTestId('lancamentos-page')).toBeVisible();
+    await expect(page.getByText('Transferência de Cofrinho').first()).toBeVisible();
+
     await navigateToSection(page, 'visao-geral');
     await expect(page.getByTestId('kpi-caixinha')).toContainText('2.539,15');
 
-    // 4. Zen Mode zero-leakage on /cofrinhos
+    // 4. Zen Mode zero-leakage on /cofrinhos (including chart Y-axis!)
     await navigateToSection(page, 'cofrinhos');
     await page.getByTestId('zen-mode-toggle').click();
     await expect(page.getByTestId('cofrinhos-kpi-personal')).toContainText('•••••');
     await expect(page.getByTestId('cofrinhos-kpi-personal')).not.toHaveText(/R\$\s*\d/);
     await expect(page.getByTestId('cofrinhos-kpi-investment')).toContainText('•••••');
     await expect(page.getByTestId('cofrinhos-kpi-investment')).not.toHaveText(/R\$\s*\d/);
+    await expect(page.getByTestId('cofrinhos-evolution-chart')).toContainText('Base 100');
+    await expect(page.getByTestId('cofrinhos-evolution-chart')).not.toHaveText(/R\$\s*\d/);
     await page.getByTestId('zen-mode-toggle').click();
+
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('v1.1c-hardening regressions: DRIP decimal+Zen, Demo session persistence, Magic Number, mobile menu & lancamentos tabs', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/evolucao?demo=1');
+    await waitForAppReady(page);
+
+    // 1. DRIP with decimal point + Zen Mode never leaks real equity in input
+    await expect(page.getByTestId('drip-simulator')).toBeVisible();
+    await page.getByTestId('drip-initial').fill('10000.50');
+    await page.getByTestId('drip-yield').fill('8.5');
+    await expect(page.getByTestId('drip-simulator')).toContainText('R$');
+
+    // Toggle Zen Mode -> input must NOT expose portfolio equity
+    await page.getByTestId('zen-mode-toggle').click();
+    await page.goto('/evolucao');
+    await waitForAppReady(page);
+    await expect(page.getByTestId('drip-initial')).toHaveValue('10000');
+    await page.getByTestId('zen-mode-toggle').click();
+
+    // 2. Demo Mode persistence when navigating directly to /ativos/FIIP11 WITHOUT ?demo=1
+    await page.goto('/ativos/FIIP11');
+    await waitForAppReady(page);
+    await expect(page.getByTestId('demo-banner')).toBeVisible();
+    // Magic Number for FIIP11 (demo holds 120 shares > 18 needed) must show goal reached, NOT "Faltam 18 cotas"
+    const pageBodyText = (await page.locator('main').textContent()) ?? '';
+    expect(pageBodyText).not.toContain('Faltam 18 cotas');
+    expect(pageBodyText).toMatch(/Meta atingida/i);
+
+    // 3. Mobile 375x812: drawer closes on navigation & Configurações & Backup tab is clickable
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByTestId('mobile-menu-toggle').click();
+    await expect(page.getByTestId('mobile-nav-lancamentos')).toBeVisible();
+    await page.getByTestId('mobile-nav-lancamentos').click();
+    await expect(page.getByTestId('lancamentos-page')).toBeVisible();
+    await expect(page.getByTestId('mobile-nav-lancamentos')).toBeHidden();
+
+    const settingsTab = page.getByTestId('tab-settings');
+    await expect(settingsTab).toBeVisible();
+    await settingsTab.click();
+    await expect(page.locator('#panel-configuracoes')).toBeVisible();
+
+    // 4. Exit Demo Mode clears sessionStorage persistence
+    await page.getByRole('button', { name: /Sair do Modo Demo/i }).click();
+    await expect(page.getByTestId('demo-banner')).toBeHidden();
 
     expect(consoleErrors).toEqual([]);
   });

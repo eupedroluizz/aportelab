@@ -1,9 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { portfolioEvaluator } from '@/lib/finance/evaluator';
-import { simulateContributionPlan, D } from '@/lib/finance/simulator';
+import { simulateContributionPlan } from '@/lib/finance/simulator';
 import { simulatePatch } from '@/lib/ai/patch-engine';
-import { ActionPatchSchema } from '@/lib/ai/patch-schema';
+type PatchDryRunReport = ReturnType<typeof simulatePatch>;
+import { ActionPatchSchema, type ActionPatch } from '@/lib/ai/patch-schema';
 import { generateContextPack } from '@/lib/ai/context-pack';
+import { CivilDateSchema, PositiveDecimalStringSchema } from '@/lib/domain/schemas';
 import type { PortfolioState, CivilDate, DecimalString } from '@/lib/domain/types';
 import type { MarketContext } from '@/lib/market/contracts';
 import type {
@@ -13,8 +15,6 @@ import type {
   PositionSnapshot,
   SimulationInput,
   SimulationPlan,
-  SimulationAllocationItem,
-  SimulationAlternativeOption,
 } from '@/lib/finance/contracts';
 import { z } from 'zod';
 
@@ -40,72 +40,52 @@ export interface McpServerHelpers {
   handleProposeActionPatch: (args: { patch: unknown; dryRun?: boolean; zenMode?: boolean }) => Promise<ToolResult>;
 }
 
+function redactMonetaryText(text: string): string {
+  return text.replace(/R\$\s*[\d.,]+/g, '[Zen]');
+}
+
 /** Zen Mode: omit all absolute monetary values and R$ texts from simulation plan. */
-function zenSafeSimulationPlan(plan: SimulationPlan): SimulationPlan {
-  const redactDesc = (d: string) =>
-    d.split('R$').join('R\\$').split('$').join('\\$');
+function zenSafeSimulationPlan(plan: SimulationPlan): Record<string, unknown> {
   return {
-    newCashAmount: '—',
-    cashBalanceUsed: '—',
-    effectiveBudget: '—',
+    zenMode: true,
     allocations: plan.allocations.map((a) => ({
       assetId: a.assetId,
       ticker: a.ticker,
-      qty: a.qty,
-      unitPrice: '—',
-      estimatedCost: '—',
-      estimatedFees: '—',
-      reason: a.reason,
+      reason: redactMonetaryText(a.reason),
     })),
-    totalAllocatedCost: '—',
-    totalEstimatedFees: '—',
-    leftoverToCash: '—',
     challengeCellToMark: plan.challengeCellToMark,
-    challengeCellNominalValue: '—',
     skippedAssets: plan.skippedAssets.map((sa) => ({
       assetId: sa.assetId,
       ticker: sa.ticker,
       reason: sa.reason,
-      detail: '—',
     })),
     alternatives: plan.alternatives.map((a) => ({
       kind: a.kind,
       targetTicker: a.targetTicker,
-      missingAmount: '—',
-      description: redactDesc(a.description),
+      description: redactMonetaryText(a.description),
     })),
     flags: plan.flags,
   };
 }
 
-/** Zen Mode: omit all absolute monetary values and R$ deltas from patch report metrics. */
-function zenSafePatchReport(metrics: {
-  validCount: number;
-  rejectedCount: number;
-  summary?: string;
-  metrics: Record<string, unknown>;
-  warnings: string[];
-}): {
-  validCount: number;
-  rejectedCount: number;
-  summary: string;
-  metrics: Record<string, unknown>;
-  warnings: string[];
-} {
-  const redacted: Record<string, unknown> = { ...metrics };
-  // Strip monetary values from metrics object keys
-  const moneyKeys = Object.keys(redacted).filter(
-    (k) => k.toLowerCase().includes('r$') || k.toLowerCase().includes('money') || k.toLowerCase().includes('valor') || k.toLowerCase().includes('custo') || k.toLowerCase().includes('taxa') || k.toLowerCase().includes('pvp') || k.toLowerCase().includes('dy') || k.toLowerCase().includes('dyield')
-  );
-  for (const key of moneyKeys) {
-    redacted[key] = '—';
-  }
+/** Zen Mode: omit all absolute monetary values and R$ deltas from patch report. */
+function zenSafePatchReport(report: PatchDryRunReport): Record<string, unknown> {
   return {
-    validCount: metrics.validCount,
-    rejectedCount: metrics.rejectedCount,
-    summary: (metrics.summary ?? '').split('R$').join('R\\$').split('$').join('\\$'),
-    metrics: redacted,
-    warnings: metrics.warnings,
+    dryRun: true,
+    applied: false,
+    zenMode: true,
+    isValid: report.isValid,
+    validCount: report.validCount,
+    rejectedCount: report.rejectedCount,
+    summary: redactMonetaryText(report.summary),
+    operations: report.operations.map((op) => ({
+      index: op.index,
+      op: op.op,
+      status: op.status,
+      summary: redactMonetaryText(op.summary),
+      ...(op.error ? { error: redactMonetaryText(op.error) } : {}),
+    })),
+    warnings: report.warnings.map(redactMonetaryText),
   };
 }
 
@@ -248,6 +228,15 @@ export function createAporteLabMcpServer(options: AporteLabMcpOptions): McpServe
   // ----- Tools -----
 
   async function handleEvaluatePortfolio(args: { asOfDate?: string; zenMode?: boolean }): Promise<ToolResult> {
+    if (args.asOfDate !== undefined) {
+      const parsedDate = CivilDateSchema.safeParse(args.asOfDate);
+      if (!parsedDate.success) {
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ error: 'INVALID_AS_OF_DATE', message: 'Expected valid CivilDate YYYY-MM-DD' }, null, 2) }],
+          isError: true,
+        };
+      }
+    }
     const zen = serverZenMode || (args.zenMode ?? false);
     const evaluation = portfolioEvaluator.evaluate(state, market, args.asOfDate as CivilDate | undefined);
     const summary = zen ? zenSafeSummary(evaluation.summary) : evaluation.summary;
@@ -276,34 +265,40 @@ export function createAporteLabMcpServer(options: AporteLabMcpOptions): McpServe
   }, async (args) => handleEvaluatePortfolio(args));
 
   async function handleSimulateRebalance(args: { contributionAmount: string; useCashBalance?: boolean; zenMode?: boolean; respectUserLimits?: boolean; respectPhases?: boolean }): Promise<ToolResult> {
+    const parsedAmount = PositiveDecimalStringSchema.safeParse(args.contributionAmount);
+    if (!parsedAmount.success) {
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ error: 'INVALID_CONTRIBUTION_AMOUNT', message: 'Expected a strictly positive decimal string' }, null, 2) }],
+        isError: true,
+      };
+    }
     const zen = serverZenMode || (args.zenMode ?? false);
     // When Zen Mode is active, force useCashBalance to false
     const input: SimulationInput = {
-      newCashAmount: args.contributionAmount as DecimalString,
+      newCashAmount: parsedAmount.data as DecimalString,
       useCashBalance: zen ? false : (args.useCashBalance ?? true),
       respectUserLimits: args.respectUserLimits ?? true,
       respectPhases: args.respectPhases ?? true,
     };
-    let plan = simulateContributionPlan(state, input, market);
-    // When Zen Mode is active, apply zen-safe simulation plan
-    if (zen) {
-      plan = zenSafeSimulationPlan(plan);
-    }
+    const plan = simulateContributionPlan(state, input, market);
+    const output = zen ? zenSafeSimulationPlan(plan) : plan;
     return {
-      content: [{ type: 'text', text: JSON.stringify(plan, null, 2) }],
+      content: [{ type: 'text', text: JSON.stringify(output, null, 2) }],
     };
   }
 
   server.registerTool('simulate_rebalance', {
     description: 'Simulates a rebalance/allocation plan for a new cash contribution (mathematical, neutral educational copy).',
     inputSchema: z.object({
-      contributionAmount: z.string().describe('New cash amount to allocate (decimal string).'),
+      contributionAmount: z.string().describe('New cash amount to allocate (positive decimal string).'),
       useCashBalance: z.boolean().optional().describe('Whether to use the existing cash balance in addition to the new contribution.'),
-      mode: z.string().optional().describe('Simulation mode hint (respected by the simulator where applicable).'),
+      respectUserLimits: z.boolean().optional().describe('Whether to respect user-configured ceiling rules.'),
+      respectPhases: z.boolean().optional().describe('Whether to respect asset phase groups.'),
+      zenMode: z.boolean().optional().describe('When true, omits sensitive R$ values from the simulation output.'),
     }),
   }, async (args) => handleSimulateRebalance(args));
 
-  async function handleProposeActionPatch(args: { patch: unknown; dryRun?: boolean }): Promise<ToolResult> {
+  async function handleProposeActionPatch(args: { patch: unknown; dryRun?: boolean; zenMode?: boolean }): Promise<ToolResult> {
     const zen = serverZenMode || (args.zenMode ?? false);
     // Reject apply (dryRun === false) in MCP — only simulation supported
     if (args.dryRun === false) {
@@ -317,42 +312,38 @@ export function createAporteLabMcpServer(options: AporteLabMcpOptions): McpServe
         isError: true,
       };
     }
-    let validated: unknown;
-    try {
-      validated = ActionPatchSchema.parse(args.patch);
-    } catch (err) {
+    const parsedPatch = ActionPatchSchema.safeParse(args.patch);
+    if (!parsedPatch.success) {
       return {
-        content: [{ type: 'text', text: JSON.stringify({ error: 'Invalid ActionPatch', details: String(err) }, null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify({ error: 'Invalid ActionPatch', details: parsedPatch.error.message }, null, 2) }],
         isError: true,
       };
     }
-    const report = simulatePatch(state, validated as any, portfolioEvaluator, market);
-    let output = {
-      dryRun: true,
-      isValid: report.isValid,
-      validCount: report.validCount,
-      rejectedCount: report.rejectedCount,
-      summary: report.summary,
-      metrics: report.metrics,
-      warnings: report.warnings,
-    };
-    // When Zen Mode is active, apply zen-safe patch report
-    if (zen) {
-      output = {
-        ...output,
-        metrics: zenSafePatchReport(output.metrics),
-      };
-    }
+    const report = simulatePatch(state, parsedPatch.data as ActionPatch, portfolioEvaluator, market);
+    const output = zen
+      ? zenSafePatchReport(report)
+      : {
+          dryRun: true,
+          applied: false,
+          isValid: report.isValid,
+          validCount: report.validCount,
+          rejectedCount: report.rejectedCount,
+          summary: report.summary,
+          operations: report.operations,
+          metrics: report.metrics,
+          warnings: report.warnings,
+        };
     return {
       content: [{ type: 'text', text: JSON.stringify(output, null, 2) }],
     };
   }
 
   server.registerTool('propose_action_patch', {
-    description: 'Validates and simulates an ActionPatch (dry-run by default; never mutates disk unless explicitly handled).',
+    description: 'Validates and simulates an ActionPatch (dry-run only; never mutates disk).',
     inputSchema: z.object({
       patch: z.any().describe('ActionPatch JSON object to validate and simulate.'),
-      dryRun: z.boolean().optional().describe('When true (default), the patch is only simulated, never applied.'),
+      dryRun: z.boolean().optional().describe('Must be true or omitted; applying patches directly in MCP is not supported.'),
+      zenMode: z.boolean().optional().describe('When true, omits monetary metrics and R$ deltas.'),
     }),
   }, async (args) => handleProposeActionPatch(args));
 

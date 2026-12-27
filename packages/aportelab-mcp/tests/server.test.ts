@@ -265,17 +265,12 @@ describe('AporteLab MCP Server', () => {
     });
 
     it('exits with error when no file or demo is specified', async () => {
-      let exitCode = 0;
+      let exitCode: number | string | null | undefined = 0;
       const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
         exitCode = code;
         throw new Error(`process.exit(${code})`);
       });
-      try {
-        await loadPortfolioState({});
-        fail('Should have called process.exit(1)');
-      } catch (e) {
-        // expected
-      }
+      await expect(loadPortfolioState({})).rejects.toThrow('process.exit(1)');
       exitSpy.mockRestore();
       expect(exitCode).toBe(1);
     });
@@ -352,17 +347,12 @@ describe('AporteLab MCP Server', () => {
       const filePath = join(dir, 'invalid.json');
       writeFileSync(filePath, '{ not valid json');
 
-      let exitCode = 0;
+      let exitCode: number | string | null | undefined = 0;
       const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
         exitCode = code;
         throw new Error(`process.exit(${code})`);
       });
-      try {
-        await loadPortfolioState({ file: filePath });
-        fail('Should have called process.exit(1)');
-      } catch (e) {
-        // expected
-      }
+      await expect(loadPortfolioState({ file: filePath })).rejects.toThrow('process.exit(1)');
       exitSpy.mockRestore();
       expect(exitCode).toBe(1);
       rmSync(dir, { recursive: true, force: true });
@@ -414,8 +404,11 @@ describe('AporteLab MCP Server', () => {
       const result = await handleSimulateRebalance({ contributionAmount: '1000.00' });
       expect(result.isError).toBeUndefined();
       const parsed = JSON.parse(first(result.content).text);
-      // Zen Mode: useCashBalance should be forced to false
-      expect(parsed.cashBalanceUsed).toBe('—');
+      // Zen Mode: monetary fields and R$ strings are completely omitted
+      expect(parsed.zenMode).toBe(true);
+      expect(parsed.cashBalanceUsed).toBeUndefined();
+      expect(parsed.newCashAmount).toBeUndefined();
+      expect(JSON.stringify(parsed)).not.toMatch(/R\$\s*\d/);
     });
 
     it('propose_action_patch rejects dryRun===false with APPLY_NOT_SUPPORTED_IN_MCP', async () => {
@@ -463,8 +456,12 @@ describe('AporteLab MCP Server', () => {
       const result = await handleProposeActionPatch({ patch });
       expect(result.isError).toBeUndefined();
       const parsed = JSON.parse(first(result.content).text);
-      // Zen Mode: metrics should have monetary values redacted
-      expect(parsed.metrics).toBeDefined();
+      // Zen Mode: monetary metrics omitted, applied=false, operations redacted
+      expect(parsed.zenMode).toBe(true);
+      expect(parsed.applied).toBe(false);
+      expect(parsed.metrics).toBeUndefined();
+      expect(Array.isArray(parsed.operations)).toBe(true);
+      expect(JSON.stringify(parsed)).not.toMatch(/R\$\s*\d/);
     });
   });
 

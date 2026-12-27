@@ -980,7 +980,8 @@
               "id": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 128
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9._-]+$"
               },
               "name": {
                 "type": "string",
@@ -1116,7 +1117,8 @@
               "id": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 128
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9._-]+$"
               },
               "name": {
                 "type": "string",
