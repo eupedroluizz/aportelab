@@ -5,12 +5,20 @@
 
 export const META_KEYS = {
   SCHEMA_VERSION: 'schemaVersion',
+  DEMO_FIXTURE_VERSION: 'demoFixtureVersion',
   LAST_EXPORTED_AT: 'lastExportedAt',
   UNEXPORTED_MUTATIONS: 'unexportedMutations',
   LAST_MUTATION_AT: 'lastMutationAt',
   LOCAL_FILE_HASH: 'localFileHash',
   LOCAL_FILE_NAME: 'localFileName',
 } as const;
+
+/**
+ * Monotonic version of `createDemoPortfolioState()`. Bumping this value causes
+ * existing browser demo databases from older app releases to auto-reseed with
+ * the latest demo fixtures on next visit.
+ */
+export const CURRENT_DEMO_FIXTURE_VERSION = 3;
 
 /** Primary key used by the live `PortfolioState` snapshot. */
 export const CURRENT_SNAPSHOT_KEY = 'current';

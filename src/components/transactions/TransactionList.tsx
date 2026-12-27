@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useZenMode } from '@/hooks/useZenMode';
 import type { TransactionEditTarget } from '@/components/transactions/TransactionForm';
+import { applyPoolReportedBalanceDelta } from '@/lib/finance/piggybanks';
 import type {
   CashLedgerEntry,
   DividendEvent,
@@ -251,12 +252,12 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
               delta = delta.minus(new Decimal(inEntry.amount));
             }
             if (delta.eq(0)) return pool;
-            const nextVal = new Decimal(pool.lastReportedRealBalance).plus(delta);
             return {
               ...pool,
-              lastReportedRealBalance: nextVal
-                .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-                .toFixed(2) as typeof pool.lastReportedRealBalance,
+              lastReportedRealBalance: applyPoolReportedBalanceDelta(
+                pool.lastReportedRealBalance,
+                delta,
+              ),
             };
           });
         }

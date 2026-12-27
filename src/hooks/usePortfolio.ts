@@ -62,6 +62,7 @@ export interface UsePortfolioApi {
   switchMode: (next: StorageMode) => void;
   toggleDemoMode: () => void;
   resetPortfolio: (name?: string) => Promise<PortfolioState | null>;
+  resetDemo: () => Promise<PortfolioState | null>;
   refreshBackupStatus: () => Promise<BackupStatus | null>;
   dismissQuarantine: () => Promise<void>;
 }
@@ -272,6 +273,17 @@ export function usePortfolio(options: UsePortfolioOptions = {}): UsePortfolioApi
     [getRepository, mode, refreshBackupStatus],
   );
 
+  const resetDemo = useCallback(async (): Promise<PortfolioState | null> => {
+    if (mode !== 'demo') return null;
+    const repository = getRepository('demo');
+    const restored = await repository.resetDemo();
+    setState(restored);
+    setCanUndo(repository.canUndo);
+    setQuarantineError(null);
+    await refreshBackupStatus();
+    return restored;
+  }, [getRepository, mode, refreshBackupStatus]);
+
   const dismissQuarantine = useCallback(async (): Promise<void> => {
     if (!quarantineError) return;
     const repository = getRepository(mode);
@@ -298,6 +310,7 @@ export function usePortfolio(options: UsePortfolioOptions = {}): UsePortfolioApi
       switchMode,
       toggleDemoMode,
       resetPortfolio,
+      resetDemo,
       refreshBackupStatus,
       dismissQuarantine,
     }),
@@ -312,6 +325,7 @@ export function usePortfolio(options: UsePortfolioOptions = {}): UsePortfolioApi
       mode,
       quarantineError,
       refreshBackupStatus,
+      resetDemo,
       resetPortfolio,
       saveState,
       simulate,

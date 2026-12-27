@@ -176,4 +176,36 @@ describe('local-first repository (Dexie)', () => {
     }
     demoRepo.dispose();
   });
+
+  it('auto-upgrades stale demo database from older fixture version and supports manual resetDemo()', async () => {
+    const demoRepo = new PortfolioRepository({ mode: 'demo', enableBroadcast: false });
+    await demoRepo.load();
+
+    // Simulate a legacy v1.0 demo database persisted without CustodyPools and without DEMO_FIXTURE_VERSION meta.
+    const legacyDemo = {
+      ...createDemoPortfolioState(),
+      custodyPools: [],
+      piggyBankEntries: [],
+    };
+    await demoRepo.save(legacyDemo, { recordUndo: false, markMutation: false });
+    await demoRepo.database.meta.delete('demoFixtureVersion');
+    demoRepo.dispose();
+
+    const upgradedRepo = new PortfolioRepository({ mode: 'demo', enableBroadcast: false });
+    const reloaded = await upgradedRepo.load();
+    expect(reloaded.status).toBe('ok');
+    if (reloaded.status === 'ok') {
+      expect(reloaded.source).toBe('created');
+      expect(reloaded.state.custodyPools.length).toBeGreaterThan(0);
+      expect(reloaded.state.piggyBankEntries.length).toBeGreaterThan(0);
+    }
+
+    // Mutate demo and verify manual resetDemo() restores initial fixtures cleanly.
+    await upgradedRepo.save({ ...createDemoPortfolioState(), custodyPools: [] });
+    expect(upgradedRepo.canUndo).toBe(true);
+    const restored = await upgradedRepo.resetDemo();
+    expect(restored.custodyPools.length).toBeGreaterThan(0);
+    expect(upgradedRepo.canUndo).toBe(false);
+    upgradedRepo.dispose();
+  });
 });

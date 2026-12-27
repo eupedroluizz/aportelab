@@ -35,7 +35,10 @@ import {
 } from '@/lib/domain/types';
 import { portfolioEvaluator } from '@/lib/finance';
 import type { PortfolioEvaluation, PortfolioEvaluator } from '@/lib/finance/contracts';
-import { findMinProjectedBalanceFromDate } from '@/lib/finance/piggybanks';
+import {
+  applyPoolReportedBalanceDelta,
+  findMinProjectedBalanceFromDate,
+} from '@/lib/finance/piggybanks';
 import {
   InsufficientPositionError,
   computeAssetPosition,
@@ -1829,8 +1832,10 @@ function adjustCustodyPoolReportedBalance(
   if (!pool || pool.status !== 'ACTIVE' || pool.lastReportedRealBalance === undefined) {
     return;
   }
-  const next = Decimal.max(0, new Decimal(pool.lastReportedRealBalance).plus(delta));
-  pool.lastReportedRealBalance = asDecimalString(next.toFixed(2));
+  pool.lastReportedRealBalance = applyPoolReportedBalanceDelta(
+    pool.lastReportedRealBalance,
+    delta,
+  );
 }
 
 function assertRoundedPositiveAmount(raw: string, field: string): Decimal {
