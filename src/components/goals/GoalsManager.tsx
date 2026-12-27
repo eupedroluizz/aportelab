@@ -8,6 +8,8 @@ import {
   Flag,
   Gauge,
   Layers,
+  LayoutGrid,
+  List,
   Save,
   SlidersHorizontal,
   Target,
@@ -17,6 +19,7 @@ import { toast } from 'sonner';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { EducationalTooltip } from '@/components/shared/EducationalTooltip';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,12 +35,16 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { DEFAULT_TOLERANCE_BAND_PCT } from '@/lib/domain/constants';
 import {
+  asCivilDate,
   asDecimalString,
   type AssetConfig,
+  type AssetGoalBasis,
   type GoalMode,
+  type GoalsLayout,
   type PortfolioState,
 } from '@/lib/domain/types';
 import type { PositionSnapshot } from '@/lib/finance/contracts';
+import { isValidCivilDate } from '@/lib/finance/decimal';
 import { cn } from '@/lib/utils';
 import {
   ASSET_CLASS_LABELS,
@@ -45,9 +52,24 @@ import {
   isValidPositiveDecimal,
   normalizeDecimalInput,
 } from '@/components/market/market-utils';
+import { CustomGoalsSection, GoalDeadlineSummary } from './CustomGoalsSection';
 
 const selectClass =
   'h-9 w-full rounded-md border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+
+const GOAL_BASIS_LABELS: Record<AssetGoalBasis, string> = {
+  WEIGHT: 'Peso',
+  VALUE: 'Valor',
+  SHARES: 'Cotas',
+  NONE: 'Sem meta',
+};
+
+const GOAL_BASIS_OPTIONS: readonly AssetGoalBasis[] = [
+  'VALUE',
+  'SHARES',
+  'WEIGHT',
+  'NONE',
+];
 
 function clampPct(value: string | number | null | undefined): number {
   const numeric = Number(value);
@@ -278,6 +300,13 @@ function AssetGoalCard({
   const [targetFixedAmount, setTargetFixedAmount] = React.useState(
     asset.targetFixedAmount ? String(asset.targetFixedAmount) : '',
   );
+  const [goalBasis, setGoalBasis] = React.useState<AssetGoalBasis>(
+    asset.goalBasis ?? 'WEIGHT',
+  );
+  const [targetShares, setTargetShares] = React.useState(
+    asset.targetShares ? String(asset.targetShares) : '',
+  );
+  const [targetDate, setTargetDate] = React.useState(asset.targetDate ?? '');
   const [priorityOrder, setPriorityOrder] = React.useState(
     asset.priorityOrder !== undefined ? String(asset.priorityOrder) : '',
   );
@@ -308,6 +337,23 @@ function AssetGoalCard({
         return;
       }
       fixedValue = normalizeDecimalInput(targetFixedAmount);
+    }
+    let sharesValue: string | undefined;
+    if (targetShares.trim().length > 0) {
+      if (!isValidNonNegativeDecimal(targetShares)) {
+        setError('Cotas-alvo deve ser um número maior ou igual a zero.');
+        return;
+      }
+      sharesValue = normalizeDecimalInput(targetShares);
+    }
+    let dateValue: string | undefined;
+    const trimmedDate = targetDate.trim();
+    if (trimmedDate.length > 0) {
+      if (!isValidCivilDate(trimmedDate)) {
+        setError('Data-alvo inválida. Use o formato AAAA-MM-DD.');
+        return;
+      }
+      dateValue = trimmedDate;
     }
     let priorityValue: number | undefined;
     if (priorityOrder.trim().length > 0) {
@@ -342,6 +388,15 @@ function AssetGoalCard({
                   targetFixedAmount:
                     fixedValue !== undefined
                       ? asDecimalString(fixedValue)
+                      : undefined,
+                  goalBasis,
+                  targetShares:
+                    sharesValue !== undefined
+                      ? asDecimalString(sharesValue)
+                      : undefined,
+                  targetDate:
+                    dateValue !== undefined
+                      ? asCivilDate(dateValue)
                       : undefined,
                   priorityOrder: priorityValue,
                   phaseGroup: phaseValue,
@@ -393,6 +448,13 @@ function AssetGoalCard({
                 Radar (Watchlist)
               </Badge>
             ) : null}
+            <Badge
+              variant="outline"
+              data-testid={`goal-basis-badge-${asset.ticker}`}
+              data-goal-basis={asset.goalBasis ?? 'WEIGHT'}
+            >
+              {GOAL_BASIS_LABELS[asset.goalBasis ?? 'WEIGHT']}
+            </Badge>
             {asset.phaseGroup !== undefined ? (
               <Badge
                 variant="outline"
@@ -447,6 +509,53 @@ function AssetGoalCard({
               />
             </span>
           </div>
+          {(asset.goalBasis ?? 'WEIGHT') === 'SHARES' ? (
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>
+                Meta em cotas:{' '}
+                <MoneyValue
+                  value={position.targetShares}
+                  kind="quantity"
+                  placeholder="—"
+                  className="font-medium text-foreground"
+                  data-testid={`goal-target-shares-configured-${asset.ticker}`}
+                />
+              </span>
+              <span>
+                Faltam:{' '}
+                <MoneyValue
+                  value={position.remainingSharesToGoal}
+                  kind="quantity"
+                  placeholder="—"
+                  className="font-medium text-foreground"
+                  data-testid={`goal-remaining-shares-${asset.ticker}`}
+                />
+              </span>
+            </div>
+          ) : null}
+          {asset.targetDate ? (
+            <GoalDeadlineSummary
+              deadline={position.goalDeadline}
+              ticker={asset.ticker}
+            />
+          ) : (
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                Ritmo da meta
+                <GlossaryHelp
+                  termKey="percentual"
+                  ariaLabel="Ajuda sobre ritmo da meta"
+                />
+              </span>
+              <Badge
+                variant="muted"
+                data-testid={`goal-pace-badge-${asset.ticker}`}
+                data-pace-status={position.goalDeadline.paceStatus}
+              >
+                Sem prazo
+              </Badge>
+            </div>
+          )}
         </div>
 
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -466,7 +575,11 @@ function AssetGoalCard({
             </dt>
             <dd className="mt-0.5 text-sm font-semibold">
               <MoneyValue
-                value={position.estimatedTargetShares}
+                value={
+                  (asset.goalBasis ?? 'WEIGHT') === 'SHARES'
+                    ? position.targetShares
+                    : position.estimatedTargetShares
+                }
                 kind="quantity"
                 placeholder="—"
                 data-testid={`goal-target-shares-${asset.ticker}`}
@@ -586,6 +699,35 @@ function AssetGoalCard({
             Editar meta do ativo
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-1 lg:col-span-2">
+              <Label
+                htmlFor={`goal-basis-${asset.id}`}
+                className="flex items-center gap-1 text-xs"
+              >
+                Base da meta
+                <GlossaryHelp
+                  termKey={goalBasis === 'WEIGHT' ? 'percentual' : 'ciclo_fixo'}
+                  ariaLabel="Ajuda sobre base da meta"
+                />
+              </Label>
+              <select
+                id={`goal-basis-${asset.id}`}
+                data-testid={`goal-input-basis-${asset.ticker}`}
+                aria-label={`Base da meta de ${asset.ticker}`}
+                value={goalBasis}
+                onChange={(event) =>
+                  setGoalBasis(event.target.value as AssetGoalBasis)
+                }
+                className={cn(selectClass, 'min-h-[44px]')}
+              >
+                {GOAL_BASIS_OPTIONS.map((basis) => (
+                  <option key={basis} value={basis}>
+                    {GOAL_BASIS_LABELS[basis]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="space-y-1">
               <Label
                 htmlFor={`goal-weight-${asset.id}`}
@@ -603,13 +745,15 @@ function AssetGoalCard({
               />
             </div>
 
-            {goalMode === 'fixed_cycle' ? (
+            {goalMode === 'fixed_cycle' || goalBasis === 'VALUE' ? (
               <div className="space-y-1">
                 <Label
                   htmlFor={`goal-fixed-${asset.id}`}
                   className="text-xs"
                 >
-                  Valor fixo do ciclo (R$)
+                  {goalBasis === 'VALUE'
+                    ? 'Meta em valor (R$)'
+                    : 'Valor fixo do ciclo (R$)'}
                 </Label>
                 <Input
                   id={`goal-fixed-${asset.id}`}
@@ -622,6 +766,43 @@ function AssetGoalCard({
                 />
               </div>
             ) : null}
+
+            {goalBasis === 'SHARES' ? (
+              <div className="space-y-1">
+                <Label
+                  htmlFor={`goal-shares-${asset.id}`}
+                  className="text-xs"
+                >
+                  Meta em cotas
+                </Label>
+                <Input
+                  id={`goal-shares-${asset.id}`}
+                  data-testid={`goal-input-shares-${asset.ticker}`}
+                  inputMode="decimal"
+                  value={targetShares}
+                  onChange={(event) => setTargetShares(event.target.value)}
+                  placeholder="Ex.: 100"
+                  className="min-h-[44px]"
+                />
+              </div>
+            ) : null}
+
+            <div className="space-y-1">
+              <Label
+                htmlFor={`goal-date-${asset.id}`}
+                className="text-xs"
+              >
+                Data-alvo (opcional)
+              </Label>
+              <Input
+                id={`goal-date-${asset.id}`}
+                data-testid={`goal-input-date-${asset.ticker}`}
+                type="date"
+                value={targetDate}
+                onChange={(event) => setTargetDate(event.target.value)}
+                className="min-h-[44px]"
+              />
+            </div>
 
             <div className="space-y-1">
               <Label
@@ -717,6 +898,32 @@ export function GoalsManager() {
   );
 
   const [phaseFilter, setPhaseFilter] = React.useState<string>('all');
+  const [goalsLayoutOverride, setGoalsLayoutOverride] =
+    React.useState<GoalsLayout | null>(null);
+  const persistedGoalsLayout: GoalsLayout =
+    state?.portfolio.uiPreferences?.goalsLayout ?? 'cards';
+  const goalsLayout: GoalsLayout = goalsLayoutOverride ?? persistedGoalsLayout;
+
+  const handleLayoutChange = React.useCallback(
+    (layout: GoalsLayout) => {
+      setGoalsLayoutOverride(layout);
+      void onSave(
+        (current) => ({
+          ...current,
+          portfolio: {
+            ...current.portfolio,
+            uiPreferences: {
+              ...current.portfolio.uiPreferences,
+              goalsLayout: layout,
+            },
+            updatedAt: new Date().toISOString(),
+          },
+        }),
+        'Layout das metas atualizado.',
+      );
+    },
+    [onSave],
+  );
 
   const warnings = React.useMemo(() => {
     if (!evaluationRef) return [];
@@ -826,24 +1033,66 @@ export function GoalsManager() {
             </span>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
-          <Label htmlFor="goal-phase-filter" className="text-xs">
-            Filtrar por fase
-          </Label>
-          <select
-            id="goal-phase-filter"
-            data-testid="goal-phase-filter"
-            value={phaseFilter}
-            onChange={(event) => setPhaseFilter(event.target.value)}
-            className={cn(selectClass, 'w-auto min-h-[44px]')}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Layout da lista de metas"
+            className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
           >
-            <option value="all">Todas as fases</option>
-            <option value="1">Fase 1</option>
-            <option value="2">Fase 2</option>
-            <option value="3">Fase 3</option>
-            <option value="4">Fase 4</option>
-            <option value="none">Sem fase</option>
-          </select>
+            {(
+              [
+                { id: 'cards', label: 'Cards Detalhados' },
+                { id: 'grid', label: 'Grade Compacta' },
+                { id: 'list', label: 'Lista/Fila' },
+              ] as const
+            ).map((option) => {
+              const active = goalsLayout === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  data-testid={`goals-layout-${option.id}`}
+                  aria-pressed={active}
+                  onClick={() => handleLayoutChange(option.id)}
+                  className={cn(
+                    'inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                    active
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {option.id === 'cards' ? (
+                    <Target aria-hidden="true" className="size-3.5" />
+                  ) : option.id === 'grid' ? (
+                    <LayoutGrid aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <List aria-hidden="true" className="size-3.5" />
+                  )}
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Label htmlFor="goal-phase-filter" className="text-xs">
+              Filtrar por fase
+            </Label>
+            <select
+              id="goal-phase-filter"
+              data-testid="goal-phase-filter"
+              value={phaseFilter}
+              onChange={(event) => setPhaseFilter(event.target.value)}
+              className={cn(selectClass, 'w-auto min-h-[44px]')}
+            >
+              <option value="all">Todas as fases</option>
+              <option value="1">Fase 1</option>
+              <option value="2">Fase 2</option>
+              <option value="3">Fase 3</option>
+              <option value="4">Fase 4</option>
+              <option value="none">Sem fase</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -874,10 +1123,20 @@ export function GoalsManager() {
           icon={Target}
         />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div
+          data-testid="goals-list"
+          data-layout={goalsLayout}
+          className={
+            goalsLayout === 'list'
+              ? 'flex flex-col gap-3'
+              : goalsLayout === 'grid'
+                ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
+                : 'grid gap-4 xl:grid-cols-2'
+          }
+        >
           {filtered.map(({ asset, position }) => (
             <AssetGoalCard
-              key={`${asset.id}-${asset.targetWeightPct}-${asset.targetFixedAmount ?? ''}-${asset.priorityOrder ?? ''}-${asset.phaseGroup ?? ''}`}
+              key={`${asset.id}-${asset.targetWeightPct}-${asset.targetFixedAmount ?? ''}-${asset.goalBasis ?? 'WEIGHT'}-${asset.targetShares ?? ''}-${asset.targetDate ?? ''}-${asset.priorityOrder ?? ''}-${asset.phaseGroup ?? ''}`}
               asset={asset}
               position={position}
               goalMode={state.portfolio.goalMode}
@@ -886,6 +1145,12 @@ export function GoalsManager() {
           ))}
         </div>
       )}
+
+      <CustomGoalsSection
+        evaluation={evaluationRef}
+        state={state}
+        onSave={onSave}
+      />
     </section>
   );
 }

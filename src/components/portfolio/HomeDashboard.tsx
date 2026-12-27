@@ -5,14 +5,15 @@ import Link from 'next/link';
 
 import { AllocationComparisonChart } from '@/components/charts/AllocationComparisonChart';
 import { GoalDeficitBarChart } from '@/components/charts/GoalDeficitBarChart';
+import type {
+  GoalDeficitChartItem,
+  GoalDeficitDisplayMode,
+} from '@/components/charts/GoalDeficitBarChartImpl';
 import {
   clampPct,
   toOptionalChartNumber,
 } from '@/components/charts/chart-format';
-import type {
-  AllocationChartItem,
-  GoalDeficitItem,
-} from '@/components/charts/chart-types';
+import type { AllocationChartItem } from '@/components/charts/chart-types';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { AddAssetDialog } from '@/components/market/AddAssetDialog';
 import { WelcomeGate } from '@/components/onboarding/WelcomeGate';
@@ -26,9 +27,19 @@ import {
 } from '@/components/shared/Skeletons';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import type { HomeGoalDisplay, UiPreferences } from '@/lib/domain/types';
 import { AlertTriangle, Plus } from 'lucide-react';
 
 import { PositionsTable } from './PositionsTable';
+
+const HOME_GOAL_DISPLAY_OPTIONS: readonly {
+  id: HomeGoalDisplay;
+  label: string;
+}[] = [
+  { id: 'value', label: 'R$' },
+  { id: 'shares', label: 'Cotas' },
+  { id: 'both', label: 'Ambos' },
+];
 
 interface KpiCardProps {
   testId: string;
@@ -63,6 +74,44 @@ function KpiCard({ testId, title, tooltip, value, footer }: KpiCardProps) {
 export function HomeDashboard() {
   const { portfolio, market, evaluation, onboardingDone } = useAppWorkspace();
   const state = portfolio.state;
+
+  const persistedGoalDisplay: HomeGoalDisplay =
+    state?.portfolio.uiPreferences?.homeGoalDisplay ?? 'value';
+  const [goalDisplayOverride, setGoalDisplayOverride] =
+    React.useState<HomeGoalDisplay | null>(null);
+  const homeGoalDisplay: HomeGoalDisplay =
+    goalDisplayOverride ?? persistedGoalDisplay;
+
+  const persistUiPreferences = React.useCallback(
+    async (patch: Partial<UiPreferences>) => {
+      await portfolio.updatePortfolio((current) => ({
+        ...current,
+        portfolio: {
+          ...current.portfolio,
+          uiPreferences: {
+            ...current.portfolio.uiPreferences,
+            ...patch,
+          },
+          updatedAt: new Date().toISOString(),
+        },
+      }));
+    },
+    [portfolio],
+  );
+
+  const handleGoalDisplayChange = React.useCallback(
+    (display: HomeGoalDisplay) => {
+      setGoalDisplayOverride(display);
+      void persistUiPreferences({ homeGoalDisplay: display });
+    },
+    [persistUiPreferences],
+  );
+
+  const hiddenHomeWidgets = React.useMemo(
+    () =>
+      new Set<string>(state?.portfolio.uiPreferences?.hiddenHomeWidgets ?? []),
+    [state?.portfolio.uiPreferences?.hiddenHomeWidgets],
+  );
 
   const assetNames = React.useMemo(() => {
     const names: Record<string, string> = {};
@@ -122,14 +171,17 @@ export function HomeDashboard() {
     targetPct: toOptionalChartNumber(position.targetWeightPct) ?? 0,
   }));
 
-  const goalDeficitItems: GoalDeficitItem[] = positions.map((position) => {
-    const progress = toOptionalChartNumber(position.goalProgressPct) ?? 0;
-    return {
-      ticker: position.ticker,
-      remainingToGoal: toOptionalChartNumber(position.remainingToGoalAmount) ?? 0,
-      remainingPct: clampPct(100 - progress),
-    };
-  });
+  const goalDeficitItems: GoalDeficitChartItem[] = positions
+    .filter((position) => position.goalBasis !== 'NONE')
+    .map((position) => {
+      const progress = toOptionalChartNumber(position.goalProgressPct) ?? 0;
+      return {
+        ticker: position.ticker,
+        remainingToGoal: toOptionalChartNumber(position.remainingToGoalAmount) ?? 0,
+        remainingPct: clampPct(100 - progress),
+        remainingShares: toOptionalChartNumber(position.remainingSharesToGoal),
+      };
+    });
 
   const goalProgress = clampPct(
     toOptionalChartNumber(summary.overallGoalProgressPct) ?? 0,
@@ -168,8 +220,12 @@ export function HomeDashboard() {
         </div>
       </header>
 
-      <section aria-label="Indicadores principais">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {!hiddenHomeWidgets.has('kpis') ? (
+        <section
+          aria-label="Indicadores principais"
+          data-testid="home-widget-kpis"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard
             testId="kpi-patrimonio"
             title="Patrimônio Atual"
@@ -259,41 +315,91 @@ export function HomeDashboard() {
             }
           />
         </div>
-        {summary.targetWeightWarning ? (
-          <p className="mt-2 text-xs text-warning">
-            A soma dos pesos-meta difere de 100%. Revise a distribuição planejada.
-          </p>
-        ) : null}
-      </section>
+          {summary.targetWeightWarning ? (
+            <p className="mt-2 text-xs text-warning">
+              A soma dos pesos-meta difere de 100%. Revise a distribuição
+              planejada.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
-      <section aria-label="Gráficos da carteira">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-border bg-surface p-4">
-            <div className="mb-3">
-              <h2 className="text-sm font-semibold text-foreground">
-                Alocação: real vs meta
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Comparativo percentual por ativo, seguro para o Modo Zen.
-              </p>
-            </div>
-            <AllocationComparisonChart items={allocationItems} />
+      {!hiddenHomeWidgets.has('allocation') ||
+      !hiddenHomeWidgets.has('goal-deficit') ? (
+        <section aria-label="Gráficos da carteira">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {!hiddenHomeWidgets.has('allocation') ? (
+              <div
+                data-testid="home-widget-allocation"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <div className="mb-3">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Alocação: real vs meta
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Comparativo percentual por ativo, seguro para o Modo Zen.
+                  </p>
+                </div>
+                <AllocationComparisonChart items={allocationItems} />
+              </div>
+            ) : null}
+            {!hiddenHomeWidgets.has('goal-deficit') ? (
+              <div
+                data-testid="home-widget-goal-deficit"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-foreground">
+                      Metas por ativo
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Distância restante até a meta de cada posição.
+                    </p>
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="Exibir metas em"
+                    className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-muted/40 p-1"
+                  >
+                    {HOME_GOAL_DISPLAY_OPTIONS.map((option) => {
+                      const active = homeGoalDisplay === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          data-testid={`home-goal-display-${option.id}`}
+                          aria-pressed={active}
+                          onClick={() => handleGoalDisplayChange(option.id)}
+                          className={
+                            active
+                              ? 'inline-flex min-h-8 items-center rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+                              : 'inline-flex min-h-8 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+                          }
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <GoalDeficitBarChart
+                  items={goalDeficitItems}
+                  displayMode={homeGoalDisplay as GoalDeficitDisplayMode}
+                />
+              </div>
+            ) : null}
           </div>
-          <div className="rounded-xl border border-border bg-surface p-4">
-            <div className="mb-3">
-              <h2 className="text-sm font-semibold text-foreground">
-                Metas por ativo
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Distância restante até a meta de cada posição.
-              </p>
-            </div>
-            <GoalDeficitBarChart items={goalDeficitItems} />
-          </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
-      <section aria-label="Posições da carteira" className="space-y-3">
+      {!hiddenHomeWidgets.has('positions') ? (
+        <section
+          aria-label="Posições da carteira"
+          data-testid="home-widget-positions"
+          className="space-y-3"
+        >
         <div className="flex items-baseline justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-foreground">
@@ -313,10 +419,15 @@ export function HomeDashboard() {
           assetNames={assetNames}
           showFilters
         />
-      </section>
+        </section>
+      ) : null}
 
-      {watchlist.length > 0 ? (
-        <section aria-label="Watchlist" className="space-y-3">
+      {!hiddenHomeWidgets.has('watchlist') && watchlist.length > 0 ? (
+        <section
+          aria-label="Watchlist"
+          data-testid="home-widget-watchlist"
+          className="space-y-3"
+        >
           <div className="flex items-baseline justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-foreground">Watchlist</h2>
