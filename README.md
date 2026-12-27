@@ -186,6 +186,7 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
   - **Renda Clara de FIIs & Lançamentos práticos:** bloco *"Quanto recebo e quando?"* com mediana 12m × cotas e **Calendário de Proventos (`DOM–SÁB`)** (`Confirmado` vs. `Projetado`), `<AssetAutocomplete />` em `/lancamentos` (0 chamadas `/api/market/*` em Demo), fontes de recurso personalizadas e aba de **Eventos Corporativos** com Undo.
   - **Navegação & Produtividade:** botão expandir no topo da Sidebar, botão global `+ Adicionar Ativo` no Header, **Paleta de Comandos (`Ctrl+K` / `Cmd+K`)** e seção **Personalização do App** em Configurações (menu, widgets da Home, layouts padrão e perfil/PIN local).
 - **`v1.2+` (Em planejamento):** Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real), MCP Server local (`stdio`), importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
+- **`v1.1c` (Concluído):** Seletor `packScope` no AI Context Pack (investments_only / piggy_banks_only / full), conector Python genérico `scripts/sync_obsidian.py` para sincronização Obsidian, novo ADR `ADR-009-mcp-local-stdio.md`, interface atualizada no `ContextPackPanel.tsx`.
 
 ---
 
