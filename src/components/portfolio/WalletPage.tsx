@@ -23,6 +23,8 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
+import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
   Popover,
   PopoverContent,
@@ -85,6 +87,26 @@ const WALLET_COLUMNS: readonly { key: WalletColumnKey; label: string }[] = [
 const DEFAULT_VISIBLE_COLUMNS: WalletColumnKey[] = WALLET_COLUMNS.map(
   (column) => column.key,
 );
+
+/** Colunas técnicas avançadas ocultadas no perfil Essencial (Bazin/Graham/P/VP via status de teto, e YoC). */
+const ESSENTIAL_HIDDEN_COLUMNS: readonly WalletColumnKey[] = [
+  'yoc',
+  'ceilingStatus',
+];
+
+const COLUMN_PRESETS: ReadonlyMap<
+  'essential' | 'intermediate' | 'complete',
+  WalletColumnKey[]
+> = new Map([
+  [
+    'essential',
+    DEFAULT_VISIBLE_COLUMNS.filter(
+      (key) => !ESSENTIAL_HIDDEN_COLUMNS.includes(key),
+    ),
+  ],
+  ['intermediate', DEFAULT_VISIBLE_COLUMNS],
+  ['complete', DEFAULT_VISIBLE_COLUMNS],
+]);
 
 function normalizeVisibleColumns(
   columns: string[] | undefined,
@@ -159,14 +181,25 @@ export function WalletPage() {
   const [columnsOverride, setColumnsOverride] =
     React.useState<WalletColumnKey[] | null>(null);
   const layout: WalletLayout = layoutOverride ?? persistedLayout;
-  const visibleColumns: WalletColumnKey[] =
-    columnsOverride ?? normalizeVisibleColumns(persistedColumnsRaw);
 
   const [tab, setTab] = React.useState<WalletTab>('owned');
   const [search, setSearch] = React.useState('');
   const [classFilter, setClassFilter] = React.useState<WalletClassFilter>('ALL');
   const [sectorFilter, setSectorFilter] = React.useState<string>('ALL');
   const [sortBy, setSortBy] = React.useState<WalletSortKey>('marketValue');
+
+  // Perfil de experiência (Essencial | Intermediário | Completo)
+  const { mode: experienceMode, setMode: setExperienceMode } =
+    useExperienceMode();
+
+  const baseVisibleColumns: WalletColumnKey[] =
+    columnsOverride ?? normalizeVisibleColumns(persistedColumnsRaw);
+  const visibleColumns: WalletColumnKey[] =
+    experienceMode === 'essential'
+      ? baseVisibleColumns.filter(
+          (key) => !ESSENTIAL_HIDDEN_COLUMNS.includes(key),
+        )
+      : baseVisibleColumns;
 
   const persistPreferences = React.useCallback(
     async (patch: Partial<UiPreferences>) => {
@@ -211,6 +244,14 @@ export function WalletPage() {
   );
 
   const showColumn = (key: WalletColumnKey) => visibleColumns.includes(key);
+
+  const applyColumnPreset = React.useCallback(
+    (preset: WalletColumnKey[]) => {
+      setColumnsOverride(preset);
+      void persistPreferences({ walletVisibleColumns: preset });
+    },
+    [persistPreferences],
+  );
 
   const assetById = React.useMemo(() => {
     const map = new Map<string, AssetConfig>();
@@ -400,6 +441,38 @@ export function WalletPage() {
               </Button>
             }
           />
+          <div
+            data-testid="experience-mode-selector"
+            role="radiogroup"
+            aria-label="Perfil de experiência da interface"
+            className="flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
+          >
+            {[
+              { id: 'essential' as const, label: 'Essencial' },
+              { id: 'intermediate' as const, label: 'Intermediário' },
+              { id: 'complete' as const, label: 'Completo' },
+            ].map((m) => {
+              const active = experienceMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  data-testid={`experience-mode-${m.id}`}
+                  onClick={() => setExperienceMode(m.id)}
+                  className={cn(
+                    'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                    active
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground border-transparent hover:border-border/50',
+                  )}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </header>
 
@@ -514,6 +587,34 @@ export function WalletPage() {
                 );
               })}
             </div>
+
+            {experienceMode === 'complete' ? (
+              <div className="pt-1 border-t border-border/50">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Personalização rápida
+                </p>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {[
+                    { id: 'essential', label: 'Essencial' },
+                    { id: 'intermediate', label: 'Padrão' },
+                    { id: 'complete', label: 'Tudo' },
+                  ].map((preset) => {
+                    const columns = COLUMN_PRESETS.get(preset.id as 'essential' | 'intermediate' | 'complete')!;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        data-testid={`wallet-columns-preset-${preset.id}`}
+                        onClick={() => applyColumnPreset(columns)}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors border border-border/60 bg-surface text-foreground hover:bg-surface-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </PopoverContent>
         </Popover>
       </div>
