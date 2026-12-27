@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   LineChart,
   PiggyBank,
+  Receipt,
   ReceiptText,
   Sparkles,
   Target,
@@ -69,6 +70,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'Cofrinhos',
     icon: PiggyBank,
     testId: 'nav-link-cofrinhos',
+  },
+  {
+    id: 'impostos',
+    href: '/impostos',
+    label: 'Impostos',
+    shortLabel: 'Impostos',
+    icon: Receipt,
+    testId: 'nav-link-impostos',
   },
   {
     id: 'lancamentos',
