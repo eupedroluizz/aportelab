@@ -16,14 +16,13 @@ import {
 } from '@/lib/domain/constants';
 import { PortfolioStateSchema } from '@/lib/domain/schemas';
 import type { PiggyBank, PortfolioState } from '@/lib/domain/types';
-import {
-  CURRENT_SNAPSHOT_KEY,
-  META_KEYS,
-  type AporteLabDatabase,
-  type QuarantineRecord,
-  type QuarantineSource,
-  type StorageMode,
+import type {
+  AporteLabDatabase,
+  QuarantineRecord,
+  QuarantineSource,
+  StorageMode,
 } from './db';
+import { CURRENT_SNAPSHOT_KEY, META_KEYS } from './storage-keys';
 
 /** Current persisted `PortfolioState` schema version. */
 export const STORAGE_SCHEMA_VERSION = SCHEMA_VERSION;
@@ -101,6 +100,34 @@ export function createDefaultInvestmentCashPiggyBank(): PiggyBank {
 }
 
 /**
+ * Resolves the canonical active default `INVESTMENT_CASH` piggy bank ID.
+ * Falls back to `DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID` when none is found.
+ */
+export function resolveDefaultInvestmentCashId(
+  piggyBanks?: ReadonlyArray<
+    | Pick<PiggyBank, 'id' | 'scope' | 'isDefaultInvestmentCash' | 'archived'>
+    | Record<string, unknown>
+  >,
+): string {
+  if (Array.isArray(piggyBanks)) {
+    const match = piggyBanks.find(
+      (pb) =>
+        pb &&
+        typeof pb === 'object' &&
+        pb.scope === 'INVESTMENT_CASH' &&
+        pb.isDefaultInvestmentCash === true &&
+        !pb.archived &&
+        typeof pb.id === 'string' &&
+        pb.id.length > 0,
+    );
+    if (match && typeof match.id === 'string') {
+      return match.id;
+    }
+  }
+  return DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID;
+}
+
+/**
  * v2 → v3: introduces isolated piggyBanks, custodyPools and piggyBankEntries,
  * creates the default INVESTMENT_CASH piggy bank ("Saldo p/ Aporte") and
  * associates existing cashLedger entries without data loss.
@@ -121,12 +148,17 @@ const migrationV2ToV3: MigrationStep = {
         pb &&
         typeof pb === 'object' &&
         (pb.id === DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID ||
-          (pb.scope === 'INVESTMENT_CASH' && pb.isDefaultInvestmentCash === true)),
+          (pb.scope === 'INVESTMENT_CASH' &&
+            pb.isDefaultInvestmentCash === true &&
+            !pb.archived)),
     );
 
-    next.piggyBanks = hasDefaultInvestmentCash
+    const nextPiggyBanks = hasDefaultInvestmentCash
       ? existingPiggyBanks
       : [createDefaultInvestmentCashPiggyBank(), ...existingPiggyBanks];
+    next.piggyBanks = nextPiggyBanks;
+
+    const defaultInvestmentCashId = resolveDefaultInvestmentCashId(nextPiggyBanks);
 
     if (Array.isArray(next.cashLedger)) {
       next.cashLedger = next.cashLedger.map((entry) => {
@@ -135,7 +167,7 @@ const migrationV2ToV3: MigrationStep = {
         if (typeof record.piggyBankId !== 'string' || record.piggyBankId.length === 0) {
           return {
             ...record,
-            piggyBankId: DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID,
+            piggyBankId: defaultInvestmentCashId,
           };
         }
         return record;
@@ -353,7 +385,7 @@ export async function loadAndRecoverState(
   if (!validation.success) {
     const recovery = await quarantineRawData(db, {
       source: 'indexeddb',
-      raw,
+      raw: record.state,
       issues: validation.issues,
       reason: 'ZOD_VALIDATION_FAILED',
       now: options.now,

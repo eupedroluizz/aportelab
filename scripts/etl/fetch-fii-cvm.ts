@@ -187,15 +187,22 @@ interface GeralInfo {
   name: string;
   segment?: string;
   dataReferencia: string;
+  versao: number;
   shares?: number;
 }
 
 interface ComplementoInfo {
   cnpj: string;
   dataReferencia: string;
+  versao: number;
   netEquity?: number;
   shares?: number;
   vpPerShare?: number;
+}
+
+function parseVersion(raw: string): number {
+  const n = Number.parseInt(raw.trim(), 10);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
 function toNumber(raw: string): number | null {
@@ -257,8 +264,13 @@ function parseCvmEntries(
       if (!dataReferencia) {
         continue;
       }
+      const versao = parseVersion(pick(row, ['Versao', 'Versão']));
       const existing = geralByCnpj.get(cnpj);
-      if (existing && existing.dataReferencia > dataReferencia) {
+      if (
+        existing &&
+        (existing.dataReferencia > dataReferencia ||
+          (existing.dataReferencia === dataReferencia && existing.versao > versao))
+      ) {
         continue;
       }
       const name = pick(row, [
@@ -279,6 +291,7 @@ function parseCvmEntries(
         name: name || cnpjToTicker[cnpj] || cnpj,
         segment: segment || undefined,
         dataReferencia,
+        versao,
         ...(sharesRaw !== null ? { shares: sharesRaw } : {}),
       });
     }
@@ -299,8 +312,13 @@ function parseCvmEntries(
       if (!dataReferencia) {
         continue;
       }
+      const versao = parseVersion(pick(row, ['Versao', 'Versão']));
       const existing = complementoByCnpj.get(cnpj);
-      if (existing && existing.dataReferencia > dataReferencia) {
+      if (
+        existing &&
+        (existing.dataReferencia > dataReferencia ||
+          (existing.dataReferencia === dataReferencia && existing.versao > versao))
+      ) {
         continue;
       }
       const netEquity = toNumber(
@@ -315,6 +333,7 @@ function parseCvmEntries(
       complementoByCnpj.set(cnpj, {
         cnpj,
         dataReferencia,
+        versao,
         ...(netEquity !== null ? { netEquity } : {}),
         ...(shares !== null ? { shares } : {}),
         ...(vpPerShare !== null ? { vpPerShare } : {}),

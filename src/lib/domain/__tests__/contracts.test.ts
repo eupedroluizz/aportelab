@@ -12,8 +12,12 @@ import {
 import {
   B3TickerSchema,
   BackupEnvelopeSchema,
+  CivilDateSchema,
+  CustodyPoolSchema,
+  PiggyBankSchema,
   PortfolioStateSchema,
 } from '@/lib/domain/schemas';
+import { GLOSSARY_TERMS } from '@/lib/domain/glossary';
 import type { BackupEnvelope, PortfolioState } from '@/lib/domain/types';
 
 // Compile-time 1-to-1 contract checks between Zod schemas and TypeScript interfaces.
@@ -48,7 +52,58 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
     expect(normalizeB3Ticker('b3sa3f')).toBe('B3SA3');
     expect(B3TickerSchema.safeParse('B3SA3').success).toBe(true);
     expect(B3TickerSchema.safeParse('B3SA3F').success).toBe(true);
+    expect(B3TickerSchema.safeParse('XPBR31').success).toBe(true);
+    expect(B3TickerSchema.safeParse('STOC31').success).toBe(true);
     expect(B3TickerSchema.safeParse('12343').success).toBe(false);
+  });
+
+  it('rejects non-existent Gregorian dates and unsafe piggyBank/custodyPool IDs, and exposes v1.1c glossary terms', () => {
+    expect(CivilDateSchema.safeParse('2026-02-31').success).toBe(false);
+    expect(CivilDateSchema.safeParse('2025-02-29').success).toBe(false);
+    expect(CivilDateSchema.safeParse('2024-02-29').success).toBe(true);
+
+    expect(
+      PiggyBankSchema.safeParse({
+        id: 'pb_valid-1.0',
+        name: 'Reserva',
+        scope: 'PERSONAL_GOAL',
+        category: 'EMERGENCY_BUFFER',
+        allowTemporaryOverdraft: false,
+        archived: false,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      PiggyBankSchema.safeParse({
+        id: 'bad id <script>',
+        name: 'Reserva',
+        scope: 'PERSONAL_GOAL',
+        category: 'EMERGENCY_BUFFER',
+        allowTemporaryOverdraft: false,
+        archived: false,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      CustodyPoolSchema.safeParse({
+        id: 'pool\ninjection',
+        name: 'Pool',
+        allocatedYieldTotal: '0',
+        status: 'ACTIVE',
+      }).success,
+    ).toBe(false);
+
+    for (const key of [
+      'cofrinhos',
+      'custody_pool',
+      'twr',
+      'mwr_xirr',
+      'retorno_real_ipca',
+      'drip',
+      'run_rate_renda_passiva',
+    ] as const) {
+      expect(GLOSSARY_TERMS[key].term.length).toBeGreaterThan(0);
+    }
   });
 
   it('validates a complete BackupEnvelope v3 and rejects unknown fields', () => {

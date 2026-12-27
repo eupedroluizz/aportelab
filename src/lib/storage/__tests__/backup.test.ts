@@ -28,12 +28,16 @@ describe('versioned backup envelope and SHA-256 checksums', () => {
     );
   });
 
-  it('matches the pure-JS fallback against Web Crypto', async () => {
+  it('matches the pure-JS fallback against Web Crypto including FIPS 180-4 boundary lengths (54, 55, 56, 119)', async () => {
     const input = 'AporteLab backup checksum — fictional demo data';
     expect(sha256HexFallback(input)).toBe(await computeSha256Hex(input));
     expect(sha256HexFallback('')).toBe(
       'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     );
+    for (const len of [54, 55, 56, 119]) {
+      const msg = 'a'.repeat(len);
+      expect(sha256HexFallback(msg)).toBe(await computeSha256Hex(msg));
+    }
   });
 
   it('produces a deterministic canonical JSON across key orderings', () => {

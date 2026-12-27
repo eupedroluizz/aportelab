@@ -15,8 +15,28 @@ import {
   MACRO_ALLOWED_INDICES,
   NON_NEGATIVE_DECIMAL_STRING_REGEX,
   POSITIVE_DECIMAL_STRING_REGEX,
+  SAFE_ENTITY_ID_REGEX,
   SCHEMA_VERSION,
 } from './constants';
+
+function isValidCivilDate(date: string): boolean {
+  if (!CIVIL_DATE_REGEX.test(date)) {
+    return false;
+  }
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
+  const day = Number(date.slice(8, 10));
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const maxDay =
+    month === 2
+      ? isLeap
+        ? 29
+        : 28
+      : month === 4 || month === 6 || month === 9 || month === 11
+        ? 30
+        : 31;
+  return day >= 1 && day <= maxDay;
+}
 
 /**
  * Branded primitive schemas.
@@ -45,6 +65,7 @@ export const PositiveDecimalStringSchema = z
 export const CivilDateSchema = z
   .string()
   .regex(CIVIL_DATE_REGEX, 'Expected a Civil Date in YYYY-MM-DD format')
+  .refine(isValidCivilDate, 'Expected a real Gregorian Civil Date')
   .brand<'CivilDate'>();
 
 export const TickerSymbolSchema = z
@@ -231,7 +252,14 @@ export const CustomGoalSchema = z.strictObject({
 });
 
 export const CustodyPoolSchema = z.strictObject({
-  id: z.string().min(1).max(128),
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
   name: z.string().min(1).max(160),
   institution: z.string().max(120).optional(),
   yieldRateCdiPct: PositiveDecimalStringSchema.optional(),
@@ -244,7 +272,14 @@ export const CustodyPoolSchema = z.strictObject({
 });
 
 export const PiggyBankSchema = z.strictObject({
-  id: z.string().min(1).max(128),
+  id: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(
+      SAFE_ENTITY_ID_REGEX,
+      'Expected an identifier using only letters, digits, ".", "_" or "-"',
+    ),
   name: z.string().min(1).max(160),
   scope: PiggyBankScopeSchema,
   category: PiggyBankCategorySchema,

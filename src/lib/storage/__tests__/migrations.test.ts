@@ -5,6 +5,7 @@ import {
   MigrationPathError,
   applyMigrationPipeline,
   loadAndRecoverState,
+  resolveDefaultInvestmentCashId,
   validatePortfolioState,
 } from '@/lib/storage/migrations';
 
@@ -94,6 +95,52 @@ describe('migration and quarantine pipeline', () => {
 
     // The invalid live pointer is removed so the app can start cleanly.
     expect(await db.stateSnapshots.get(CURRENT_SNAPSHOT_KEY)).toBeUndefined();
+  });
+
+  it('resolves custom active default INVESTMENT_CASH id and quarantines original pre-migration state on validation failure', async () => {
+    expect(
+      resolveDefaultInvestmentCashId([
+        {
+          id: 'archived-default',
+          scope: 'INVESTMENT_CASH',
+          isDefaultInvestmentCash: true,
+          archived: true,
+        },
+        {
+          id: 'custom-cash-pb',
+          scope: 'INVESTMENT_CASH',
+          isDefaultInvestmentCash: true,
+          archived: false,
+        },
+      ]),
+    ).toBe('custom-cash-pb');
+    expect(resolveDefaultInvestmentCashId([])).toBe('default-investment-cash');
+
+    const db = getDatabase('user');
+    const v2Corrupt = JSON.parse(JSON.stringify(createDemoPortfolioState())) as Record<
+      string,
+      unknown
+    >;
+    delete v2Corrupt.piggyBanks;
+    delete v2Corrupt.custodyPools;
+    delete v2Corrupt.piggyBankEntries;
+    (v2Corrupt.portfolio as Record<string, unknown>).toleranceBandPct = 'bad';
+
+    await db.stateSnapshots.put({
+      key: CURRENT_SNAPSHOT_KEY,
+      label: CURRENT_SNAPSHOT_KEY,
+      mode: 'user',
+      schemaVersion: 2,
+      state: v2Corrupt,
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+
+    const result = await loadAndRecoverState(db, 'user');
+    expect(result.status).toBe('quarantined');
+    if (result.status === 'quarantined') {
+      const quarantined = JSON.parse(result.recovery.rawJson) as Record<string, unknown>;
+      expect(quarantined.piggyBanks).toBeUndefined();
+    }
   });
 
   it('quarantines payloads from a future schema version', async () => {

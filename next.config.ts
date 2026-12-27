@@ -13,6 +13,7 @@ const cspDirectives = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  ...(isDev ? [] : ['upgrade-insecure-requests']),
 ];
 
 const securityHeaders = [
@@ -20,6 +21,14 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: cspDirectives.join('; '),
   },
+  ...(isDev
+    ? []
+    : [
+        {
+          key: 'Strict-Transport-Security',
+          value: 'max-age=63072000; includeSubDomains; preload',
+        },
+      ]),
   {
     key: 'X-Content-Type-Options',
     value: 'nosniff',

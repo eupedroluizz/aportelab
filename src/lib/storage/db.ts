@@ -15,6 +15,11 @@
 
 import Dexie, { type Table } from 'dexie';
 import { DB_NAMES } from '@/lib/domain/constants';
+export {
+  CURRENT_SNAPSHOT_KEY,
+  LOCAL_FILE_HANDLE_KEY,
+  META_KEYS,
+} from './storage-keys';
 
 export type StorageMode = 'user' | 'demo';
 
@@ -51,25 +56,6 @@ export interface FileHandleRecord {
   handle: unknown;
   updatedAt: string;
 }
-
-/**
- * Well-known `meta` keys. Kept in one place so repository, backup and
- * local-file-sync never drift apart.
- */
-export const META_KEYS = {
-  SCHEMA_VERSION: 'schemaVersion',
-  LAST_EXPORTED_AT: 'lastExportedAt',
-  UNEXPORTED_MUTATIONS: 'unexportedMutations',
-  LAST_MUTATION_AT: 'lastMutationAt',
-  LOCAL_FILE_HASH: 'localFileHash',
-  LOCAL_FILE_NAME: 'localFileName',
-} as const;
-
-/** Primary key used by the live `PortfolioState` snapshot. */
-export const CURRENT_SNAPSHOT_KEY = 'current';
-
-/** Primary key used by the optional local `FileSystemFileHandle`. */
-export const LOCAL_FILE_HANDLE_KEY = 'local_file';
 
 /**
  * Dexie database with a typed schema. Instances are always created through

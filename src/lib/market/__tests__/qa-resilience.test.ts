@@ -322,23 +322,14 @@ describe('QA Pre-Launch API Security & Provider Resilience', () => {
       vi.stubGlobal('fetch', degradedFetch);
 
       const response = await getMacroRoute();
-      expect(response.status).toBe(200);
-      expect(response.status).not.toBe(500);
+      expect(response.status).toBe(503);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
 
-      const body = (await response.json()) as Awaited<
-        ReturnType<typeof getMacroSnapshot>
-      >;
-      expect(body.freshness.isStale).toBe(true);
-      expect(body.freshness.source).toBe('CACHE_EDGE');
-      expect(body.ibov.value).toBeNull();
-      expect(body.ifix.value).toBeNull();
-      expect(body.ifix.isProxy).toBe(true);
-      expect(body.sp500.value).toBeNull();
-      expect(body.usdBrl.value).toBeNull();
-      expect(body.selic.value).toBeNull();
-      expect(body.cdi.value).toBeNull();
-      expect(body.ipcaMonthly.value).toBeNull();
-      expect(body.ipca12m.value).toBeNull();
+      const body = (await response.json()) as {
+        error: { code: string; message: string };
+      };
+      expect(body.error.code).toBe('MARKET_DATA_UNAVAILABLE');
     });
 
     it('macro warm-cache degradation: falls back to previous snapshot marked stale when every provider returns 429/TimeoutError', async () => {
