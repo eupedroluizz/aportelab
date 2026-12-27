@@ -40,6 +40,7 @@ import {
 } from '@/lib/domain/types';
 import { isValidCivilDate } from '@/lib/finance/decimal';
 import { cn } from '@/lib/utils';
+import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
   ASSET_CLASS_LABELS,
   isValidPositiveDecimal,
@@ -47,7 +48,7 @@ import {
 } from '@/components/market/market-utils';
 
 const selectClass =
-  'h-9 w-full rounded-md border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+  'h-9 w-full self-center rounded-md border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 const GOAL_TYPE_LABELS: Record<CustomGoalType, string> = {
   TOTAL_EQUITY: 'Patrimônio total',
@@ -116,7 +117,7 @@ export function GoalDeadlineSummary({
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <CalendarClock aria-hidden="true" className="size-3.5 text-primary" />
           Ritmo da meta
-          <GlossaryHelp termKey="percentual" ariaLabel="Ajuda sobre ritmo da meta" />
+          <GlossaryHelp termKey="ritmo_meta" ariaLabel="Ajuda sobre ritmo da meta" />
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Badge
@@ -214,6 +215,7 @@ export function CustomGoalsSection({
   state,
   onSave,
 }: CustomGoalsSectionProps) {
+  const { isEssential } = useExperienceMode();
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -330,14 +332,23 @@ export function CustomGoalsSection({
             className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
           >
             <TrendingUp aria-hidden="true" className="size-4 text-primary" />
-            Metas Livres &amp; Run-Rate de Renda Passiva
-            <GlossaryHelp termKey="yoc" ariaLabel="Ajuda sobre run-rate de renda passiva" />
+            <span>Metas Livres</span>
+            <GlossaryHelp
+              termKey="run_rate_renda_passiva"
+              ariaLabel="Ajuda sobre run-rate de renda passiva"
+            />
           </h2>
-          <p className="max-w-2xl text-xs text-muted-foreground">
-            Acompanhe metas livres de patrimônio, classe ou renda passiva
-            mensal. O run-rate usa a média dos proventos líquidos dos últimos 12
-            meses dividida por 12.
-          </p>
+          {!isEssential ? (
+            <p className="max-w-2xl text-xs text-muted-foreground">
+              Acompanhe metas livres de patrimônio, classe ou renda passiva
+              mensal. O run-rate usa a média dos proventos líquidos dos últimos 12
+              meses dividida por 12.
+            </p>
+          ) : (
+            <p className="max-w-2xl text-xs text-muted-foreground">
+              Defina objetivos livres de patrimônio ou renda mensal estimada.
+            </p>
+          )}
         </div>
         <div
           data-testid="passive-income-run-rate"

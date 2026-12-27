@@ -28,7 +28,7 @@ const RESOURCE_LINKS = [
   {
     href: PATCH_SCHEMA_URL,
     label: '/schemas/aportelab-patch-v1.schema.json',
-    description: 'JSON Schema do protocolo Action Patch v1 (13 operações).',
+    description: 'JSON Schema do protocolo Action Patch v3 (20 operações).',
     icon: FileJson,
   },
 ];
@@ -141,14 +141,15 @@ export function AiResourcesPanel() {
       >
         <div className="flex flex-wrap items-center gap-2">
           <Sparkles aria-hidden="true" className="size-4 text-primary" />
-          <h3 className="text-sm font-semibold">Preview v1.1 — MCP Server local &amp; CLI</h3>
-          <Badge variant="outline">v1.1 · em breve</Badge>
+          <h3 className="text-sm font-semibold">MCP Server local &amp; CLI</h3>
+          <Badge variant="positive">v1.1 · disponível</Badge>
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-          A próxima versão prevê um servidor MCP local via <code className="rounded bg-muted px-1">stdio</code>{' '}
-          e CLI reutilizando o motor financeiro e o Action Patch, com Tools tipadas
-          (dry-run por padrão) e Resources <code className="rounded bg-muted px-1">aportelab://…</code>.
-          Nesta versão, use o Context Pack e o Action Patch acima.
+          O servidor MCP local via <code className="rounded bg-muted px-1">stdio</code>{' '}
+          e CLI reutilizam o motor financeiro e o Action Patch v3 (20 operações),
+          com Tools tipadas (dry-run por padrão) e Resources{' '}
+          <code className="rounded bg-muted px-1">aportelab://…</code>, disponíveis
+          junto ao Context Pack e ao Action Patch acima.
         </p>
       </div>
 

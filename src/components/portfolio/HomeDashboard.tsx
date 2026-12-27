@@ -76,12 +76,8 @@ export function HomeDashboard() {
   const { portfolio, market, evaluation, onboardingDone } = useAppWorkspace();
   const state = portfolio.state;
 
-  const persistedGoalDisplay: HomeGoalDisplay =
-    state?.portfolio.uiPreferences?.homeGoalDisplay ?? 'value';
-  const [goalDisplayOverride, setGoalDisplayOverride] =
-    React.useState<HomeGoalDisplay | null>(null);
   const homeGoalDisplay: HomeGoalDisplay =
-    goalDisplayOverride ?? persistedGoalDisplay;
+    state?.portfolio.uiPreferences?.homeGoalDisplay ?? 'value';
 
   // Perfil de experiência (Essencial | Intermediário | Completo)
   const { mode: experienceMode } = useExperienceMode();
@@ -106,7 +102,6 @@ export function HomeDashboard() {
 
   const handleGoalDisplayChange = React.useCallback(
     (display: HomeGoalDisplay) => {
-      setGoalDisplayOverride(display);
       void persistUiPreferences({ homeGoalDisplay: display });
     },
     [persistUiPreferences],
@@ -144,6 +139,13 @@ export function HomeDashboard() {
     );
   }
 
+  const hasPiggyBankEntries = (state?.piggyBankEntries?.length ?? 0) > 0;
+  const hasNonDefaultBanks = Boolean(
+    state?.piggyBanks?.some(
+      (bank) => bank.scope !== 'INVESTMENT_CASH' && !bank.isDefaultInvestmentCash,
+    ),
+  );
+
   if (
     !portfolio.isLoading &&
     !portfolio.isDemoMode &&
@@ -152,7 +154,8 @@ export function HomeDashboard() {
     state.assets.length === 0 &&
     state.orders.length === 0 &&
     state.cashLedger.length === 0 &&
-    !state.challenge.enabled
+    !state.challenge.enabled &&
+    !(hasPiggyBankEntries || hasNonDefaultBanks)
   ) {
     return <WelcomeGate />;
   }
@@ -284,10 +287,12 @@ export function HomeDashboard() {
           )}
           <KpiCard
             testId="kpi-proventos"
-            title={isEssential ? 'Quanto recebo por mês' : 'Proventos Líquidos Acumulados'}
-            tooltip="Total líquido de dividendos, JCP e rendimentos de FIIs recebidos e creditados na carteira."
+            title={isEssential ? 'Renda mensal estimada' : 'Proventos recebidos'}
+            tooltip={isEssential ? 'Renda mensal estimada com base em proventos líquidos' : 'Total líquido de dividendos, JCP e rendimentos de FIIs recebidos e creditados na carteira.'}
             value={
-              <MoneyValue value={summary.totalNetDividends} kind="currency" />
+              isEssential
+                ? <MoneyValue value={summary.monthlyPassiveIncomeRunRate} kind="currency" />
+                : <MoneyValue value={summary.totalNetDividends} kind="currency" />
             }
           />
           {!isEssential && (
@@ -306,7 +311,7 @@ export function HomeDashboard() {
           )}
           <KpiCard
             testId="kpi-metas"
-            title={isEssential ? 'Quanto falta' : 'Progresso das Metas (%)'}
+            title={isEssential ? 'Progresso das metas' : 'Progresso das Metas (%)'}
             tooltip="Percentual médio de conclusão das metas financeiras definidas por ativo, ponderado pelo patrimônio."
             value={
               <MoneyValue

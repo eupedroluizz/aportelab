@@ -22,10 +22,12 @@ import {
   toOptionalChartNumber,
 } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { ChartSkeleton, KpiSkeleton } from '@/components/shared/Skeletons';
+import { useExperienceMode } from '@/hooks/useExperienceMode';
 import { cn } from '@/lib/utils';
 import { buildDailyEquityCurve } from '@/lib/finance/daily-curve';
 import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
@@ -82,6 +84,7 @@ function filterEvolution(
 
 export function EvolutionPage() {
   const { portfolio, evaluation, market } = useAppWorkspace();
+  const { isEssential } = useExperienceMode();
   const state = portfolio.state;
   const [period, setPeriod] = React.useState<PeriodId>('Tudo');
   const [curveView, setCurveView] = React.useState<DailyCurveView>('equity');
@@ -228,7 +231,10 @@ export function EvolutionPage() {
   }
 
   const isEmpty =
-    state.orders.length === 0 && state.dividends.length === 0;
+    state.orders.length === 0 &&
+    state.dividends.length === 0 &&
+    state.cashLedger.length === 0 &&
+    state.piggyBankEntries.length === 0;
 
   if (isEmpty) {
     return (
@@ -313,7 +319,7 @@ export function EvolutionPage() {
                 '—'
               )}
             </p>
-            {stats.bestMonth ? (
+            {stats.bestMonth && stats.bestValue !== null && stats.bestValue > 0 ? (
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {formatMonthLong(stats.bestMonth.month)}
               </p>
@@ -454,7 +460,7 @@ export function EvolutionPage() {
                     <button
                       key={option.id}
                       type="button"
-                      aria-pressed={benchmarkId === option.id}
+                      aria-pressed={benchmarkId === option.id && curveView === 'base100'}
                       data-testid={`evolution-benchmark-${option.id}`}
                       onClick={() => {
                         setBenchmarkId(option.id);
@@ -501,6 +507,7 @@ export function EvolutionPage() {
             </div>
           </section>
 
+          {!isEssential ? (
           <section
             aria-label="Retornos e comparativos"
             className="space-y-4"
@@ -536,13 +543,15 @@ export function EvolutionPage() {
                 data-testid="evolution-kpi-twr"
                 className="rounded-xl border border-border bg-surface p-4"
               >
-                <p className="text-xs font-medium text-muted-foreground">
-                  TWR acumulado (período)
+                <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <span>TWR acumulado (período)</span>
+                  <GlossaryHelp termKey="twr" />
                 </p>
                 <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
                   <MoneyValue
                     value={dailyCurve.metrics.twrPct}
                     kind="percent"
+                    sensitive={false}
                     showSign
                   />
                 </p>
@@ -554,13 +563,15 @@ export function EvolutionPage() {
                 data-testid="evolution-kpi-mwr"
                 className="rounded-xl border border-border bg-surface p-4"
               >
-                <p className="text-xs font-medium text-muted-foreground">
-                  MWR anualizado (XIRR)
+                <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <span>MWR anualizado (XIRR)</span>
+                  <GlossaryHelp termKey="mwr_xirr" />
                 </p>
                 <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
                   <MoneyValue
                     value={dailyCurve.metrics.mwrAnnualizedPct}
                     kind="percent"
+                    sensitive={false}
                     showSign
                     placeholder="—"
                   />
@@ -575,8 +586,11 @@ export function EvolutionPage() {
                 data-testid="evolution-kpi-retorno-real"
                 className="rounded-xl border border-border bg-surface p-4"
               >
-                <p className="text-xs font-medium text-muted-foreground">
-                  {realMode ? 'Retorno real (Fisher / IPCA)' : 'Retorno nominal (TWR)'}
+                <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <span>
+                    {realMode ? 'Retorno real (Fisher / IPCA)' : 'Retorno nominal (TWR)'}
+                  </span>
+                  <GlossaryHelp termKey="retorno_real_ipca" />
                 </p>
                 <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
                   <MoneyValue
@@ -586,6 +600,7 @@ export function EvolutionPage() {
                         : dailyCurve.metrics.twrPct
                     }
                     kind="percent"
+                    sensitive={false}
                     showSign
                   />
                 </p>
@@ -594,6 +609,7 @@ export function EvolutionPage() {
                   <MoneyValue
                     value={dailyCurve.metrics.accumulatedIpcaPct}
                     kind="percent"
+                    sensitive={false}
                     showSign
                   />
                 </p>
@@ -612,6 +628,7 @@ export function EvolutionPage() {
                       <MoneyValue
                         value={dailyCurve.metrics.cdiPeriodPct}
                         kind="percent"
+                        sensitive={false}
                         showSign
                       />
                     </dd>
@@ -622,6 +639,7 @@ export function EvolutionPage() {
                       <MoneyValue
                         value={dailyCurve.metrics.ibovPeriodPct}
                         kind="percent"
+                        sensitive={false}
                         showSign
                       />
                     </dd>
@@ -632,6 +650,7 @@ export function EvolutionPage() {
                       <MoneyValue
                         value={dailyCurve.metrics.ipcaPeriodPct}
                         kind="percent"
+                        sensitive={false}
                         showSign
                       />
                     </dd>
@@ -659,13 +678,19 @@ export function EvolutionPage() {
                         key={item.assetClass}
                         className="flex items-center justify-between gap-3 text-sm"
                       >
-                        <span className="font-medium">{item.assetClass}</span>
+                        <span className="font-medium">
+                          {ASSET_CLASS_LABELS[item.assetClass]}
+                        </span>
                         <span className="flex items-baseline gap-3 tabular-nums">
                           <span>
                             <MoneyValue value={item.value} kind="currency" />
                           </span>
                           <span className="w-16 text-right text-xs text-muted-foreground">
-                            <MoneyValue value={item.weightPct} kind="percent" />
+                            <MoneyValue
+                              value={item.weightPct}
+                              kind="percent"
+                              sensitive={false}
+                            />
                           </span>
                         </span>
                       </li>
@@ -753,8 +778,15 @@ export function EvolutionPage() {
               </div>
             </div>
           </section>
+          ) : null}
 
-          <DripSimulator initialEquity={evaluation?.summary.totalEquity} />
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>Projeção de reinvestimento automático (DRIP)</span>
+              <GlossaryHelp termKey="drip" />
+            </div>
+            <DripSimulator initialEquity={evaluation?.summary.totalEquity} />
+          </div>
         </>
       ) : null}
 

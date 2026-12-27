@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useZenMode } from '@/hooks/useZenMode';
 import {
   buildDisbandPoolPlan,
   buildPoolReconciliationPlan,
@@ -97,6 +98,8 @@ export interface PiggyBankFormModalProps {
   onOpenChange: (open: boolean) => void;
   custodyPools: CustodyPool[];
   initial: PiggyBank | null;
+  /** Current computed balance used to prevent archiving non-zero banks. */
+  currentBalance?: string;
   onSubmit: (bank: PiggyBank) => void | Promise<void>;
 }
 
@@ -115,6 +118,7 @@ function PiggyBankFormBody({
   onOpenChange,
   custodyPools,
   initial,
+  currentBalance,
   onSubmit,
 }: PiggyBankFormModalProps) {
   const [name, setName] = React.useState(initial?.name ?? '');
@@ -136,11 +140,21 @@ function PiggyBankFormBody({
   const [allowOverdraft, setAllowOverdraft] = React.useState(
     initial?.allowTemporaryOverdraft ?? false,
   );
+  const [archived, setArchived] = React.useState(initial?.archived ?? false);
   const [allowedKinds, setAllowedKinds] = React.useState<IncomeOriginKind[]>(
     initial?.allowedIncomeKinds ?? [],
   );
   const [note, setNote] = React.useState(initial?.note ?? '');
   const [error, setError] = React.useState<string | null>(null);
+
+  const hasNonZeroBalance = React.useMemo(() => {
+    if (!currentBalance) return false;
+    try {
+      return !D(currentBalance).eq(0);
+    } catch {
+      return false;
+    }
+  }, [currentBalance]);
 
   const toggleKind = (kind: IncomeOriginKind) => {
     setAllowedKinds((current) =>
@@ -181,10 +195,19 @@ function PiggyBankFormBody({
         return;
       }
     }
+    if (archived && !initial?.archived && hasNonZeroBalance) {
+      setError(
+        'Não é possível arquivar um cofrinho com saldo diferente de zero. Transfira ou saque o saldo antes de arquivar.',
+      );
+      return;
+    }
     const trimmedNote = note.trim();
-    const pool = custodyPoolId
-      ? custodyPools.find((item) => item.id === custodyPoolId)
-      : null;
+    const pool =
+      scope === 'PERSONAL_GOAL' && custodyPoolId
+        ? custodyPools.find(
+            (item) => item.id === custodyPoolId && item.status === 'ACTIVE',
+          )
+        : null;
 
     const bank: PiggyBank = {
       id: initial?.id ?? generateId('pb'),
@@ -192,7 +215,7 @@ function PiggyBankFormBody({
       scope,
       category,
       allowTemporaryOverdraft: allowOverdraft,
-      archived: initial?.archived ?? false,
+      archived,
       ...(initial?.isDefaultInvestmentCash !== undefined
         ? { isDefaultInvestmentCash: initial.isDefaultInvestmentCash }
         : {}),
@@ -256,7 +279,13 @@ function PiggyBankFormBody({
                 data-testid="pb-form-scope"
                 className={SELECT_CLASS}
                 value={scope}
-                onChange={(event) => setScope(event.target.value as PiggyBankScope)}
+                onChange={(event) => {
+                  const nextScope = event.target.value as PiggyBankScope;
+                  setScope(nextScope);
+                  if (nextScope !== 'PERSONAL_GOAL') {
+                    setCustodyPoolId('');
+                  }
+                }}
                 disabled={Boolean(initial?.isDefaultInvestmentCash)}
               >
                 <option value="PERSONAL_GOAL">
@@ -325,14 +354,22 @@ function PiggyBankFormBody({
               className={SELECT_CLASS}
               value={custodyPoolId}
               onChange={(event) => setCustodyPoolId(event.target.value)}
+              disabled={scope !== 'PERSONAL_GOAL'}
             >
               <option value="">Sem pool vinculado</option>
-              {custodyPools.map((pool) => (
-                <option key={pool.id} value={pool.id}>
-                  {pool.name} ({CUSTODY_POOL_STATUS_LABELS[pool.status]})
-                </option>
-              ))}
+              {custodyPools
+                .filter((pool) => pool.status === 'ACTIVE')
+                .map((pool) => (
+                  <option key={pool.id} value={pool.id}>
+                    {pool.name} ({CUSTODY_POOL_STATUS_LABELS[pool.status]})
+                  </option>
+                ))}
             </select>
+            {scope !== 'PERSONAL_GOAL' && (
+              <p className="text-[11px] text-muted-foreground">
+                Pool apenas disponível para cofrinhos de escopo pessoal.
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2 rounded-lg border border-border p-2.5">
             <input
@@ -378,7 +415,34 @@ function PiggyBankFormBody({
               onChange={(event) => setNote(event.target.value)}
             />
           </div>
-          {initial?.archived ? (
+          {initial && !initial.isDefaultInvestmentCash ? (
+            <div className="space-y-1.5 rounded-lg border border-border p-2.5">
+              <div className="flex items-center gap-2">
+                <input
+                  id="pb-form-archived"
+                  data-testid="pb-form-archived"
+                  type="checkbox"
+                  checked={archived}
+                  disabled={!archived && hasNonZeroBalance}
+                  onChange={(event) => setArchived(event.target.checked)}
+                  className="size-4 accent-primary disabled:opacity-50"
+                />
+                <Label htmlFor="pb-form-archived" className="text-sm font-normal">
+                  Arquivar cofrinho
+                </Label>
+              </div>
+              {!archived && hasNonZeroBalance ? (
+                <p className="text-[11px] text-warning">
+                  Zere o saldo deste cofrinho (saque ou transfira) antes de arquivar.
+                </p>
+              ) : archived ? (
+                <p className="text-[11px] text-muted-foreground">
+                  Este cofrinho está arquivado e não participa dos totais
+                  consolidados. Desmarque para reativá-lo.
+                </p>
+              ) : null}
+            </div>
+          ) : initial?.archived ? (
             <p className="text-[11px] text-muted-foreground">
               Este cofrinho está arquivado e não participa dos totais
               consolidados.
@@ -890,6 +954,13 @@ function TransferBody({
   const [note, setNote] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
 
+  const generateTransferId = () => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `trf-${crypto.randomUUID().slice(0, 8)}`;
+    }
+    return `trf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (note.trim().length > 500) {
@@ -907,6 +978,7 @@ function TransferBody({
       return;
     }
     const amountStr = toMoneyDecimalString(parsedAmount);
+    const linkedTransferId = generateTransferId();
     try {
       const built = buildTransferEntries({
         state,
@@ -914,6 +986,7 @@ function TransferBody({
         destinationPiggyBankId: destinationId,
         amount: amountStr,
         date: parsedDate,
+        linkedTransferId,
         ...(note.trim() ? { note: note.trim() } : {}),
       });
       void onSubmit({
@@ -1075,6 +1148,7 @@ export interface ReconcilePoolModalProps {
 }
 
 interface AllocationDraft {
+  rowId: string;
   piggyBankId: string;
   amount: string;
 }
@@ -1086,6 +1160,7 @@ function safePlanPreview(
   allocations: AllocationDraft[],
   date: CivilDate,
   note: string,
+  entryIdPrefix?: string,
 ): { plan: PoolReconciliationPlan | null; error: string | null } {
   const parsedReported = nonNegativeDecimalStringOrNull(reportedInput);
   if (parsedReported === null) {
@@ -1114,6 +1189,7 @@ function safePlanPreview(
       date,
       ...(parsedAllocations.length > 0 ? { allocations: parsedAllocations } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
+      ...(entryIdPrefix ? { entryIdPrefix } : {}),
     });
     return { plan, error: null };
   } catch (cause) {
@@ -1150,15 +1226,24 @@ function ReconcilePoolBody({
   today,
   onSubmit,
 }: ReconcilePoolModalProps & { pool: CustodyPool }) {
+  const { isZenMode } = useZenMode();
   const initialEvaluation = evaluatePiggyBanks(state, today);
   const initialPoolEval = initialEvaluation.custodyPools.find(
     (item) => item.pool.id === pool.id,
   );
-  const [reportedInput, setReportedInput] = React.useState(
-    initialPoolEval ? initialPoolEval.reportedRealBalanceDecimalString : '0.00',
-  );
+  // Zen Mode: never pre-fill the reported balance input
+  const initialReported = isZenMode
+    ? ''
+    : (initialPoolEval?.reportedRealBalanceDecimalString ??
+      pool.lastReportedRealBalance ??
+      '0.00');
+  const [reportedInput, setReportedInput] = React.useState(initialReported);
+  const [reportedEdited, setReportedEdited] = React.useState(false);
   const [allocations, setAllocations] = React.useState<AllocationDraft[]>([]);
   const [note, setNote] = React.useState('');
+
+  const effectiveReportedInput =
+    isZenMode && !reportedEdited ? '' : reportedInput;
 
   const evaluation = evaluatePiggyBanks(state, today);
   const poolEval = evaluation.custodyPools.find(
@@ -1168,7 +1253,7 @@ function ReconcilePoolBody({
   const preview = safePlanPreview(
     state,
     pool,
-    reportedInput,
+    effectiveReportedInput,
     allocations,
     today,
     note,
@@ -1176,23 +1261,36 @@ function ReconcilePoolBody({
 
   const addAllocation = () => {
     const firstBank = subBanks[0]?.piggyBank.id ?? '';
-    setAllocations((current) => [...current, { piggyBankId: firstBank, amount: '' }]);
+    setAllocations((current) => [
+      ...current,
+      { rowId: generateId('alloc'), piggyBankId: firstBank, amount: '' },
+    ]);
   };
 
-  const updateAllocation = (index: number, patch: Partial<AllocationDraft>) => {
+  const updateAllocation = (rowId: string, patch: Partial<Omit<AllocationDraft, 'rowId'>>) => {
     setAllocations((current) =>
-      current.map((item, idx) => (idx === index ? { ...item, ...patch } : item)),
+      current.map((item) => (item.rowId === rowId ? { ...item, ...patch } : item)),
     );
   };
 
-  const removeAllocation = (index: number) => {
-    setAllocations((current) => current.filter((_, idx) => idx !== index));
+  const removeAllocation = (rowId: string) => {
+    setAllocations((current) => current.filter((item) => item.rowId !== rowId));
   };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!preview.plan) return;
-    void onSubmit(preview.plan.nextCustodyPool, preview.plan.entries);
+    const entryIdPrefix = `${pool.id}-yield-${today}-${generateId('r').slice(2, 10)}`;
+    const finalPreview = safePlanPreview(
+      state,
+      pool,
+      effectiveReportedInput,
+      allocations,
+      today,
+      note,
+      entryIdPrefix,
+    );
+    if (!finalPreview.plan) return;
+    void onSubmit(finalPreview.plan.nextCustodyPool, finalPreview.plan.entries);
   };
 
   return (
@@ -1252,8 +1350,12 @@ function ReconcilePoolBody({
               id="rec-reported"
               data-testid="rec-reported"
               inputMode="decimal"
-              value={reportedInput}
-              onChange={(event) => setReportedInput(event.target.value)}
+              placeholder={isZenMode ? 'Informe o saldo real' : undefined}
+              value={effectiveReportedInput}
+              onChange={(event) => {
+                setReportedEdited(true);
+                setReportedInput(event.target.value);
+              }}
             />
           </div>
 
@@ -1279,9 +1381,9 @@ function ReconcilePoolBody({
               </p>
             ) : (
               <ul className="space-y-2">
-                {allocations.map((allocation, index) => (
+                {allocations.map((allocation) => (
                   <li
-                    key={`${index}-${allocation.piggyBankId}`}
+                    key={allocation.rowId}
                     className="grid grid-cols-1 gap-2 rounded-lg border border-border p-2 sm:grid-cols-[1fr_140px_auto]"
                   >
                     <select
@@ -1289,7 +1391,7 @@ function ReconcilePoolBody({
                       className={SELECT_CLASS}
                       value={allocation.piggyBankId}
                       onChange={(event) =>
-                        updateAllocation(index, {
+                        updateAllocation(allocation.rowId, {
                           piggyBankId: event.target.value,
                         })
                       }
@@ -1306,14 +1408,14 @@ function ReconcilePoolBody({
                       placeholder="Valor"
                       value={allocation.amount}
                       onChange={(event) =>
-                        updateAllocation(index, { amount: event.target.value })
+                        updateAllocation(allocation.rowId, { amount: event.target.value })
                       }
                     />
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => removeAllocation(index)}
+                      onClick={() => removeAllocation(allocation.rowId)}
                     >
                       Remover
                     </Button>
@@ -1425,6 +1527,7 @@ function buildDisbandDistribution(
   state: PortfolioState,
   pool: CustodyPool,
   date: CivilDate,
+  makeEntryId?: () => string,
 ): DisbandDistribution {
   try {
     const plan = buildDisbandPoolPlan(state, pool.id, date);
@@ -1457,7 +1560,7 @@ function buildDisbandDistribution(
         if (rawAmount.lte(0)) return;
         remaining = remaining.minus(rawAmount);
         entries.push({
-          id: generateId('pbe'),
+          id: makeEntryId ? makeEntryId() : `preview-dist-${sub.piggyBankId}`,
           piggyBankId: sub.piggyBankId,
           date,
           type: 'YIELD_CREDIT',
@@ -1491,15 +1594,29 @@ export function DisbandPoolModal({
 }: DisbandPoolModalProps) {
   if (!pool) return null;
   const { plan, entries, error } = buildDisbandDistribution(state, pool, today);
-  const nextPool: CustodyPool = { ...pool, status: 'DISBANDED' };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!plan || error) return;
+    const submitted = buildDisbandDistribution(state, pool, today, () =>
+      generateId('pbe'),
+    );
+    if (!submitted.plan || submitted.error) return;
+    const distributedTotal = submitted.entries.reduce(
+      (acc, entry) => acc.plus(D(entry.amount)),
+      D(0),
+    );
+    const nextPool: CustodyPool = {
+      ...pool,
+      status: 'DISBANDED',
+      allocatedYieldTotal: toMoneyDecimalString(
+        roundDecimal(D(pool.allocatedYieldTotal ?? '0').plus(distributedTotal), 2),
+      ),
+      lastReconciledAt: today,
+    };
     void onSubmit(
       nextPool,
-      plan.subBanks.map((sub) => sub.piggyBankId),
-      entries,
+      submitted.plan.subBanks.map((sub) => sub.piggyBankId),
+      submitted.entries,
     );
   };
 

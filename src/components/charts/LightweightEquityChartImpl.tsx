@@ -10,7 +10,7 @@ import {
   createChart,
   type IChartApi,
   type ISeriesApi,
-  type UTCTimestamp,
+  type Time,
 } from 'lightweight-charts';
 
 import { MoneyValue } from '@/components/shared/MoneyValue';
@@ -70,26 +70,6 @@ function preparePoints(points: DailyEquityPoint[]): ChartPoint[] {
   );
 }
 
-function buildResizeObserver(
-  container: HTMLElement,
-  onResize: () => void,
-): { disconnect: () => void } {
-  if (typeof ResizeObserver !== 'undefined') {
-    const observer = new ResizeObserver(() => onResize());
-    observer.observe(container);
-    return {
-      disconnect: () => observer.disconnect(),
-    };
-  }
-  if (typeof window !== 'undefined') {
-    window.addEventListener('resize', onResize);
-    return {
-      disconnect: () => window.removeEventListener('resize', onResize),
-    };
-  }
-  return { disconnect: () => {} };
-}
-
 export function LightweightEquityChartImpl({
   points,
   view = 'equity',
@@ -102,7 +82,7 @@ export function LightweightEquityChartImpl({
   const palette = useChartPalette();
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const chartRef = React.useRef<IChartApi | null>(null);
-  const [hovered, setHovered] = React.useState<ChartPoint | null>(null);
+  const [hoveredDate, setHoveredDate] = React.useState<string | null>(null);
 
   const prepared = React.useMemo(() => preparePoints(points), [points]);
   const effectiveView: DailyCurveView = isZenMode ? 'base100' : view;
@@ -111,8 +91,9 @@ export function LightweightEquityChartImpl({
     const container = containerRef.current;
     if (!container || prepared.length === 0) return;
 
+    const initialWidth = safeChartWidth(container);
     const chart = createChart(container, {
-      width: safeChartWidth(container),
+      width: initialWidth,
       height,
       autoSize: true,
       layout: {
@@ -143,10 +124,12 @@ export function LightweightEquityChartImpl({
       localization: {
         locale: 'pt-BR',
         priceFormatter: (price: number) => {
+          const isNarrow = container.clientWidth > 0 && container.clientWidth < 420;
           if (effectiveView === 'equity') {
-            return zenMode ? 'R$ •••••' : formatCompactCurrency(price);
+            if (zenMode) return isNarrow ? '•••' : 'R$ •••••';
+            return formatCompactCurrency(price);
           }
-          return price.toFixed(1);
+          return price.toFixed(isNarrow ? 0 : 1);
         },
       },
     });
@@ -162,7 +145,7 @@ export function LightweightEquityChartImpl({
     });
 
     const areaData = prepared.map((point) => ({
-      time: toChartTime(point.date) as unknown as UTCTimestamp,
+      time: toChartTime(point.date) as Time,
       value: effectiveView === 'equity' ? point.equity : point.base100,
     }));
     areaSeries.setData(areaData);
@@ -193,7 +176,7 @@ export function LightweightEquityChartImpl({
       });
       benchmarkSeries.setData(
         prepared.map((point) => ({
-          time: toChartTime(point.date) as unknown as UTCTimestamp,
+          time: toChartTime(point.date) as Time,
           value: benchmark.value(point),
         })),
       );
@@ -211,7 +194,7 @@ export function LightweightEquityChartImpl({
       });
       realSeries.setData(
         prepared.map((point) => ({
-          time: toChartTime(point.date) as unknown as UTCTimestamp,
+          time: toChartTime(point.date) as Time,
           value: point.real,
         })),
       );
@@ -231,28 +214,22 @@ export function LightweightEquityChartImpl({
       }
     }
 
+    chart.timeScale().fitContent();
+
     const handleCrosshair = (param: {
       time?: unknown;
       point?: { x: number; y: number } | null;
     }) => {
       if (!param.point || param.time === undefined) {
-        setHovered(null);
+        setHoveredDate(null);
         return;
       }
-      const dateKey = String(param.time);
-      const found = prepared.find((item) => item.date === dateKey) ?? null;
-      setHovered(found);
+      setHoveredDate(String(param.time));
     };
     chart.subscribeCrosshairMove(handleCrosshair);
 
-    const resize = () => {
-      chart.resize(safeChartWidth(container), height);
-    };
-    const observer = buildResizeObserver(container, resize);
-
     return () => {
       chart.unsubscribeCrosshairMove(handleCrosshair);
-      observer.disconnect();
       chart.remove();
       chartRef.current = null;
     };
@@ -279,6 +256,9 @@ export function LightweightEquityChartImpl({
   }
 
   const latest = prepared[prepared.length - 1]!;
+  const hovered = hoveredDate
+    ? (prepared.find((item) => item.date === hoveredDate) ?? null)
+    : null;
   const shown = hovered ?? latest;
   const benchmarkLabels: Record<'cdi' | 'ibov' | 'ipca', string> = {
     cdi: 'CDI',
@@ -344,7 +324,9 @@ export function LightweightEquityChartImpl({
           </span>
         ) : null}
         <span className="ml-auto">
-          {`Base 100 · ${shown.date}`}
+          {effectiveView === 'base100'
+            ? `Base 100 · ${shown.date}`
+            : `Valor consolidado · ${shown.date}`}
         </span>
       </div>
       <div

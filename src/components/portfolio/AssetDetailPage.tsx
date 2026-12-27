@@ -23,6 +23,7 @@ import {
   toOptionalChartNumber,
 } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { FreshnessBadge } from '@/components/shared/FreshnessBadge';
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
@@ -382,7 +383,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                 {asset.ticker}
               </h1>
-              <Badge variant="muted">{asset.assetClass}</Badge>
+              <Badge variant="muted">{ASSET_CLASS_LABELS[asset.assetClass]}</Badge>
               <Badge
                 variant={asset.status === 'watchlist' ? 'neutral' : 'positive'}
               >
@@ -609,20 +610,50 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {valuation.magicNumber.sharesNeeded !== null ? (
-                    <>
-                      Faltam{' '}
-                      <MoneyValue
-                        value={valuation.magicNumber.sharesNeeded}
-                        kind="quantity"
-                        sensitive={false}
-                      />{' '}
-                      cotas · renda mensal por cota{' '}
-                      <MoneyValue
-                        value={valuation.magicNumber.monthlyIncomePerShare}
-                        kind="currency"
-                        sensitive={false}
-                      />
-                    </>
+                    (() => {
+                      let remainingShares: Decimal | null = null;
+                      try {
+                        remainingShares = new Decimal(valuation.magicNumber.sharesNeeded).minus(
+                          new Decimal(snapshot.qty || '0'),
+                        );
+                      } catch {
+                        remainingShares = null;
+                      }
+                      if (remainingShares !== null && remainingShares.lte(0)) {
+                        return (
+                          <>
+                            <strong className="font-medium text-positive">
+                              Meta atingida!
+                            </strong>{' '}
+                            · renda mensal por cota{' '}
+                            <MoneyValue
+                              value={valuation.magicNumber.monthlyIncomePerShare}
+                              kind="currency"
+                              sensitive={false}
+                            />
+                          </>
+                        );
+                      }
+                      const displayRemaining = remainingShares
+                        ? remainingShares.toFixed(0)
+                        : valuation.magicNumber.sharesNeeded;
+                      return (
+                        <>
+                          Faltam{' '}
+                          <MoneyValue
+                            value={displayRemaining}
+                            kind="quantity"
+                            sensitive={false}
+                          />{' '}
+                          cotas · renda mensal por cota{' '}
+                          <MoneyValue
+                            value={valuation.magicNumber.monthlyIncomePerShare}
+                            kind="currency"
+                            sensitive={false}
+                          />
+                        </>
+                      );
+                    })()
                   ) : (
                     'Magic Number não aplicável a este perfil.'
                   )}

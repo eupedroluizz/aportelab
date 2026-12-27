@@ -104,7 +104,14 @@ export function SettingsPanel() {
   );
   const [newPin, setNewPin] = React.useState('');
   const [confirmPin, setConfirmPin] = React.useState('');
-  const [pinMessage, setPinMessage] = React.useState<string | null>(null);
+  const [pinMessage, setPinMessage] = React.useState<{
+    text: string;
+    isError: boolean;
+  } | null>(null);
+  const [hasLocalPin, setHasLocalPin] = React.useState<boolean>(() => {
+    const profile = getLocalProfile();
+    return Boolean(profile?.hasLocalLock && profile?.pinHashSha256);
+  });
 
   const [settingsError, setSettingsError] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -182,8 +189,8 @@ export function SettingsPanel() {
     if (!isValidTolerance()) return;
 
     const targetParsed = cycleTarget.trim() ? parseDecimalInput(cycleTarget) : null;
-    if (targetParsed && !targetParsed.gt(0)) {
-      setSettingsError('A meta do ciclo deve ser um valor positivo.');
+    if (goalMode === 'fixed_cycle' && cycleTarget.trim() && (!targetParsed || !targetParsed.gt(0))) {
+      setSettingsError('A meta do ciclo deve ser um valor numérico positivo.');
       return;
     }
 
@@ -196,7 +203,10 @@ export function SettingsPanel() {
     // Handle PIN if provided
     if (newPin.trim()) {
       if (newPin !== confirmPin) {
-        setPinMessage('As senhas/PINs locais não conferem.');
+        setPinMessage({
+          text: 'As senhas/PINs locais não conferem.',
+          isError: true,
+        });
         return;
       }
       try {
@@ -214,11 +224,18 @@ export function SettingsPanel() {
           pinHashSha256: pinHash,
           hasLocalLock: true,
         });
-        setPinMessage('PIN local definido com sucesso.');
+        setHasLocalPin(true);
+        setPinMessage({
+          text: 'PIN local definido com sucesso.',
+          isError: false,
+        });
         setNewPin('');
         setConfirmPin('');
       } catch {
-        setPinMessage('Erro ao criptografar o PIN local.');
+        setPinMessage({
+          text: 'Erro ao criptografar o PIN local.',
+          isError: true,
+        });
         return;
       }
     } else if (ownerDisplayName.trim() || ownerEmailLocal.trim()) {
@@ -254,6 +271,7 @@ export function SettingsPanel() {
         }
 
         draft.portfolio.uiPreferences = {
+          ...currentState.portfolio.uiPreferences,
           goalsLayout,
           walletLayout,
           homeGoalDisplay,
@@ -618,7 +636,44 @@ export function SettingsPanel() {
               </div>
             </div>
             {pinMessage ? (
-              <p className="text-xs font-medium text-positive">{pinMessage}</p>
+              <p
+                role={pinMessage.isError ? 'alert' : 'status'}
+                data-testid="settings-pin-message"
+                className={cn(
+                  'text-xs font-medium',
+                  pinMessage.isError ? 'text-negative' : 'text-positive',
+                )}
+              >
+                {pinMessage.text}
+              </p>
+            ) : null}
+            {hasLocalPin ? (
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="settings-remove-pin-btn"
+                  onClick={() => {
+                    const existing = getLocalProfile();
+                    if (existing) {
+                      const updated = { ...existing, hasLocalLock: false };
+                      delete updated.pinHashSha256;
+                      saveLocalProfile(updated);
+                    }
+                    setHasLocalPin(false);
+                    setNewPin('');
+                    setConfirmPin('');
+                    setPinMessage({
+                      text: 'PIN local removido.',
+                      isError: false,
+                    });
+                    toast.success('PIN local removido.');
+                  }}
+                >
+                  Remover PIN local
+                </Button>
+              </div>
             ) : null}
           </div>
 

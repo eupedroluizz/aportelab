@@ -4,6 +4,8 @@ import * as React from 'react';
 
 import { formatCivilDateShort } from '@/components/charts/chart-format';
 import { MoneyValue } from '@/components/shared/MoneyValue';
+import { Button } from '@/components/ui/button';
+import { Trash2 } from 'lucide-react';
 import {
   addDaysToCivilDate,
   compareCivilDates,
@@ -62,6 +64,7 @@ const SIGNED_POSITIVE = new Set<UnifiedEntryType>([
 
 interface LedgerRow {
   id: string;
+  rawId: string;
   date: CivilDate;
   type: UnifiedEntryType;
   amount: string;
@@ -71,19 +74,27 @@ interface LedgerRow {
   scope: PiggyBankScope | null;
   categoryLabel: string | null;
   note?: string;
+  linkedTransferId?: string;
   source: 'cash' | 'piggy';
+}
+
+export interface CofrinhosLedgerDeleteTarget {
+  source: 'cash' | 'piggy';
+  id: string;
+  linkedTransferId?: string;
 }
 
 export interface CofrinhosLedgerProps {
   state: PortfolioState;
   today: CivilDate;
+  onDeleteEntry?: (target: CofrinhosLedgerDeleteTarget) => void | Promise<void>;
 }
 
 function defaultLedgerBanks(state: PortfolioState): Map<string, PiggyBank> {
   return new Map(state.piggyBanks.map((bank) => [bank.id, bank]));
 }
 
-export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
+export function CofrinhosLedger({ state, today, onDeleteEntry }: CofrinhosLedgerProps) {
   const [period, setPeriod] = React.useState<LedgerPeriod>('all');
   const [scope, setScope] = React.useState<LedgerScope>('all');
   const [bankFilter, setBankFilter] = React.useState<string>('all');
@@ -101,6 +112,7 @@ export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
       const signed = SIGNED_POSITIVE.has(type) ? amount : amount.neg();
       rows.push({
         id: `cash:${entry.id}`,
+        rawId: entry.id,
         date: entry.date,
         type,
         amount: entry.amount,
@@ -112,6 +124,7 @@ export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
           ? PIGGY_BANK_CATEGORY_LABELS[bank.category]
           : null,
         ...(entry.note ? { note: entry.note } : {}),
+        ...(entry.linkedTransferId ? { linkedTransferId: entry.linkedTransferId } : {}),
         source: 'cash',
       });
     }
@@ -122,6 +135,7 @@ export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
       const signed = SIGNED_POSITIVE.has(type) ? amount : amount.neg();
       rows.push({
         id: `piggy:${entry.id}`,
+        rawId: entry.id,
         date: entry.date,
         type,
         amount: entry.amount,
@@ -133,6 +147,7 @@ export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
           ? PIGGY_BANK_CATEGORY_LABELS[bank.category]
           : null,
         ...(entry.note ? { note: entry.note } : {}),
+        ...(entry.linkedTransferId ? { linkedTransferId: entry.linkedTransferId } : {}),
         source: 'piggy',
       });
     }
@@ -168,7 +183,8 @@ export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
   const bankOptions = React.useMemo(
     () =>
       state.piggyBanks.filter(
-        (bank) => scope === 'all' || bank.scope === scope,
+        (bank) =>
+          (scope === 'all' || bank.scope === scope) && !bank.archived,
       ),
     [state.piggyBanks, scope],
   );
@@ -310,6 +326,11 @@ export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
                 <th scope="col" className="py-2 pr-3 text-right font-medium">
                   Valor
                 </th>
+                {onDeleteEntry ? (
+                  <th scope="col" className="py-2 pl-2 text-right font-medium">
+                    Ações
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -334,6 +355,39 @@ export function CofrinhosLedger({ state, today }: CofrinhosLedgerProps) {
                   <td className="py-2 pr-3 text-right font-medium whitespace-nowrap tabular-nums">
                     <MoneyValue value={row.signed} kind="currency" showSign />
                   </td>
+                  {onDeleteEntry ? (
+                    <td className="py-2 pl-2 text-right">
+                      {row.source === 'piggy' ? (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          data-testid={`cofrinhos-ledger-delete-${row.rawId}`}
+                          aria-label={
+                            row.linkedTransferId
+                              ? `Excluir transferência vinculada de ${row.bankName}`
+                              : `Excluir lançamento de ${row.bankName}`
+                          }
+                          title={
+                            row.linkedTransferId
+                              ? 'Excluir transferência (remove ambos os lados)'
+                              : 'Excluir lançamento'
+                          }
+                          onClick={() =>
+                            void onDeleteEntry({
+                              source: row.source,
+                              id: row.rawId,
+                              ...(row.linkedTransferId
+                                ? { linkedTransferId: row.linkedTransferId }
+                                : {}),
+                            })
+                          }
+                        >
+                          <Trash2 aria-hidden="true" className="size-3.5 text-negative" />
+                        </Button>
+                      ) : null}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

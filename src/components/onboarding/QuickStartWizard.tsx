@@ -83,6 +83,18 @@ export function QuickStartWizard({
   const [challengeMin, setChallengeMin] = React.useState('1');
   const [challengeMax, setChallengeMax] = React.useState('60');
 
+  React.useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSaving) {
+        event.preventDefault();
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, isSaving, onOpenChange]);
+
   if (!open) return null;
 
   const nextStep = () => {
@@ -234,6 +246,7 @@ export function QuickStartWizard({
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby="quick-start-wizard-title"
         data-testid="quick-start-wizard"
         className="my-6 w-full max-w-xl rounded-2xl border border-border-subtle bg-surface shadow-2xl animate-in zoom-in-95 duration-200"
       >
@@ -243,7 +256,9 @@ export function QuickStartWizard({
             <div className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Rocket className="size-4" />
             </div>
-            <h2 className="text-sm font-semibold">Configuração Inicial ({step}/4)</h2>
+            <h2 id="quick-start-wizard-title" className="text-sm font-semibold">
+              Configuração Inicial ({step}/4)
+            </h2>
           </div>
           <div className="flex items-center gap-3">
             <div className="flex gap-1">
@@ -288,7 +303,7 @@ export function QuickStartWizard({
                     id="wiz-display-name"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Ex.: Pedro"
+                    placeholder="Ex.: Investidor"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -340,7 +355,7 @@ export function QuickStartWizard({
 
           {/* Step 2: Assets */}
           {step === 2 && (
-            <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
+            <div className="min-h-[340px] space-y-6 pb-8 animate-in slide-in-from-right-4 duration-300">
               <div className="space-y-1">
                 <h3 className="text-lg font-semibold">Escolher Primeiros Ativos</h3>
                 <p className="text-sm text-muted-foreground">
@@ -350,7 +365,7 @@ export function QuickStartWizard({
 
               <div className="space-y-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                  <div className="flex-1 space-y-1.5">
+                  <div className="relative z-20 flex-1 space-y-1.5">
                     <Label>Buscar Ticker (B3)</Label>
                     <AssetAutocomplete
                       data-testid="quick-start-ticker-input"
@@ -557,7 +572,10 @@ export function QuickStartWizard({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Ativos iniciais:</span>
-                  <span className="font-medium">{selectedAssets.length} ativos</span>
+                  <span className="font-medium">
+                    {selectedAssets.length}{' '}
+                    {selectedAssets.length === 1 ? 'ativo' : 'ativos'}
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Modo de Meta:</span>
@@ -599,7 +617,7 @@ export function QuickStartWizard({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between border-t border-border-subtle px-6 py-4 bg-muted/10">
+        <div className="relative z-0 flex items-center justify-between border-t border-border-subtle px-6 py-4 bg-muted/10">
           <Button
             variant="ghost"
             onClick={prevStep}

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
   AlertTriangle,
@@ -30,7 +31,7 @@ import {
 import { useZenMode } from '@/hooks/useZenMode';
 import { cn } from '@/lib/utils';
 import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
-import { NAV_ITEMS, SECONDARY_NAV_ITEMS } from './nav-items';
+import { isNavItemActive, NAV_ITEMS, SECONDARY_NAV_ITEMS } from './nav-items';
 
 export type BackupStatus = 'ok' | 'pending' | 'never';
 
@@ -76,9 +77,18 @@ export function Header({
   actions,
 }: HeaderProps) {
   const mounted = useMounted();
+  const pathname = usePathname() ?? '/';
   const { resolvedTheme, setTheme } = useTheme();
   const { zenMode, toggleZenMode } = useZenMode();
   const workspace = useOptionalAppWorkspace();
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+
+  const hiddenNavIds =
+    workspace?.portfolio.state?.portfolio.uiPreferences?.hiddenNavIds ?? [];
+  const isNavVisible = (id: string, href: string) =>
+    href === '/' ||
+    href === '/lancamentos' ||
+    (!hiddenNavIds.includes(id) && !hiddenNavIds.includes(href));
 
   const isDark = mounted ? resolvedTheme !== 'light' : true;
   const backup = BACKUP_STATUS_CONFIG[backupStatus];
@@ -91,7 +101,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center gap-1 border-b border-border bg-surface/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-surface/80 md:px-4">
-      <Dialog>
+      <Dialog open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <DialogTrigger asChild>
           <Button
             type="button"
@@ -112,14 +122,20 @@ export function Header({
             </DialogDescription>
           </DialogHeader>
           <nav aria-label="Navegação móvel" className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => isNavVisible(item.id, item.href)).map((item) => {
               const Icon = item.icon;
+              const isActive = isNavItemActive(pathname, item.href);
               return (
                 <Link
                   key={item.id}
                   href={item.href}
                   data-testid={`mobile-nav-${item.id}`}
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={cn(
+                    'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    isActive ? 'bg-accent text-primary' : 'text-foreground',
+                  )}
                 >
                   <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
                   {item.label}
@@ -129,12 +145,18 @@ export function Header({
             <div className="my-1 h-px bg-border" aria-hidden="true" />
             {SECONDARY_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
+              const isActive = isNavItemActive(pathname, item.href);
               return (
                 <Link
                   key={item.id}
                   href={item.href}
                   data-testid={`mobile-nav-${item.id}`}
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={cn(
+                    'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    isActive ? 'bg-accent text-primary' : 'text-foreground',
+                  )}
                 >
                   <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
                   {item.label}

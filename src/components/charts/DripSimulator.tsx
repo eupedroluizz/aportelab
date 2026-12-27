@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useZenMode } from '@/hooks/useZenMode';
 import { D, Decimal, ONE, ZERO, roundDecimal, toDecimalString } from '@/lib/finance';
 
 export interface DripSimulatorProps {
@@ -37,10 +38,24 @@ interface DripProjection {
 function parseDecimalInput(value: string): Decimal | null {
   const cleaned = value.trim().replace(/\s/g, '');
   if (!cleaned) return null;
-  const normalized =
-    cleaned.includes(',') && !cleaned.includes('.')
-      ? cleaned.replace(',', '.')
-      : cleaned.replace(/\./g, '').replace(',', '.');
+
+  // Brazilian format: "1.234,56" (dot=thousands, comma=decimal)
+  // International format: "10000.50" or "8.5"
+  // If has both dot and comma: treat dot as thousands, comma as decimal
+  // If has dot only: keep as-is (international format)
+  // If has comma only: replace comma with dot
+  let normalized: string;
+  if (cleaned.includes(',') && cleaned.includes('.')) {
+    // Mixed: remove dots (thousands), replace comma with dot (decimal)
+    normalized = cleaned.replace(/\./g, '').replace(',', '.');
+  } else if (cleaned.includes(',')) {
+    // Brazilian only: replace comma with dot
+    normalized = cleaned.replace(',', '.');
+  } else {
+    // International only (dot): keep as-is
+    normalized = cleaned;
+  }
+
   try {
     const parsed = D(normalized);
     return parsed.isFinite() ? parsed : null;
@@ -188,17 +203,25 @@ const DEFAULT_GROWTH = '5';
 const DEFAULT_YEARS = '10';
 
 export function DripSimulator({ initialEquity }: DripSimulatorProps) {
+  const { isZenMode } = useZenMode();
   const defaultInitial =
     initialEquity && Number(initialEquity) > 0 ? initialEquity : DEFAULT_INITIAL;
 
-  const [initialInput, setInitialInput] = React.useState(defaultInitial);
+  // Zen Mode: never expose real equity values; use hypothetical placeholder
+  const zenInitialInput = isZenMode ? DEFAULT_INITIAL : defaultInitial;
+
+  const [initialInput, setInitialInput] = React.useState(zenInitialInput);
+  const [initialEdited, setInitialEdited] = React.useState(false);
   const [monthlyInput, setMonthlyInput] = React.useState(DEFAULT_MONTHLY);
   const [yieldInput, setYieldInput] = React.useState(DEFAULT_YIELD);
   const [growthInput, setGrowthInput] = React.useState(DEFAULT_GROWTH);
   const [yearsInput, setYearsInput] = React.useState(DEFAULT_YEARS);
 
+  const effectiveInitialInput =
+    isZenMode && !initialEdited ? DEFAULT_INITIAL : initialInput;
+
   const simulation = React.useMemo(() => {
-    const initial = parseDecimalInput(initialInput);
+    const initial = parseDecimalInput(effectiveInitialInput);
     const monthly = parseDecimalInput(monthlyInput);
     const annualYield = parseDecimalInput(yieldInput);
     const annualGrowth = parseDecimalInput(growthInput);
@@ -227,10 +250,11 @@ export function DripSimulator({ initialEquity }: DripSimulatorProps) {
       annualGrowthPct: annualGrowth,
       months: years * 12,
     });
-  }, [initialInput, monthlyInput, yieldInput, growthInput, yearsInput]);
+  }, [effectiveInitialInput, monthlyInput, yieldInput, growthInput, yearsInput]);
 
   const resetToDefault = () => {
-    setInitialInput(defaultInitial);
+    setInitialInput(isZenMode ? DEFAULT_INITIAL : defaultInitial);
+    setInitialEdited(false);
     setMonthlyInput(DEFAULT_MONTHLY);
     setYieldInput(DEFAULT_YIELD);
     setGrowthInput(DEFAULT_GROWTH);
@@ -264,8 +288,11 @@ export function DripSimulator({ initialEquity }: DripSimulatorProps) {
               id="drip-initial"
               data-testid="drip-initial"
               inputMode="decimal"
-              value={initialInput}
-              onChange={(event) => setInitialInput(event.target.value)}
+              value={effectiveInitialInput}
+              onChange={(event) => {
+                setInitialEdited(true);
+                setInitialInput(event.target.value);
+              }}
             />
           </div>
           <div className="space-y-1">

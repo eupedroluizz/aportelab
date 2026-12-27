@@ -36,15 +36,26 @@ function toNumber(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+/**
+ * Converte série para base 100 usando o primeiro ponto positivo como base.
+ * NUNCA use `100 + value`. Se não houver pontos positivos, retorna 100 para todos.
+ */
 function base100Series(
   points: PiggyBankEvolutionPoint[],
   pick: (point: PiggyBankEvolutionPoint) => string,
 ): number[] {
-  const first = points[0] ? toNumber(pick(points[0])) : 0;
+  // Find the first positive value to use as base 100
+  let baseValue = 0;
+  for (const point of points) {
+    const v = toNumber(pick(point));
+    if (v > 0) {
+      baseValue = v;
+      break;
+    }
+  }
   return points.map((point) => {
     const value = toNumber(pick(point));
-    if (first > 0) return (value / first) * 100;
-    if (value > 0) return 100 + value;
+    if (baseValue > 0) return (value / baseValue) * 100;
     return 100;
   });
 }

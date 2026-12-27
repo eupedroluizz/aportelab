@@ -8,21 +8,28 @@ import { ArrowRight, PiggyBank as PiggyBankIcon, Plus, Wallet } from 'lucide-rea
 import { formatCivilDateShort } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
   buildPiggyBankEvolutionSeries,
+  D,
+  Decimal,
   evaluatePiggyBanks,
   getTodayCivilDateSaoPaulo,
   PIGGY_BANK_CATEGORY_LABELS,
   PIGGY_BANK_SCOPE_LABELS,
+  roundDecimal,
+  toDecimalString,
   type CustodyPoolEvaluation,
   type PiggyBankEvaluation,
 } from '@/lib/finance';
 import type {
+  CashLedgerEntry,
   CustodyPool,
   PiggyBank,
   PiggyBankCategory,
@@ -32,7 +39,10 @@ import type {
 } from '@/lib/domain/types';
 
 import { CofrinhosEvolutionChart } from './CofrinhosEvolutionChart';
-import { CofrinhosLedger } from './CofrinhosLedger';
+import {
+  CofrinhosLedger,
+  type CofrinhosLedgerDeleteTarget,
+} from './CofrinhosLedger';
 import {
   DisbandPoolModal,
   PiggyBankFormModal,
@@ -95,10 +105,14 @@ function promoCountdown(daysUntilPromoEnd: number | null): string {
 
 function PoolBanner({
   poolEval,
+  isEssential,
+  onEdit,
   onReconcile,
   onDisband,
 }: {
   poolEval: CustodyPoolEvaluation;
+  isEssential: boolean;
+  onEdit: () => void;
   onReconcile: () => void;
   onDisband: () => void;
 }) {
@@ -112,8 +126,9 @@ function PoolBanner({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
               {pool.name}
+              <GlossaryHelp termKey="custody_pool" />
             </h2>
             <Badge variant="positive">Pool ativo</Badge>
             {pool.institution ? (
@@ -135,38 +150,53 @@ function PoolBanner({
                 />
               </strong>
             </span>
-            <span>
-              Soma virtual dos cofrinhos:{' '}
-              <strong className="text-foreground tabular-nums">
-                <MoneyValue
-                  value={poolEval.virtualSumDecimalString}
-                  kind="currency"
-                />
-              </strong>
-            </span>
-            <span>
-              Rendimento livre:{' '}
-              <strong className="text-foreground tabular-nums">
-                <MoneyValue
-                  value={poolEval.unallocatedYieldDecimalString}
-                  kind="currency"
-                  showSign
-                />
-              </strong>
-            </span>
+            {!isEssential ? (
+              <>
+                <span>
+                  Soma virtual dos cofrinhos:{' '}
+                  <strong className="text-foreground tabular-nums">
+                    <MoneyValue
+                      value={poolEval.virtualSumDecimalString}
+                      kind="currency"
+                    />
+                  </strong>
+                </span>
+                <span>
+                  Rendimento livre:{' '}
+                  <strong className="text-foreground tabular-nums">
+                    <MoneyValue
+                      value={poolEval.unallocatedYieldDecimalString}
+                      kind="currency"
+                      showSign
+                    />
+                  </strong>
+                </span>
+              </>
+            ) : null}
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            {promoCountdown(poolEval.daysUntilPromoEnd)}
-            {pool.promoEndDate
-              ? ` · data final ${formatCivilDateShort(pool.promoEndDate)}`
-              : ''}
-            {pool.lastReconciledAt
-              ? ` · última conciliação em ${formatCivilDateShort(pool.lastReconciledAt)}`
-              : ''}
-            . Rendimento estimado por taxa CDI; não constitui garantia de retorno.
-          </p>
+          {!isEssential ? (
+            <p className="text-[11px] text-muted-foreground">
+              {promoCountdown(poolEval.daysUntilPromoEnd)}
+              {pool.promoEndDate
+                ? ` · data final ${formatCivilDateShort(pool.promoEndDate)}`
+                : ''}
+              {pool.lastReconciledAt
+                ? ` · última conciliação em ${formatCivilDateShort(pool.lastReconciledAt)}`
+                : ''}
+              . Rendimento estimado por taxa CDI; não constitui garantia de retorno.
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid={`pool-edit-${pool.id}`}
+            onClick={onEdit}
+          >
+            Editar
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -418,10 +448,106 @@ function PiggyBankCard({
   );
 }
 
+function computePoolBalanceDeltas(
+  current: PortfolioState,
+  piggyBankEntries: PiggyBankEntry[],
+  cashLedgerEntries: CashLedgerEntry[],
+  sign: 1 | -1 = 1,
+): Map<string, Decimal> {
+  const bankMap = new Map(current.piggyBanks.map((b) => [b.id, b]));
+  const deltaMap = new Map<string, Decimal>();
+
+  const addDelta = (poolId: string | undefined, amount: Decimal) => {
+    if (!poolId || amount.eq(0)) return;
+    const prev = deltaMap.get(poolId) ?? D(0);
+    deltaMap.set(poolId, prev.plus(amount.times(sign)));
+  };
+
+  const resolvePoolId = (entry: PiggyBankEntry): string | undefined => {
+    if (entry.custodyPoolId) return entry.custodyPoolId;
+    return bankMap.get(entry.piggyBankId)?.custodyPoolId;
+  };
+
+  // Track transfer entries grouped by linkedTransferId across both ledgers
+  const transferGroups = new Map<
+    string,
+    { outPoolId?: string; inPoolId?: string; amount?: Decimal }
+  >();
+
+  for (const entry of piggyBankEntries) {
+    const amount = D(entry.amount);
+    if (entry.type === 'DEPOSIT' || entry.type === 'REIMBURSEMENT') {
+      addDelta(resolvePoolId(entry), amount);
+    } else if (entry.type === 'WITHDRAWAL') {
+      addDelta(resolvePoolId(entry), amount.neg());
+    } else if (
+      (entry.type === 'TRANSFER_OUT' || entry.type === 'TRANSFER_IN') &&
+      entry.linkedTransferId
+    ) {
+      const group = transferGroups.get(entry.linkedTransferId) ?? {};
+      group.amount = amount;
+      if (entry.type === 'TRANSFER_OUT') {
+        group.outPoolId = resolvePoolId(entry);
+      } else {
+        group.inPoolId = resolvePoolId(entry);
+      }
+      transferGroups.set(entry.linkedTransferId, group);
+    }
+    // YIELD_CREDIT comes from inside the pool itself -> delta 0
+  }
+
+  for (const entry of cashLedgerEntries) {
+    if (!entry.linkedTransferId) continue;
+    const group = transferGroups.get(entry.linkedTransferId) ?? {};
+    group.amount = D(entry.amount);
+    // Cash ledger is INVESTMENT_CASH (outside custody pools)
+    if (entry.type === 'WITHDRAWAL') {
+      group.outPoolId = undefined;
+    } else if (entry.type === 'DEPOSIT') {
+      group.inPoolId = undefined;
+    }
+    transferGroups.set(entry.linkedTransferId, group);
+  }
+
+  for (const group of transferGroups.values()) {
+    if (!group.amount) continue;
+    // Transfer between two sub-banks of the same pool -> delta 0
+    if (group.outPoolId && group.inPoolId && group.outPoolId === group.inPoolId) {
+      continue;
+    }
+    if (group.outPoolId) addDelta(group.outPoolId, group.amount.neg());
+    if (group.inPoolId) addDelta(group.inPoolId, group.amount);
+  }
+
+  return deltaMap;
+}
+
+function applyPoolBalanceDeltas(
+  pools: CustodyPool[],
+  deltaMap: Map<string, Decimal>,
+): CustodyPool[] {
+  if (deltaMap.size === 0) return pools;
+  return pools.map((pool) => {
+    if (pool.status !== 'ACTIVE' || pool.lastReportedRealBalance === undefined) {
+      return pool;
+    }
+    const delta = deltaMap.get(pool.id);
+    if (!delta || delta.eq(0)) return pool;
+    const nextReported = D(pool.lastReportedRealBalance).plus(delta);
+    return {
+      ...pool,
+      lastReportedRealBalance: toDecimalString(roundDecimal(nextReported, 2), 2),
+    };
+  });
+}
+
 export function CofrinhosPage() {
   const { portfolio } = useAppWorkspace();
   const state = portfolio.state;
   const today = React.useMemo(() => getTodayCivilDateSaoPaulo(), []);
+
+  const { mode: experienceMode } = useExperienceMode();
+  const isEssential = experienceMode === 'essential';
 
   const [groupBy, setGroupBy] = React.useState<GroupBy>('scope');
   const [bankFormOpen, setBankFormOpen] = React.useState(false);
@@ -436,6 +562,22 @@ export function CofrinhosPage() {
   const [transferSourceId, setTransferSourceId] = React.useState<string | null>(null);
   const [reconcilePool, setReconcilePool] = React.useState<CustodyPool | null>(null);
   const [disbandPool, setDisbandPool] = React.useState<CustodyPool | null>(null);
+
+  const showUndoToast = React.useCallback(
+    (message: string) => {
+      toast.success(message, {
+        action: {
+          label: 'Desfazer',
+          onClick: () => {
+            void portfolio.undo().then((restored) => {
+              if (restored) toast.success('Alteração desfeita.');
+            });
+          },
+        },
+      });
+    },
+    [portfolio],
+  );
 
   const evaluation = React.useMemo(
     () => (state ? evaluatePiggyBanks(state, today) : null),
@@ -470,19 +612,26 @@ export function CofrinhosPage() {
   const applyEntries = React.useCallback(
     async (built: BuiltEntries) => {
       try {
-        await portfolio.updatePortfolio(
-          (current): PortfolioState => ({
+        await portfolio.updatePortfolio((current): PortfolioState => {
+          const deltaMap = computePoolBalanceDeltas(
+            current,
+            built.piggyBankEntries,
+            built.cashLedgerEntries,
+            1,
+          );
+          return {
             ...current,
             piggyBankEntries: [
               ...current.piggyBankEntries,
               ...built.piggyBankEntries,
             ],
             cashLedger: [...current.cashLedger, ...built.cashLedgerEntries],
-          }),
-        );
+            custodyPools: applyPoolBalanceDeltas(current.custodyPools, deltaMap),
+          };
+        });
         setTxState(null);
         setTransferOpen(false);
-        toast.success('Lançamento registrado.');
+        showUndoToast('Lançamento registrado.');
       } catch (cause) {
         toast.error(
           cause instanceof Error
@@ -491,7 +640,56 @@ export function CofrinhosPage() {
         );
       }
     },
-    [portfolio],
+    [portfolio, showUndoToast],
+  );
+
+  const deleteLedgerEntry = React.useCallback(
+    async (target: CofrinhosLedgerDeleteTarget) => {
+      try {
+        await portfolio.updatePortfolio((current): PortfolioState => {
+          const removedPiggy = target.linkedTransferId
+            ? current.piggyBankEntries.filter(
+                (entry) => entry.linkedTransferId === target.linkedTransferId,
+              )
+            : current.piggyBankEntries.filter((entry) => entry.id === target.id);
+          const removedCash = target.linkedTransferId
+            ? current.cashLedger.filter(
+                (entry) => entry.linkedTransferId === target.linkedTransferId,
+              )
+            : [];
+          const removedPiggyIds = new Set(removedPiggy.map((e) => e.id));
+          const removedCashIds = new Set(removedCash.map((e) => e.id));
+          const deltaMap = computePoolBalanceDeltas(
+            current,
+            removedPiggy,
+            removedCash,
+            -1,
+          );
+          return {
+            ...current,
+            piggyBankEntries: current.piggyBankEntries.filter(
+              (entry) => !removedPiggyIds.has(entry.id),
+            ),
+            cashLedger: current.cashLedger.filter(
+              (entry) => !removedCashIds.has(entry.id),
+            ),
+            custodyPools: applyPoolBalanceDeltas(current.custodyPools, deltaMap),
+          };
+        });
+        showUndoToast(
+          target.linkedTransferId
+            ? 'Transferência excluída (ambos os lados).'
+            : 'Lançamento excluído.',
+        );
+      } catch (cause) {
+        toast.error(
+          cause instanceof Error
+            ? cause.message
+            : 'Não foi possível excluir o lançamento.',
+        );
+      }
+    },
+    [portfolio, showUndoToast],
   );
 
   const persistBank = React.useCallback(
@@ -510,7 +708,7 @@ export function CofrinhosPage() {
         });
         setBankFormOpen(false);
         setEditingBank(null);
-        toast.success('Cofrinho salvo.');
+        showUndoToast('Cofrinho salvo.');
       } catch (cause) {
         toast.error(
           cause instanceof Error
@@ -519,7 +717,7 @@ export function CofrinhosPage() {
         );
       }
     },
-    [portfolio],
+    [portfolio, showUndoToast],
   );
 
   const persistPool = React.useCallback(
@@ -538,7 +736,7 @@ export function CofrinhosPage() {
         });
         setPoolFormOpen(false);
         setEditingPool(null);
-        toast.success('Pool salvo.');
+        showUndoToast('Pool salvo.');
       } catch (cause) {
         toast.error(
           cause instanceof Error
@@ -547,7 +745,7 @@ export function CofrinhosPage() {
         );
       }
     },
-    [portfolio],
+    [portfolio, showUndoToast],
   );
 
   const applyReconciliation = React.useCallback(
@@ -563,7 +761,7 @@ export function CofrinhosPage() {
           }),
         );
         setReconcilePool(null);
-        toast.success('Saldo real reconciliado.');
+        showUndoToast('Saldo real reconciliado.');
       } catch (cause) {
         toast.error(
           cause instanceof Error
@@ -572,7 +770,7 @@ export function CofrinhosPage() {
         );
       }
     },
-    [portfolio],
+    [portfolio, showUndoToast],
   );
 
   const applyDisband = React.useCallback(
@@ -599,7 +797,7 @@ export function CofrinhosPage() {
           };
         });
         setDisbandPool(null);
-        toast.success('Pool desmembrado.');
+        showUndoToast('Pool desmembrado.');
       } catch (cause) {
         toast.error(
           cause instanceof Error
@@ -608,7 +806,7 @@ export function CofrinhosPage() {
         );
       }
     },
-    [portfolio],
+    [portfolio, showUndoToast],
   );
 
   if (!state || !evaluation) {
@@ -635,8 +833,9 @@ export function CofrinhosPage() {
     <div data-testid="cofrinhos-page" className="mx-auto max-w-6xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
             Cofrinhos & Reservas
+            <GlossaryHelp termKey="cofrinhos" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Organize objetivos pessoais, reservas e o caixa de investimentos em
@@ -713,27 +912,30 @@ export function CofrinhosPage() {
             />
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Saldo disponível nos cofrinhos de escopo INVESTMENT_CASH.
+            Saldo disponível nos cofrinhos de escopo {PIGGY_BANK_SCOPE_LABELS.INVESTMENT_CASH}.
           </p>
         </div>
-        <div
-          data-testid="cofrinhos-kpi-pool-yield"
-          className="rounded-xl border border-border bg-surface p-4"
-        >
-          <p className="text-xs font-medium text-muted-foreground">
-            Rendimento Livre em Pools
-          </p>
-          <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
-            <MoneyValue
-              value={evaluation.totalUnallocatedPoolYieldDecimalString}
-              kind="currency"
-              showSign
-            />
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Diferença entre saldo real consolidado e soma virtual dos cofrinhos.
-          </p>
-        </div>
+        {!isEssential ? (
+          <div
+            data-testid="cofrinhos-kpi-pool-yield"
+            className="rounded-xl border border-border bg-surface p-4"
+          >
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              Rendimento Livre em Pools
+              <GlossaryHelp termKey="custody_pool" />
+            </p>
+            <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
+              <MoneyValue
+                value={evaluation.totalUnallocatedPoolYieldDecimalString}
+                kind="currency"
+                showSign
+              />
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Diferença entre saldo real consolidado e soma virtual dos cofrinhos.
+            </p>
+          </div>
+        ) : null}
         {evaluation.totalOverdraftToReplenish.gt(0) ? (
           <div
             data-testid="cofrinhos-kpi-overdraft"
@@ -776,6 +978,11 @@ export function CofrinhosPage() {
             <PoolBanner
               key={poolEval.pool.id}
               poolEval={poolEval}
+              isEssential={isEssential}
+              onEdit={() => {
+                setEditingPool(poolEval.pool);
+                setPoolFormOpen(true);
+              }}
               onReconcile={() => setReconcilePool(poolEval.pool)}
               onDisband={() => setDisbandPool(poolEval.pool)}
             />
@@ -806,7 +1013,7 @@ export function CofrinhosPage() {
           <div className="flex items-center gap-2">
             <label
               htmlFor="cofrinhos-group-by"
-              className="text-xs text-muted-foreground"
+              className="shrink-0 text-xs text-muted-foreground"
             >
               Agrupar por
             </label>
@@ -815,7 +1022,7 @@ export function CofrinhosPage() {
               data-testid="cofrinhos-group-by"
               value={groupBy}
               onChange={(event) => setGroupBy(event.target.value as GroupBy)}
-              className="h-9 rounded-md border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="h-9 self-center rounded-md border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <option value="none">Sem agrupamento</option>
               <option value="scope">Escopo</option>
@@ -883,7 +1090,11 @@ export function CofrinhosPage() {
         <CofrinhosEvolutionChart points={evolutionPoints} />
       </section>
 
-      <CofrinhosLedger state={state} today={today} />
+      <CofrinhosLedger
+        state={state}
+        today={today}
+        onDeleteEntry={deleteLedgerEntry}
+      />
 
       <footer className="rounded-xl border border-border bg-muted/20 px-4 py-3 text-[11px] text-muted-foreground">
         Ferramenta de organização pessoal e simulação matemática neutra. Não
@@ -900,6 +1111,13 @@ export function CofrinhosPage() {
         }}
         custodyPools={state.custodyPools}
         initial={editingBank}
+        currentBalance={
+          editingBank
+            ? evaluation.piggyBanks.find(
+                (item) => item.piggyBank.id === editingBank.id,
+              )?.balanceDecimalString
+            : undefined
+        }
         onSubmit={persistBank}
       />
       <PoolFormModal
