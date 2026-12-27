@@ -14,7 +14,7 @@ async function main() {
     if (arg === '--help' || arg === '-h') {
       console.error(`aportelab-mcp - Local stdio MCP server
 
-Usage: aportelab-mcp [options]
+Usage:aportelab-mcp [options]
 
 Options:
   --file <path>   Load PortfolioState from a backup JSON file (v1/v2/v3)
@@ -28,6 +28,10 @@ Environment:
       process.exit(0);
     }
     if (arg === '--file') {
+      if (i + 1 >= args.length || args[i + 1] == null || args[i + 1].startsWith('-')) {
+        console.error('Erro: --file requer um caminho de arquivo. Próximo argumento não pode ser uma flag.');
+        process.exit(1);
+      }
       file = args[++i];
     } else if (arg === '--demo') {
       demo = true;

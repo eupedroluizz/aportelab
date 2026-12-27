@@ -30,6 +30,10 @@ jobs:
       - name: Install dependencies
         run: npm ci --prefer-offline
 
+      - name: Checkout previous data branch (if exists)
+        run: |
+          git checkout data 2>/dev/null || echo "No data branch exists yet, starting fresh"
+
       - name: Fetch macro snapshot (BCB SGS + AwesomeAPI + Yahoo)
         env:
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
@@ -55,7 +59,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/aportelab-data
           cp data/*.json /tmp/aportelab-data/
-          git checkout --orphan data-publish
+          git checkout data 2>/dev/null || git switch -c data
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp /tmp/aportelab-data/*.json .
           cat > README.md <<'EOF'

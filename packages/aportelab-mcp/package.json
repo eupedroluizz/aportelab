@@ -9,16 +9,19 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "aportelab-mcp": "./src/cli.ts"
+    "aportelab-mcp": "./dist/cli.js"
   },
   "scripts": {
-    "start": "tsx src/cli.ts",
+    "start": "node dist/cli.js",
+    "dev": "tsx --tsconfig tsconfig.json src/cli.ts",
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --outfile=dist/cli.js --packages=external --banner:js='#!/usr/bin/env node'",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
     "decimal.js": "^10.6.0",
+    "esbuild": "^0.25.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

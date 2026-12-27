@@ -24,6 +24,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import hashlib
+
 
 DEFAULT_INVESTMENT_CASH_ID = "default-investment-cash"
 
@@ -90,6 +92,12 @@ def load_backup(path: Path) -> Dict[str, Any]:
         sys.exit(1)
 
     schema_version = data.get("schemaVersion", 1)
+    if isinstance(schema_version, bool):
+        print(
+            "Erro: schemaVersion cannot be a boolean.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if schema_version not in (1, 2, 3):
         print(
             f"Erro: Unsupported schemaVersion {schema_version}. "
@@ -97,6 +105,28 @@ def load_backup(path: Path) -> Dict[str, Any]:
             file=sys.stderr,
         )
         sys.exit(1)
+
+    # Validate checksumSha256 only for BackupEnvelope format (has app/exportedAt fields)
+    # Direct PortfolioState without envelope fields should not require checksum
+    is_envelope = (
+        isinstance(data.get("checksumSha256"), str)
+        and isinstance(data.get("app"), str)
+        and isinstance(data.get("exportedAt"), str)
+    )
+    if schema_version == 3 and is_envelope:
+        checksum = data.get("checksumSha256")
+        if not checksum:
+            print(
+                "Erro: checksumSha256 is required for schema version 3.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if not isinstance(checksum, str) or len(checksum) != 64 or not all(c in '0123456789abcdef' for c in checksum.lower()):
+            print(
+                "Erro: checksumSha256 must be a 64-character hexadecimal string.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
     return data
 
@@ -242,9 +272,23 @@ def replace_marker_block(
 
     If allow_missing is True and markers are not found, append new block at end.
     If allow_missing is False and markers are not found, raise ValueError.
+    
+    However, an orphan <!-- APORTELAB:START --> without a matching END marker
+    is always rejected, even when allow_missing is True.
     """
     start_marker = "<!-- APORTELAB:START -->"
     end_marker = "<!-- APORTELAB:END -->"
+
+    # Check for orphan START marker (START without END) - always reject
+    start_idx = content.find(start_marker)
+    end_idx = content.find(end_marker)
+    if start_idx >= 0 and end_idx < 0:
+        raise ValueError(
+            "Markers not found: orphan <!-- APORTELAB:START --> without "
+            "<!-- APORTELAB:END -->. "
+            "Use --append-if-missing only when both markers are present or "
+            "the note has no markers at all."
+        )
 
     start_idx = content.find(start_marker)
     if start_idx == -1:
@@ -286,6 +330,14 @@ def escape_r_for_obsidian(text: str) -> str:
     return re.sub(r"(?<!\\)R\$", r"R\\$", text)
 
 
+def sanitize_aportalab_tag(text: str) -> str:
+    """Sanitize <!-- APORTELAB: ... --> tags in user-controlled names.
+
+    Replaces <!-- APORTELAB: with a safe placeholder to prevent marker conflicts.
+    """
+    return text.replace("<!-- APORTELAB:", "[sanitized-aportalab]")
+
+
 # ---------------------------------------------------------------------------
 # Markdown generation from payload (generic, no personal names/paths)
 # ---------------------------------------------------------------------------
@@ -311,6 +363,30 @@ def generate_markdown(
     goals = extract_goals(data)
     piggy_banks = extract_piggy_banks(data)
     custody_pools = extract_custody_pools(data)
+
+    # Synthesize default INVESTMENT_CASH piggy bank for v1/v2 backups using cashLedger
+    if sb in (1, 2) and not any(pb.get("id") == "default-investment-cash" or pb.get("isDefaultInvestmentCash") for pb in piggy_banks):
+        inv_cash_name = "Saldo p/ Aporte"
+        inv_cash_balance = Decimal("0")
+        for entry in state.get("cashLedger") or []:
+            if not isinstance(entry, dict):
+                continue
+            etype = entry.get("type", "")
+            amount = _to_decimal(entry.get("amount"))
+            if etype in ("DEPOSIT", "DIVIDEND_CREDIT", "SELL_CREDIT"):
+                inv_cash_balance += amount
+            elif etype in ("BUY_DEBIT", "WITHDRAWAL"):
+                inv_cash_balance -= amount
+        # Add synthetic INVESTMENT_CASH piggy bank
+        piggy_banks.insert(0, {
+            "id": "default-investment-cash",
+            "name": inv_cash_name,
+            "scope": "INVESTMENT_CASH",
+            "category": "INVESTMENT_RESERVE",
+            "isDefaultInvestmentCash": True,
+            "targetAmount": None,
+            "yieldRateCdiPct": None,
+        })
 
     lines.append("# AporteLab — Snapshot de Patrimônio")
     lines.append("")
@@ -378,7 +454,11 @@ def generate_markdown(
         investment_count = 0
 
         for pb in piggy_banks:
-            pb_name = pb.get("name", "Cofrinho")
+            # Skip archived piggy banks in totals
+            if pb.get("archived"):
+                continue
+
+            pb_name = sanitize_aportalab_tag(pb.get("name", "Cofrinho"))
             pb_scope = pb.get("scope", "PERSONAL_GOAL")
             pb_category = pb.get("category", "PERSONAL_OBJECTIVE")
             pb_target_raw = pb.get("targetAmount")
@@ -419,6 +499,7 @@ def generate_markdown(
 
         lines.append("")
         if zen_mode:
+            # Only count non-archived
             lines.append(f"- **Cofrinhos pessoais:** {personal_count}")
             lines.append(f"- **Cofrinhos de caixa de investimentos:** {investment_count}")
         else:
@@ -430,10 +511,23 @@ def generate_markdown(
         lines.append("## Custody Pools")
         lines.append("")
         for pool in custody_pools:
-            pool_name = pool.get("name", "Pool")
+            pool_name = sanitize_aportalab_tag(pool.get("name", "Pool"))
             pool_institution = pool.get("institution", "")
             pool_yield = pool.get("yieldRateCdiPct", "")
             pool_promo = pool.get("promoEndDate", "")
+            # Compute virtualSum from associated non-archived piggy banks
+            members = [pb for pb in state.get("piggyBanks") or [] if pb.get("custodyPoolId") == pool.get("id") and not pb.get("archived")]
+            virtualSum = sum(
+                [compute_piggy_bank_balance(state, pb) for pb in members if pb.get("scope") == "INVESTMENT_CASH"],
+                Decimal("0"),
+            )
+            lastReportedRealBalance = pool.get("lastReportedRealBalance")
+            unallocatedYield = None
+            if lastReportedRealBalance is not None:
+                lastRL = _to_decimal(lastReportedRealBalance)
+                unallocatedYield = lastRL.minus(virtualSum) if lastRL is not None else None
+            pool_status = pool.get("status", "UNKNOWN")
+
             lines.append(f"- **{pool_name}**")
             if pool_institution:
                 lines.append(f"  - Instituição: {pool_institution}")
@@ -441,6 +535,28 @@ def generate_markdown(
                 lines.append(f"  - Taxa CDI: {pool_yield}%")
             if pool_promo:
                 lines.append(f"  - Fim promocional: {pool_promo}")
+            if not zen_mode:
+                if virtualSum > Decimal("0"):
+                    lines.append(f"  - Virtual: R$ {round2(virtualSum)}")
+                if lastReportedRealBalance is not None:
+                    lines.append(f"  - Real: R$ {round2(_to_decimal(lastReportedRealBalance))}")
+                if unallocatedYield is not None and unallocatedYield != 0:
+                    yld_str = round2(unallocatedYield) if unallocatedYield % 1 != 0 else str(int(unallocatedYield))
+                    lines.append(f"  - Yield não alocado: {yld_str}")
+                lines.append(f"  - Status: {pool_status}")
+            else:
+                # Zen mode: show relative percentages and counts, omit absolute values
+                if pool_yield:
+                    lines.append(f"  - Taxa CDI: {pool_yield}%")
+                if pool_promo:
+                    lines.append(f"  - Fim promocional: {pool_promo}")
+                lines.append(f"  - Status: {pool_status}")
+                if virtualSum > Decimal("0"):
+                    lines.append(f"  - Virtual: —")
+                if lastReportedRealBalance is not None:
+                    lines.append(f"  - Real: —")
+                if unallocatedYield is not None:
+                    lines.append(f"  - Yield não alocado: —")
         lines.append("")
 
     return "\n".join(lines)
@@ -488,25 +604,25 @@ def main() -> None:
     )
     parser.add_argument(
         "--include-assets",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         default=True,
         help="Include assets section in output (default: True)",
     )
     parser.add_argument(
         "--include-piggy-banks",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         default=True,
         help="Include piggy banks section in output (default: True)",
     )
     parser.add_argument(
         "--include-goals",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         default=True,
         help="Include goals section in output (default: True)",
     )
     parser.add_argument(
         "--include-custody-pools",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         default=True,
         help="Include custody pools section in output (default: True)",
     )

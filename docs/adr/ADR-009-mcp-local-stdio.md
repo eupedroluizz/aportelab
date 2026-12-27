@@ -22,6 +22,7 @@ AporteLab v1.1c introduces a local Model-Context-Protocol (MCP) server exposed v
 5. **Zero cloud/remote exposure (Local-First privacy)** — The server binds to `stdio` only; there is no HTTP endpoint, no WebSocket, and no port binding. The process is spawned by the agent (e.g., via `npx` or a shell helper) and terminates when the session ends. This aligns with the project's ADR-004 (Local-First dexie PWA) and ADR-006 (zero-cost ETL edge WAF) philosophies.
 
 ## Decision
+
 Provide a local `stdio`-only MCP server at `packages/aportelab-mcp` with the following contract:
 
 - **Transport**: `stdio` (JSON lines over stdin/stdout)
@@ -32,11 +33,49 @@ Provide a local `stdio`-only MCP server at `packages/aportelab-mcp` with the fol
 - **Reuse of frozen contracts**: `src/lib/finance/` types and `src/lib/ai/patch-engine.ts` are the sole sources of truth for calculation and patch simulation; the MCP layer is strictly a transport shim.
 
 ## Consequences
+
 - **Positive**: Zero network exposure, deterministic behavior, full compatibility with existing finance and patch engines, aligns with Local-First privacy guarantees.
 - **Negative**: Agent must be co-located with the process (no remote agents over HTTP); requires spawning a local subprocess for each AI session.
 - **Neutral**: No changes to the web interface; the `ContextPackPanel.tsx` `packScope` selector and `zenMode` flow are unchanged.
 
 ---
 
+### JSON-RPC 2.0 contract
+
+The MCP stdio interface uses JSON-RPC 2.0 style messages:
+- Request: `{ method: string, params: any, id?: string }`
+- Response: `{ result: any, error: { code: number, message: string }, id?: string }`
+- All logging must go to `stderr`; `console.log` on `stdout` is forbidden and corrupts message framing.
+
+---
+
+### Operating 20 Action Patch operations
+
+The complete list of 20 operations supported in schema version 3:
+
+1. `UPSERT_ASSET` - Cadastrar ou atualizar ativo (carteira ou watchlist)
+2. `SET_ASSET_STATUS` - Promover watchlist para carteira ou pausar um ativo
+3. `ADD_CONTRIBUTION_SESSION` - Registrar sessão de aporte com ordens e casas do desafio
+4. `ADD_ORDER` - Adicionar compra, venda ou subscrição avulsa
+5. `UPDATE_ORDER` - Corrigir preço, taxa ou data de uma ordem existente
+6. `DELETE_ORDER` - Excluir uma ordem específica
+7. `ADD_DIVIDEND` - Registrar dividendo, JCP ou rendimento de FII
+8. `ADD_CASH_ENTRY` - Depósito, resgate ou ajuste na Caixinha
+9. `ADD_CORPORATE_ACTION` - Bonificação, split, inplit, amortização ou troca de ticker
+10. `UPDATE_PORTFOLIO_GOALS` - Alterar modo de meta, valor do ciclo e banda de tolerância
+11. `CONFIGURE_CHALLENGE` - Ativar/desativar o Desafio de Aportes ou mudar preset e ciclo
+12. `TOGGLE_CHALLENGE_CELL` - Marcar ou desmarcar uma casa do Desafio
+13. `SET_MANUAL_OVERRIDES` - Atualizar VP de referência, LPA, VPA, DPA, teto ou P/VP
+14. `UPSERT_CUSTOM_GOAL` - Criar ou atualizar meta livre (patrimônio total, por classe ou renda passiva mensal)
+15. `DELETE_CUSTOM_GOAL` - Remover uma meta livre existente por ID
+16. `UPSERT_PIGGY_BANK` - Criar ou atualizar cofrinho (INVESTMENT_CASH ou PERSONAL_GOAL)
+17. `UPSERT_CUSTODY_POOL` - Criar, atualizar ou desmembrar um CustodyPool (Cofre Único Virtual CDI)
+18. `ADD_PIGGY_BANK_ENTRY` - Registrar entrada, saque, rendimento ou reposição em cofrinho PERSONAL_GOAL
+19. `TRANSFER_PIGGY_BANK` - Transferir valor entre dois cofrinhos (mesmo escopo ou PERSONAL_GOAL <-> INVESTMENT_CASH)
+20. `RECONCILE_CUSTODY_POOL` - Informar saldo real do pool e opcionalmente alocar rendimento CDI livre
+
+---
+
 ### Backward Compatibility
+
 `v1` and `v2` schemas and patch protocols remain frozen for backward compatibility (see ADR-008). The local stdio MCP server is a `v1.1c` addition only; agents using `schemaVersion: 1` or `schemaVersion: 2` continue to work without modification.
