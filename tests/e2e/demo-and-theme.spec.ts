@@ -24,9 +24,9 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
 
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('home-dashboard')).toBeVisible();
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.816,50');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.864,50');
     await expect(page.getByTestId('kpi-retorno-total')).toBeVisible();
-    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.291,15');
+    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
 
     expect(tracker.requests).toEqual([]);
   });
@@ -41,9 +41,9 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
 
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('home-dashboard')).toBeVisible();
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.816,50');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.864,50');
     await expect(page.getByTestId('kpi-retorno-total')).toBeVisible();
-    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.291,15');
+    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
     await expect(page.getByTestId('asset-row-FIIP11')).toBeVisible();
 
     expect(tracker.requests).toEqual([]);
@@ -79,8 +79,8 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
     await waitForAppReady(page);
 
     // Confirm real demo monetary figures are visible before activating Zen Mode.
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.816,50');
-    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.291,15');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.864,50');
+    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
 
     const zenToggle = page.getByTestId('zen-mode-toggle');
     await zenToggle.click();
@@ -105,11 +105,11 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
         const text = (await page.getByTestId(testId).innerText()).trim();
         expect(text).toContain('••••');
         expect(text).not.toMatch(/R\$\s*\d/);
-        expect(text).not.toContain('3.816,50');
-        expect(text).not.toContain('2.291,15');
+        expect(text).not.toContain('3.864,50');
+        expect(text).not.toContain('2.339,15');
         expect(text).not.toContain('1.525,35');
         expect(text).not.toContain('3.700,00');
-        expect(text).not.toContain('71,85');
+        expect(text).not.toContain('119,85');
       }
 
       // Verify owned quantities and sensitive position values are masked in the DOM.

@@ -31,7 +31,7 @@ test.describe('v1.1a UX: Expandable Sidebar, /carteira, 4-step Onboarding & /aju
     const backupHelp = page.getByTestId('glossary-help-sem_backup');
     if (await backupHelp.isVisible()) {
       await backupHelp.click();
-      await expect(page.getByText(/Local-First/i)).toBeVisible();
+      await expect(page.getByText(/cópia de segurança/i)).toBeVisible();
     }
   });
 

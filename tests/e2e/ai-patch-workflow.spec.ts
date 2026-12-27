@@ -104,10 +104,10 @@ test.describe('AI Context Pack and Action Patch HITL workflow', () => {
     await expect(diffModal).toContainText(
       'Adiciona deposito de R$ 250,00 na Caixinha via teste E2E',
     );
-    await expect(diffModal).toContainText('2.291,15');
-    await expect(diffModal).toContainText('2.541,15');
-    await expect(diffModal).toContainText('3.816,50');
-    await expect(diffModal).toContainText('4.066,50');
+    await expect(diffModal).toContainText('2.339,15');
+    await expect(diffModal).toContainText('2.589,15');
+    await expect(diffModal).toContainText('3.864,50');
+    await expect(diffModal).toContainText('4.114,50');
     await expect(page.getByTestId('ai-patch-op-0')).toHaveAttribute(
       'data-status',
       'VALID',
@@ -134,7 +134,7 @@ test.describe('AI Context Pack and Action Patch HITL workflow', () => {
 
     // Confirm KPIs returned to baseline Demo values after Undo
     await navigateToSection(page, 'visao-geral');
-    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.291,15');
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.816,50');
+    await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.864,50');
   });
 });
