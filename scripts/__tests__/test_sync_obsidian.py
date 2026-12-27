@@ -276,8 +276,7 @@ class TestSyncObsidian(unittest.TestCase):
         note.write_text("Some user content\n<!-- APORTELAB:START -->\nOld content\n<!-- APORTELAB:END -->\nMore content\n", encoding="utf-8")
 
         # Run without --apply (default: dry-run)
-        # Use absolute path to the script
-        script_path = "/home/eupedroluizz/orca/workspaces/aportelab/v11c-obsidian-docs-lite/scripts/sync_obsidian.py"
+        script_path = str(Path(__file__).resolve().parents[1] / "sync_obsidian.py")
         result = subprocess.run(
             [sys.executable, script_path, "--backup", str(backup), "--vault", str(vault), "--note", str(note)],
             capture_output=True,
@@ -297,7 +296,7 @@ class TestSyncObsidian(unittest.TestCase):
         note.write_text("Some user content\n<!-- APORTELAB:START -->\nOld content\n<!-- APORTELAB:END -->\nMore content\n", encoding="utf-8")
 
         # Run with --apply
-        script_path = "/home/eupedroluizz/orca/workspaces/aportelab/v11c-obsidian-docs-lite/scripts/sync_obsidian.py"
+        script_path = str(Path(__file__).resolve().parents[1] / "sync_obsidian.py")
         result = subprocess.run(
             [sys.executable, script_path, "--backup", str(backup), "--vault", str(vault), "--note", str(note), "--apply"],
             capture_output=True,

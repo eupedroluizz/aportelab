@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""
+r"""
 AporteLab Obsidian Sync Script
 
 Generic Python 3 stdlib-only CLI that reads an AporteLab backup JSON

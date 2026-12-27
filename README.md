@@ -8,7 +8,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16%20App%20Router-000000.svg)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)](https://www.typescriptlang.org/)
 [![Vitest](https://img.shields.io/badge/Vitest-%E2%89%A590%25%20finance-6E9F18.svg)](./vitest.config.ts)
-[![Playwright](https://img.shields.io/badge/Playwright-E2E%207%20suites%20(41%20passed)-2EAD33.svg)](./playwright.config.ts)
+[![Playwright](https://img.shields.io/badge/Playwright-E2E%208%20suites%20(47%20passed)-2EAD33.svg)](./playwright.config.ts)
 
 **AporteLab** é uma aplicação web **open-source (MIT)**, ***Local-First*** e ***AI-Agent Native*** para acompanhamento patrimonial, metas de aporte e comparação de critérios matemáticos de *valuation* no mercado brasileiro (B3) — projetada para operar com **custo de infraestrutura R$ 0/mês** na Vercel Hobby.
 
@@ -98,7 +98,7 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
    - `full`: inclui valores em `R$` e quantidades.
    - `relative_only` (Zen Mode): envia apenas tickers, pesos atuais vs. metas (`%`), desvios (`p.p.`), critérios configurados, P/VP, margem até o teto (`%`) e progresso das metas (`%`).
    - **Defesa anti-*Prompt Injection*:** todo campo de texto livre do usuário (`portfolio.name`, `thesisNotes`, `sourceLabel`, `note`) é encapsulado em `<user_data_untrusted>...</user_data_untrusted>`.
-2. **Protocolo `Action Patch` (`aportelab.patch.v1.json`):** envelope estrito validado via Zod (`z.strictObject`), suportando **13 operações fechadas** (máx. 100 ops por patch):
+2. **Protocolo `Action Patch` (`aportelab.patch` v3, compatível com v1/v2):** envelope estrito validado via Zod (`z.strictObject`), suportando **20 operações fechadas** (máx. 100 ops por patch):
    `UPSERT_ASSET`, `SET_ASSET_STATUS`, `ADD_CONTRIBUTION_SESSION`, `ADD_ORDER`, `UPDATE_ORDER`, `DELETE_ORDER`, `ADD_DIVIDEND`, `ADD_CASH_ENTRY`, `ADD_CORPORATE_ACTION`, `UPDATE_PORTFOLIO_GOALS`, `CONFIGURE_CHALLENGE`, `TOGGLE_CHALLENGE_CELL`, `SET_MANUAL_OVERRIDES`.
    - Simulação isolada em clone imutável (`simulatePatch`) → **Modal de Diff Visual** (com seleção individual de operações e delta de Patrimônio, Caixinha e Desafio) → gravação atômica no IndexedDB + **Undo imediato**.
 3. **Descoberta Aberta & Schemas Públicos:**
@@ -114,8 +114,8 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
 Este repositório foi construído seguindo *Spec-Driven Development* com fronteiras claras entre contratos congelados, núcleo matemático puro e interface:
 
 - **Motor Financeiro Puro (`src/lib/finance/`):** 100% livre de `float64` para valores monetários (`decimal.js`, precisão `20`, `ROUND_HALF_UP`), datas civis puras `"YYYY-MM-DD"` (algoritmo de Howard Hinnant imune a UTC-3), vigência fiscal de JCP (`15%` até `2025-12-31`, **`17,5%` a partir de `2026-01-01`** — LC nº 224/2025), guarda dupla de Graham (`LPA <= 0 || VPA <= 0`), TWR (cotas), MWR/XIRR (Brent com guarda `>= 30` dias) e invariante anti-duplicação do Desafio.
-- **Testes Unitários & *Property-Based*:** **213 testes unitários** em **27 suítes** — incluindo **40 testes** no motor financeiro em `src/lib/finance/__tests__/` (**99,25% de cobertura de linhas**, gate obrigatório `>= 90%` em `src/lib/finance/**`) cobrindo todos os 27+ cenários críticos de negócio + propriedades invariantes via **`fast-check`**.
-- **Testes E2E (Playwright):** **7 suítes Playwright** (**41 testes aprovados + 1 desktop-only**, desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import, fluxo `Action Patch` com Diff Modal, jornada exploratória pré-lançamento, UX `v1.1a` e `v1.1b` / `v1.1b-polish` — calendário 7 dias `DOM–SÁB`, mobile `375px`, perfis de experiência e glossário contextual).
+- **Testes Unitários & *Property-Based*:** **233 testes unitários** em **29 suítes** na raiz (**99,32% de cobertura de linhas** em `src/lib/finance/**`, gate obrigatório `>= 90%`) + **25 testes** no servidor MCP (`packages/aportelab-mcp`) + **21 testes Python `unittest`** (`scripts/__tests__/test_sync_obsidian.py`), cobrindo regras B3/fiscais, isolamento de cofrinhos, reconciliação `CustodyPool`, curva diária/TWR/MWR/IPCA Real e invariantes via **`fast-check`**.
+- **Testes E2E (Playwright):** **8 suítes Playwright** (**47 testes aprovados + 1 desktop-only**, desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import `v1/v2 → v3`, fluxo `Action Patch` com Diff Modal, jornada exploratória pré-lançamento, UX `v1.1a`, `v1.1b` / `v1.1b-polish` e `v1.1c` — Cofrinhos isolados, `CustodyPool`, transferência ACID, `packScope` e TradingView Lightweight Charts v5).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
 - **7 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
@@ -148,9 +148,9 @@ Acesse `http://localhost:3000` (ou `http://localhost:3000/?demo=1` para iniciar 
 ```bash
 npm run typecheck          # TypeScript strict (tsc --noEmit)
 npm run lint               # ESLint + jsx-a11y
-npm run test               # Suíte Vitest (27 arquivos, 213 testes: domínio, finanças, storage, IA, mercado, UI)
+npm run test               # Suíte Vitest (29 arquivos, 233 testes: domínio, finanças, storage, IA, mercado, UI)
 npm run test:coverage      # Verifica cobertura >= 90% em src/lib/finance/**
-npm run e2e                # 7 suítes Playwright E2E (41 passed, 1 skipped desktop + mobile) com APIs mockadas
+npm run e2e                # 8 suítes Playwright E2E (47 passed, 1 skipped desktop + mobile) com APIs mockadas
 npm run schemas:generate   # Regenera public/schemas/*.json via Zod v4 z.toJSONSchema()
 npm run build              # Build de produção Next.js 16
 ```
@@ -186,7 +186,10 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
   - **Renda Clara de FIIs & Lançamentos práticos:** bloco *"Quanto recebo e quando?"* com mediana 12m × cotas e **Calendário de Proventos (`DOM–SÁB`)** (`Confirmado` vs. `Projetado`), `<AssetAutocomplete />` em `/lancamentos` (0 chamadas `/api/market/*` em Demo), fontes de recurso personalizadas e aba de **Eventos Corporativos** com Undo.
   - **Navegação & Produtividade:** botão expandir no topo da Sidebar, botão global `+ Adicionar Ativo` no Header, **Paleta de Comandos (`Ctrl+K` / `Cmd+K`)** e seção **Personalização do App** em Configurações (menu, widgets da Home, layouts padrão e perfil/PIN local).
 - **`v1.2+` (Em planejamento):** Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real), MCP Server local (`stdio`), importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
-- **`v1.1c` (Concluído):** Seletor `packScope` no AI Context Pack (investments_only / piggy_banks_only / full), conector Python genérico `scripts/sync_obsidian.py` para sincronização Obsidian, novo ADR `ADR-009-mcp-local-stdio.md`, interface atualizada no `ContextPackPanel.tsx`.
+- **`v1.1c` (Implementado na branch `feat/v1.1c-piggybanks-terminal-mcp`):**
+  - **Schema v3 com isolamento de Cofrinhos & `CustodyPool`:** `SCHEMA_VERSION = 3` com migração ACID `v2 → v3` (preservando `v1`/`v2` congelados em `public/schemas/`), 5 novas operações no Action Patch (total 20 ops), aba `/cofrinhos` com reconciliação CDI ao centavo, transferência ACID entre escopos e Zen Mode 100% `<MoneyValue />`.
+  - **Terminal `Evolução` & Lightweight Charts v5:** curva patrimonial diária (split-adjusted + LOCF), Base 100 vs. CDI/IBOV/IPCA, TWR vs. MWR (XIRR >= 30d), toggle IPCA Real (equação de Fisher), marcadores de ordens no Raio-X (`/ativos/[ticker]`) e `DripSimulator`.
+  - **MCP Server local `stdio` (`packages/aportelab-mcp` — `ADR-009`):** 4 Resources e 3 Tools reutilizando `src/lib/finance/` e `patch-engine.ts` (`dryRun: true` padrão), seletor `packScope` em `ContextPackPanel.tsx` e conector Python genérico `scripts/sync_obsidian.py`.
 
 ---
 
