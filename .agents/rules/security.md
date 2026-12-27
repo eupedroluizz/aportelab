@@ -10,7 +10,7 @@ Enforceable security and privacy rules for all code, scripts, and documentation 
 ## 2. Strict Validation & Anti-SSRF
 - Validate all external payloads (API params, backup envelopes, Action Patches) with Zod (`z.strictObject` — reject unknown keys silently slipping through).
 - Enforce closed allowlists for upstream parameters:
-  - B3 tickers: `B3_TICKER_REGEX` (`/^[A-Z][A-Z0-9]{3}(3|4|5|6|11|32|33|34|35|39)F?$/`, strips fractional `F` before querying upstream).
+  - B3 tickers: `B3_TICKER_REGEX` (`/^[A-Z][A-Z0-9]{3}(3|4|5|6|11|31|32|33|34|35|39)F?$/`, strips fractional `F` before querying upstream).
   - BCB series: `BCB_ALLOWED_SERIES` (`['432', '4389', '12', '433', '1']`), max window `<= 10` years per request.
   - Macro indices: `MACRO_ALLOWED_INDICES` (`['IBOV', 'IFIX', 'SP500', 'USDBRL']`).
   - Batch quotes: max `15` deduplicated, sorted tickers per request.
@@ -23,7 +23,9 @@ Enforceable security and privacy rules for all code, scripts, and documentation 
 
 ## 4. AI Interoperability & Anti-Prompt Injection
 - Wrap every user-controlled free-text field (`portfolio.name`, `name`, `thesisNotes`, `sourceLabel`, `note`) in `<user_data_untrusted>...</user_data_untrusted>` when exporting an `AI Context Pack`, stripping any embedded closing tag first.
-- Enforce **Human-in-the-Loop** approval for all mutations: every `Action Patch` (`aportelab.patch.v1.json`) must be validated with `ActionPatchSchema` (13 closed operations, max `100` ops), simulated on an immutable clone, and presented in the visual Diff Modal before touching IndexedDB.
+- Enforce **Human-in-the-Loop** approval for all mutations: every `Action Patch` (`aportelab-patch-v4.schema.json`) must be validated with `ActionPatchSchema` (24 closed operations, max `100` ops), simulated on an immutable clone, and presented in the visual Diff Modal before touching IndexedDB.
+- Local MCP server (`packages/aportelab-mcp`) must never call `console.log()` (corrupts `stdio` JSON-RPC), defaults to `dryRun: true`, and enforces monotonic Zen Mode.
+- Obsidian sync CLI (`scripts/sync_obsidian.py`) must validate SHA-256 for `schemaVersion` `1..4`, enforce `Path.is_relative_to()` vault jail, and keep `--dry-run` safe.
 - File System Access API sync must compare SHA-256 digests and surface external edits in the Diff Modal — **never** silently overwrite local state.
 
 ## 5. Local-First Integrity, Zen Mode & HTTP Security

@@ -6,7 +6,7 @@ Generic Python 3 stdlib-only CLI that reads an AporteLab backup JSON
 and updates a target Markdown note inside a configured vault root.
 
 Features:
-  - Supports schemaVersion 1, 2, or 3 (both BackupEnvelope and direct PortfolioState)
+  - Supports schemaVersion 1, 2, 3, or 4 (both BackupEnvelope and direct PortfolioState)
   - Path jail security (--note must be inside --vault)
   - HTML marker replacement (APORTELAB:START/END preserved idempotently)
   - LaTeX / Obsidian MathJax safety (R$ -> R\$ escaping)
@@ -65,7 +65,7 @@ def _unwrap_state(data: Dict[str, Any]) -> Dict[str, Any]:
 # Schema-aware portfolio loader
 # ---------------------------------------------------------------------------
 def load_backup(path: Path) -> Dict[str, Any]:
-    """Load and validate an AporteLab backup JSON (schemaVersion 1, 2, or 3).
+    """Load and validate an AporteLab backup JSON (schemaVersion 1, 2, 3, or 4).
 
     Supports both the canonical BackupEnvelope (`{ schemaVersion, app, exportedAt,
     checksumSha256, payload: PortfolioState }`) and a direct PortfolioState dict.
@@ -98,15 +98,15 @@ def load_backup(path: Path) -> Dict[str, Any]:
             file=sys.stderr,
         )
         sys.exit(1)
-    if schema_version not in (1, 2, 3):
+    if schema_version not in (1, 2, 3, 4):
         print(
             f"Erro: Unsupported schemaVersion {schema_version}. "
-            "Supported versions: 1, 2, 3.",
+            "Supported versions: 1, 2, 3, 4.",
             file=sys.stderr,
         )
         sys.exit(1)
 
-    # Validate real SHA-256 checksum for BackupEnvelope format (v1, v2, and v3)
+    # Validate real SHA-256 checksum for BackupEnvelope format (v1, v2, v3, and v4)
     is_envelope = isinstance(data.get("payload"), dict) and "app" in data
     if is_envelope:
         checksum = data.get("checksumSha256")
@@ -579,7 +579,7 @@ def main() -> None:
     parser.add_argument(
         "--backup",
         required=True,
-        help="Path to the AporteLab backup JSON file (schemaVersion 1, 2, or 3)",
+        help="Path to the AporteLab backup JSON file (schemaVersion 1, 2, 3, or 4)",
     )
     parser.add_argument(
         "--vault",

@@ -22,6 +22,47 @@ const eslintConfig = defineConfig([
       'jsx-a11y/role-supports-aria-props': 'error',
     },
   },
+  {
+    files: ['src/lib/finance/**/*.ts'],
+    ignores: ['src/lib/finance/__tests__/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react',
+              message: 'src/lib/finance/** must remain a pure calculation engine without React.',
+            },
+            {
+              name: 'dexie',
+              message: 'src/lib/finance/** must remain pure without IndexedDB/Dexie.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['next/*', 'react/*'],
+              message: 'src/lib/finance/** must not depend on Next.js or React runtime modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/lib/finance/**/*.ts'],
+    ignores: ['src/lib/finance/__tests__/**', 'src/lib/finance/decimal.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length>0]",
+          message:
+            'Do not call new Date(arg) in src/lib/finance/** (UTC shift risk). Use CivilDate helpers from ./decimal.',
+        },
+      ],
+    },
+  },
   globalIgnores([
     '.next/**',
     'out/**',
