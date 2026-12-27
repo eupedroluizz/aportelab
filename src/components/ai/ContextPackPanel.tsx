@@ -9,13 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useZenMode } from '@/hooks/useZenMode';
 import { generateContextPack } from '@/lib/ai/context-pack';
-import {
-  copyTextToClipboard,
-  downloadTextFile,
-} from '@/components/ai/utils';
+import { copyTextToClipboard, downloadTextFile } from '@/components/ai/utils';
 
 type ContextFormat = 'markdown' | 'json';
 type PrivacyMode = 'full' | 'relative_only';
+type PackScope = 'investments_only' | 'piggy_banks_only' | 'full';
 
 export function ContextPackPanel() {
   const { portfolio, market, evaluation } = useAppWorkspace();
@@ -26,6 +24,7 @@ export function ContextPackPanel() {
   const [privacyMode, setPrivacyMode] = React.useState<PrivacyMode>(() =>
     zenMode ? 'relative_only' : 'full',
   );
+  const [packScope, setPackScope] = React.useState<PackScope>('investments_only');
 
   const effectivePrivacy: PrivacyMode = zenMode ? 'relative_only' : privacyMode;
 
@@ -35,13 +34,14 @@ export function ContextPackPanel() {
       return generateContextPack(state, {
         format,
         privacyMode: effectivePrivacy,
+        packScope,
         market: market.context,
         evaluation: evaluation ?? undefined,
       });
     } catch {
       return null;
     }
-  }, [state, format, effectivePrivacy, market.context, evaluation]);
+  }, [state, format, effectivePrivacy, packScope, market.context, evaluation]);
 
   if (!state) return null;
 
@@ -137,6 +137,46 @@ export function ContextPackPanel() {
               absolutos nem quantidades.
             </p>
           ) : null}
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">Escopo</p>
+          <div
+            role="group"
+            aria-label="Escopo do Context Pack"
+            className="mt-1.5 flex flex-wrap gap-2"
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={packScope === 'investments_only' ? 'default' : 'outline'}
+              aria-pressed={packScope === 'investments_only'}
+              data-testid="ai-scope-investments-btn"
+              onClick={() => setPackScope('investments_only')}
+            >
+              Somente Investimentos
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={packScope === 'piggy_banks_only' ? 'default' : 'outline'}
+              aria-pressed={packScope === 'piggy_banks_only'}
+              data-testid="ai-scope-piggy-banks-btn"
+              onClick={() => setPackScope('piggy_banks_only')}
+            >
+              Somente Cofrinhos
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={packScope === 'full' ? 'default' : 'outline'}
+              aria-pressed={packScope === 'full'}
+              data-testid="ai-scope-full-btn"
+              onClick={() => setPackScope('full')}
+            >
+              Completo
+            </Button>
+          </div>
         </div>
 
         <div>
