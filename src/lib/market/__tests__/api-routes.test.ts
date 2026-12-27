@@ -241,4 +241,59 @@ describe('canonical /api/market routes', () => {
     };
     expect(body.records.MXRF11?.vpPerShare).toBe('9.85');
   });
+
+  it('returns 503 no-store on completely empty/failed payloads and reduced cache on partial/stale payloads', async () => {
+    // 1. Quotes: >30 raw entries rejected before loop
+    const raw31 = Array.from({ length: 31 }, () => 'PETR4').join(',');
+    const tooManyRaw = await getQuotesRoute(
+      new Request(`http://localhost/api/market/quotes?tickers=${raw31}`),
+    );
+    expect(tooManyRaw.status).toBe(400);
+    expect(mockGetQuotesBatch).not.toHaveBeenCalled();
+
+    // 2. Quotes: empty quotes -> 503 no-store
+    mockGetQuotesBatch.mockResolvedValueOnce({});
+    const emptyQuotes = await getQuotesRoute(
+      new Request('http://localhost/api/market/quotes?tickers=PETR4'),
+    );
+    expect(emptyQuotes.status).toBe(503);
+    expect(emptyQuotes.headers.get('Cache-Control')).toBe('no-store');
+
+    // 3. Quotes: partial response -> degraded s-maxage=60
+    mockGetQuotesBatch.mockResolvedValueOnce({ PETR4: buildQuote('PETR4') });
+    const partialQuotes = await getQuotesRoute(
+      new Request('http://localhost/api/market/quotes?tickers=PETR4,VALE3'),
+    );
+    expect(partialQuotes.status).toBe(200);
+    expect(partialQuotes.headers.get('Vercel-CDN-Cache-Control')).toBe(
+      'public, s-maxage=60, stale-while-revalidate=300',
+    );
+
+    // 4. Macro: all 8 indicators null -> 503 no-store
+    const baseMacro = buildMacroSnapshot();
+    const allNullMacro = {
+      ...baseMacro,
+      ibov: { ...baseMacro.ibov, value: null },
+      ifix: { ...baseMacro.ifix, value: null },
+      sp500: { ...baseMacro.sp500, value: null },
+      usdBrl: { ...baseMacro.usdBrl, value: null },
+      selic: { ...baseMacro.selic, value: null },
+      cdi: { ...baseMacro.cdi, value: null },
+      ipcaMonthly: { ...baseMacro.ipcaMonthly, value: null },
+      ipca12m: { ...baseMacro.ipca12m, value: null },
+    };
+    mockGetMacro.mockResolvedValueOnce(allNullMacro);
+    const emptyMacro = await getMacroRoute();
+    expect(emptyMacro.status).toBe(503);
+    expect(emptyMacro.headers.get('Cache-Control')).toBe('no-store');
+
+    // 5. FII CVM: empty records -> 503 no-store
+    mockGetFiiCvmDataset.mockResolvedValueOnce({
+      generatedAt: FIXED_NOW.toISOString(),
+      records: {},
+    });
+    const emptyFii = await getFiiCvmRoute();
+    expect(emptyFii.status).toBe(503);
+    expect(emptyFii.headers.get('Cache-Control')).toBe('no-store');
+  });
 });

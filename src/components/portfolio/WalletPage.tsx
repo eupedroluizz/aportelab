@@ -173,14 +173,9 @@ export function WalletPage() {
   const { portfolio, evaluation } = useAppWorkspace();
   const state = portfolio.state;
 
-  const persistedLayout: WalletLayout =
+  const layout: WalletLayout =
     state?.portfolio.uiPreferences?.walletLayout ?? 'cards';
   const persistedColumnsRaw = state?.portfolio.uiPreferences?.walletVisibleColumns;
-  const [layoutOverride, setLayoutOverride] =
-    React.useState<WalletLayout | null>(null);
-  const [columnsOverride, setColumnsOverride] =
-    React.useState<WalletColumnKey[] | null>(null);
-  const layout: WalletLayout = layoutOverride ?? persistedLayout;
 
   const [tab, setTab] = React.useState<WalletTab>('owned');
   const [search, setSearch] = React.useState('');
@@ -192,8 +187,10 @@ export function WalletPage() {
   const { mode: experienceMode, setMode: setExperienceMode } =
     useExperienceMode();
 
-  const baseVisibleColumns: WalletColumnKey[] =
-    columnsOverride ?? normalizeVisibleColumns(persistedColumnsRaw);
+  const baseVisibleColumns = React.useMemo<WalletColumnKey[]>(
+    () => normalizeVisibleColumns(persistedColumnsRaw),
+    [persistedColumnsRaw],
+  );
   const visibleColumns: WalletColumnKey[] =
     experienceMode === 'essential'
       ? baseVisibleColumns.filter(
@@ -220,7 +217,6 @@ export function WalletPage() {
 
   const handleLayoutChange = React.useCallback(
     (nextLayout: WalletLayout) => {
-      setLayoutOverride(nextLayout);
       void persistPreferences({ walletLayout: nextLayout });
     },
     [persistPreferences],
@@ -228,7 +224,13 @@ export function WalletPage() {
 
   const toggleColumn = React.useCallback(
     (key: WalletColumnKey) => {
-      const selected = new Set<WalletColumnKey>(visibleColumns);
+      if (
+        experienceMode === 'essential' &&
+        ESSENTIAL_HIDDEN_COLUMNS.includes(key)
+      ) {
+        return;
+      }
+      const selected = new Set<WalletColumnKey>(baseVisibleColumns);
       if (selected.has(key)) {
         selected.delete(key);
       } else {
@@ -237,17 +239,15 @@ export function WalletPage() {
       const next = DEFAULT_VISIBLE_COLUMNS.filter((column) =>
         selected.has(column),
       );
-      setColumnsOverride(next);
       void persistPreferences({ walletVisibleColumns: next });
     },
-    [persistPreferences, visibleColumns],
+    [baseVisibleColumns, experienceMode, persistPreferences],
   );
 
   const showColumn = (key: WalletColumnKey) => visibleColumns.includes(key);
 
   const applyColumnPreset = React.useCallback(
     (preset: WalletColumnKey[]) => {
-      setColumnsOverride(preset);
       void persistPreferences({ walletVisibleColumns: preset });
     },
     [persistPreferences],
@@ -569,6 +569,8 @@ export function WalletPage() {
             <div className="space-y-1.5">
               {WALLET_COLUMNS.map((column) => {
                 const checkboxId = `wallet-column-${column.key}`;
+                const isEssential = experienceMode === 'essential';
+                const disabled = isEssential && ESSENTIAL_HIDDEN_COLUMNS.includes(column.key);
                 return (
                   <div key={column.key} className="flex items-center gap-2">
                     <Checkbox
@@ -576,12 +578,21 @@ export function WalletPage() {
                       data-testid={`wallet-column-toggle-${column.key}`}
                       checked={visibleColumns.includes(column.key)}
                       onCheckedChange={() => toggleColumn(column.key)}
+                      disabled={disabled}
                     />
                     <label
                       htmlFor={checkboxId}
-                      className="cursor-pointer text-xs text-foreground"
+                      className={cn(
+                        'text-xs text-foreground',
+                        disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                      )}
                     >
                       {column.label}
+                      {disabled ? (
+                        <span className="ml-1.5 text-[10px] text-muted-foreground">
+                          (oculto no Essencial)
+                        </span>
+                      ) : null}
                     </label>
                   </div>
                 );

@@ -210,3 +210,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+[data-slot="dialog-content"] {
+  background-color: var(--bg-surface);
+  opacity: 1;
+}

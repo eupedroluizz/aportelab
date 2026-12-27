@@ -5,6 +5,7 @@ import {
   getBrapiQuote,
   resetBrapiStateForTests,
 } from '../providers/brapi';
+import { summarizeError } from '../providers/logging';
 import { createMockFetch, fakeJsonResponse } from './helpers';
 
 describe('brapi provider', () => {
@@ -57,18 +58,27 @@ describe('brapi provider', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
-  it('uses server-side BRAPI_TOKEN only when configured', async () => {
+  it('uses server-side BRAPI_TOKEN via Authorization Bearer header without exposing it in URL', async () => {
     process.env.BRAPI_TOKEN = 'super-secret-token';
     const urls: string[] = [];
-    const fetchImpl = createMockFetch((rawUrl) => {
+    const authHeaders: Array<string | undefined> = [];
+    const fetchImpl = createMockFetch((rawUrl, init) => {
       urls.push(rawUrl);
+      const headers = init?.headers as Record<string, string> | undefined;
+      authHeaders.push(headers?.Authorization);
       return fakeJsonResponse({
         results: [{ symbol: 'PETR4', regularMarketPrice: 38.2 }],
       });
     });
     const quote = await getBrapiQuote('PETR4', fetchImpl);
-    expect(urls[0]).toContain('token=super-secret-token');
+    expect(urls[0]).not.toContain('super-secret-token');
+    expect(urls[0]).not.toContain('token=');
+    expect(authHeaders[0]).toBe('Bearer super-secret-token');
     expect(JSON.stringify(quote)).not.toContain('super-secret-token');
+
+    expect(
+      summarizeError(new Error('Request failed: https://brapi.dev/api/quote/PETR4?token=abc123&range=1d')),
+    ).toBe('Request failed: https://brapi.dev/api/quote/PETR4?token=[REDACTED]&range=1d');
   });
 
   it('trips the circuit breaker after repeated HTTP 429 and stops calling upstream', async () => {

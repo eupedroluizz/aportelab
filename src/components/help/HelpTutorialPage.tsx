@@ -94,7 +94,7 @@ export function HelpTutorialPage() {
             1. Guia Prático de Utilização
           </h2>
           <Badge variant="outline" className="text-xs">
-            Orientações v1.1a
+            Orientações v1.1
           </Badge>
         </div>
 
@@ -242,6 +242,72 @@ export function HelpTutorialPage() {
               </Link>
             </div>
           </div>
+
+          {/* Step 5 */}
+          <div className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5 shadow-sm transition-all hover:border-primary/40">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  5
+                </span>
+                <Badge variant="secondary" className="text-[11px]">
+                  Reservas &amp; Pools
+                </Badge>
+              </div>
+              <h3 className="text-base font-semibold text-foreground">
+                Cofrinhos &amp; Pools
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Separe reservas pessoais do caixa de investimentos sem distorcer a
+                rentabilidade da carteira. Agrupe cofrinhos em um{' '}
+                <strong>Pool de Custódia</strong> quando dividirem o mesmo saldo
+                real em uma instituição e concilie o rendimento livre com
+                transferências pareadas.
+              </p>
+            </div>
+            <div className="mt-5 flex items-center justify-between pt-3 border-t border-border-subtle/60 text-xs">
+              <span className="text-muted-foreground">Área relacionada</span>
+              <Link
+                href="/cofrinhos"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                Ir para Cofrinhos <ChevronRight className="size-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Step 6 */}
+          <div className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5 shadow-sm transition-all hover:border-primary/40">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  6
+                </span>
+                <Badge variant="secondary" className="text-[11px]">
+                  Métricas &amp; Projeção
+                </Badge>
+              </div>
+              <h3 className="text-base font-semibold text-foreground">
+                Evolução (TWR/MWR/DRIP)
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Compare a curva diária da carteira em Base 100 contra CDI, IBOV e
+                IPCA. Acompanhe o retorno <strong>TWR</strong> (ponderado no tempo),{' '}
+                <strong>MWR (XIRR)</strong> (considerando o momento dos aportes),
+                o retorno real acima da inflação e simule o efeito do{' '}
+                <strong>DRIP</strong> (reinvestimento de proventos).
+              </p>
+            </div>
+            <div className="mt-5 flex items-center justify-between pt-3 border-t border-border-subtle/60 text-xs">
+              <span className="text-muted-foreground">Área relacionada</span>
+              <Link
+                href="/evolucao"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                Ir para Evolução <ChevronRight className="size-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -256,8 +322,8 @@ export function HelpTutorialPage() {
               2. Glossário &amp; Termos Técnicos
             </h2>
             <p className="text-sm text-muted-foreground">
-              Explicações neutras e matemáticas de todos os conceitos do AporteLab (15
-              termos).
+              Explicações neutras e matemáticas de todos os conceitos do AporteLab (
+              {GLOSSARY_LIST.length} termos).
             </p>
           </div>
 

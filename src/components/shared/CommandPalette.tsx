@@ -7,6 +7,7 @@ import {
   Wallet,
   TrendingUp,
   LineChart,
+  PiggyBank,
   Target,
   ReceiptText,
   Sparkles,
@@ -38,6 +39,11 @@ export function CommandPalette() {
   const [query, setQuery] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
 
+  const handleOpenChange = React.useCallback((nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) setQuery('');
+  }, []);
+
   React.useEffect(() => {
     if (open) {
       const id = window.requestAnimationFrame(() => {
@@ -50,6 +56,11 @@ export function CommandPalette() {
 
   const state = portfolio.state;
   const assets = state?.assets ?? [];
+  const hiddenNavIds = state?.portfolio.uiPreferences?.hiddenNavIds ?? [];
+  const isNavVisible = (id: string, href: string) =>
+    href === '/' ||
+    href === '/lancamentos' ||
+    (!hiddenNavIds.includes(id) && !hiddenNavIds.includes(href));
 
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -65,25 +76,28 @@ export function CommandPalette() {
   const normalizedQuery = query.trim().toLowerCase();
 
   const staticNavActions = [
-    { label: 'Visão Geral (Home)', href: '/', icon: LayoutDashboard },
-    { label: 'Minha Carteira', href: '/carteira', icon: Wallet },
-    { label: 'Mercado', href: '/mercado', icon: TrendingUp },
-    { label: 'Evolução Patrimonial', href: '/evolucao', icon: LineChart },
-    { label: 'Metas & Alocações', href: '/metas', icon: Target },
-    { label: 'Lançamentos & Aportes', href: '/lancamentos', icon: ReceiptText },
-    { label: 'Central de IA', href: '/ia', icon: Sparkles },
-    { label: 'Configurações', href: '/configuracoes', icon: BookOpen },
+    { id: 'visao-geral', label: 'Visão Geral (Home)', href: '/', icon: LayoutDashboard },
+    { id: 'carteira', label: 'Minha Carteira', href: '/carteira', icon: Wallet },
+    { id: 'mercado', label: 'Mercado', href: '/mercado', icon: TrendingUp },
+    { id: 'evolucao', label: 'Evolução Patrimonial', href: '/evolucao', icon: LineChart },
+    { id: 'metas', label: 'Metas & Alocações', href: '/metas', icon: Target },
+    { id: 'cofrinhos', label: 'Cofrinhos & Pools CDI', href: '/cofrinhos', icon: PiggyBank },
+    { id: 'lancamentos', label: 'Lançamentos & Aportes', href: '/lancamentos', icon: ReceiptText },
+    { id: 'ia', label: 'Central de IA', href: '/ia', icon: Sparkles },
+    { id: 'configuracoes', label: 'Configurações', href: '/lancamentos#configuracoes', icon: BookOpen },
     ...NAV_ITEMS.map((item) => ({
+      id: item.id,
       label: item.label,
       href: item.href,
       icon: item.icon,
     })),
     ...SECONDARY_NAV_ITEMS.map((item) => ({
+      id: item.id,
       label: item.label,
       href: item.href,
       icon: item.icon,
     })),
-  ];
+  ].filter((item) => isNavVisible(item.id, item.href));
 
   // Deduplicate by href
   const uniqueNavs = Array.from(
@@ -109,7 +123,7 @@ export function CommandPalette() {
       icon: Plus,
       action: () => {
         router.push('/lancamentos?novo=1');
-        setOpen(false);
+        handleOpenChange(false);
       },
     },
     {
@@ -118,7 +132,7 @@ export function CommandPalette() {
       icon: Eye,
       action: () => {
         toggleZenMode();
-        setOpen(false);
+        handleOpenChange(false);
       },
     },
     {
@@ -127,13 +141,13 @@ export function CommandPalette() {
       icon: Sun,
       action: () => {
         setTheme(resolvedTheme === 'light' ? 'dark' : 'light');
-        setOpen(false);
+        handleOpenChange(false);
       },
     },
   ].filter((act) => act.label.toLowerCase().includes(normalizedQuery));
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-lg p-0 overflow-hidden" data-testid="command-palette">
         <DialogHeader className="sr-only">
           <DialogTitle>Paleta de Comandos</DialogTitle>
@@ -193,7 +207,7 @@ export function CommandPalette() {
                       type="button"
                       onClick={() => {
                         router.push(nav.href);
-                        setOpen(false);
+                        handleOpenChange(false);
                       }}
                       data-testid={`command-nav-${nav.href}`}
                       className="w-full flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground text-left transition-colors hover:bg-accent hover:text-accent-foreground outline-none"
@@ -220,7 +234,7 @@ export function CommandPalette() {
                     type="button"
                     onClick={() => {
                       router.push(`/ativos/${encodeURIComponent(asset.ticker)}`);
-                      setOpen(false);
+                      handleOpenChange(false);
                     }}
                     data-testid={`command-asset-${asset.ticker}`}
                     className="w-full flex items-center justify-between rounded-md px-2.5 py-2 text-sm text-foreground text-left transition-colors hover:bg-accent hover:text-accent-foreground outline-none"

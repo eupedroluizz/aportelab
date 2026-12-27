@@ -18,7 +18,7 @@ import {
 import type { AporteLabDatabase, QuarantineSource } from './db';
 
 const RawBackupEnvelopeSchema = z.strictObject({
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   app: z.literal(APP_NAME),
   exportedAt: IsoTimestampSchema,
   checksumSha256: z
@@ -361,7 +361,7 @@ function safeStringify(value: unknown): string {
 export function sha256HexFallback(message: string): string {
   const bytes = new TextEncoder().encode(message);
   const bitLength = bytes.length * 8;
-  const paddedLength = (((bytes.length + 9) >> 6) + 1) << 6;
+  const paddedLength = (((bytes.length + 8) >> 6) + 1) << 6;
   const padded = new Uint8Array(paddedLength);
   padded.set(bytes);
   padded[bytes.length] = 0x80;

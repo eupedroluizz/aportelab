@@ -6,6 +6,7 @@ import Decimal from 'decimal.js';
 import { AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
 
 import { AssetHistoryChart } from '@/components/charts/AssetHistoryChart';
+import { LightweightAssetChart } from '@/components/charts/LightweightAssetChart';
 import { DividendCalendar } from '@/components/calendar/DividendCalendar';
 import {
   buildConfirmedEntries,
@@ -22,6 +23,7 @@ import {
   toOptionalChartNumber,
 } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { FreshnessBadge } from '@/components/shared/FreshnessBadge';
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
@@ -381,7 +383,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                 {asset.ticker}
               </h1>
-              <Badge variant="muted">{asset.assetClass}</Badge>
+              <Badge variant="muted">{ASSET_CLASS_LABELS[asset.assetClass]}</Badge>
               <Badge
                 variant={asset.status === 'watchlist' ? 'neutral' : 'positive'}
               >
@@ -608,20 +610,49 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {valuation.magicNumber.sharesNeeded !== null ? (
-                    <>
-                      Faltam{' '}
-                      <MoneyValue
-                        value={valuation.magicNumber.sharesNeeded}
-                        kind="quantity"
-                        sensitive={false}
-                      />{' '}
-                      cotas · renda mensal por cota{' '}
-                      <MoneyValue
-                        value={valuation.magicNumber.monthlyIncomePerShare}
-                        kind="currency"
-                        sensitive={false}
-                      />
-                    </>
+                    (() => {
+                      let remainingShares: Decimal | null = null;
+                      try {
+                        remainingShares = new Decimal(valuation.magicNumber.sharesNeeded).minus(
+                          new Decimal(snapshot.qty || '0'),
+                        );
+                      } catch {
+                        remainingShares = null;
+                      }
+                      if (remainingShares !== null && remainingShares.lte(0)) {
+                        return (
+                          <>
+                            <strong className="font-medium text-positive">
+                              Meta atingida!
+                            </strong>{' '}
+                            · renda mensal por cota{' '}
+                            <MoneyValue
+                              value={valuation.magicNumber.monthlyIncomePerShare}
+                              kind="currency"
+                              sensitive={false}
+                            />
+                          </>
+                        );
+                      }
+                      const displayRemaining = remainingShares
+                        ? remainingShares.toFixed(0)
+                        : valuation.magicNumber.sharesNeeded;
+                      return (
+                        <>
+                          Faltam{' '}
+                          <MoneyValue
+                            value={displayRemaining}
+                            kind="quantity"
+                          />{' '}
+                          cotas · renda mensal por cota{' '}
+                          <MoneyValue
+                            value={valuation.magicNumber.monthlyIncomePerShare}
+                            kind="currency"
+                            sensitive={false}
+                          />
+                        </>
+                      );
+                    })()
                   ) : (
                     'Magic Number não aplicável a este perfil.'
                   )}
@@ -931,6 +962,33 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           />
         )}
       </section>
+
+      {!historyLoading && !historyError ? (
+        <section
+          data-testid="asset-lightweight-chart-section"
+          aria-label={`Curva de preços e marcações de ${asset.ticker}`}
+          className="rounded-xl border border-border bg-surface p-4"
+        >
+          <div className="mb-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              Curva de preços com marcações de operações
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Marcadores de compra, subscrição e venda posicionados sobre o
+              histórico de fechamento do período selecionado. No Modo Zen a
+              curva é normalizada em Base 100 relativa.
+            </p>
+          </div>
+          <LightweightAssetChart
+            ticker={asset.ticker}
+            bars={series?.bars ?? []}
+            orders={assetOrders}
+            averagePrice={snapshot.averagePrice}
+            activeCeiling={valuation.activeCeiling}
+            height={360}
+          />
+        </section>
+      ) : null}
 
       <AssetEditPanel
         key={`${asset.id}:${asset.thesisNotes ?? ''}:${asset.manualOverrides?.updatedAt ?? ''}`}

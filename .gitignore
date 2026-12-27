@@ -45,6 +45,10 @@ backups/
 backup-*.json
 carteira*.json
 
+# Python
+__pycache__/
+*.pyc
+
 # OS / Editor
 .DS_Store
 *.pem

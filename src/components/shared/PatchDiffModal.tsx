@@ -44,6 +44,11 @@ const OPERATION_LABELS: Record<PatchOperation['op'], string> = {
   SET_MANUAL_OVERRIDES: 'Atualizar valores manuais',
   UPSERT_CUSTOM_GOAL: 'Criar ou atualizar meta livre',
   DELETE_CUSTOM_GOAL: 'Remover meta livre',
+  UPSERT_PIGGY_BANK: 'Criar ou atualizar cofrinho',
+  UPSERT_CUSTODY_POOL: 'Criar ou atualizar pool de custódia',
+  ADD_PIGGY_BANK_ENTRY: 'Lançar movimento em cofrinho',
+  TRANSFER_PIGGY_BANK: 'Transferir entre cofrinhos',
+  RECONCILE_CUSTODY_POOL: 'Reconciliar saldo real de pool',
 };
 
 export interface PatchDiffModalProps {

@@ -30,23 +30,63 @@ jobs:
       - name: Install dependencies
         run: npm ci --prefer-offline
 
+      - name: Hydrate previous JSON snapshots from data branch (without touching working tree)
+        run: |
+          mkdir -p data
+          git fetch origin data --depth=1 || true
+          if git rev-parse --verify origin/data >/dev/null 2>&1; then
+            git archive origin/data -- '*.json' 2>/dev/null | tar -x -C data 2>/dev/null || true
+          else
+            echo "No origin/data branch exists yet, starting fresh"
+          fi
+
       - name: Fetch macro snapshot (BCB SGS + AwesomeAPI + Yahoo)
+        continue-on-error: true
         env:
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
         run: npx tsx scripts/etl/fetch-macro-bcb.ts
 
       - name: Fetch FII CVM snapshot (inf_mensal_fii_YYYY.zip)
+        continue-on-error: true
         run: npx tsx scripts/etl/fetch-fii-cvm.ts
 
       - name: Fetch market quote snapshot
+        continue-on-error: true
         env:
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
         run: npx tsx scripts/etl/fetch-market-snapshot.ts
 
       - name: Fetch B3 autocomplete catalog
+        continue-on-error: true
         env:
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
         run: npx tsx scripts/etl/fetch-b3-catalog.ts
+
+      - name: Guard — verify at least one valid JSON snapshot exists
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const dir = "data";
+            const files = fs.existsSync(dir)
+              ? fs.readdirSync(dir).filter((f) => f.endsWith(".json"))
+              : [];
+            let valid = 0;
+            for (const f of files) {
+              try {
+                JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+                valid += 1;
+              } catch (err) {
+                console.error("Invalid JSON:", f, err.message);
+                process.exit(1);
+              }
+            }
+            if (valid < 1) {
+              console.error("No valid .json snapshot found in data/");
+              process.exit(1);
+            }
+            console.log(`Verified ${valid} valid JSON snapshot(s) in data/.`);
+          '
 
       - name: Publish JSON snapshots to data branch
         run: |
@@ -55,7 +95,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/aportelab-data
           cp data/*.json /tmp/aportelab-data/
-          git checkout --orphan data-publish
+          git checkout -B data origin/data 2>/dev/null || git switch -c data
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp /tmp/aportelab-data/*.json .
           cat > README.md <<'EOF'

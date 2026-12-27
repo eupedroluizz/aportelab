@@ -25,7 +25,14 @@ export type GlossaryTermKey =
   | 'carteira_vs_radar'
   | 'adicionar_vs_aportar'
   | 'ritmo_meta'
-  | 'renda_mensal_estimada';
+  | 'renda_mensal_estimada'
+  | 'cofrinhos'
+  | 'custody_pool'
+  | 'twr'
+  | 'mwr_xirr'
+  | 'retorno_real_ipca'
+  | 'drip'
+  | 'run_rate_renda_passiva';
 
 export type GlossaryCategory =
   | 'planejamento'
@@ -280,6 +287,90 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
       'Ex.: 50 cotas × R$ 0,80 típicos por cota = estimativa matemática de R$ 40,00 por mês.',
     category: 'proventos',
     keywords: ['renda', 'mensal', 'estimada', 'valor tipico', 'mediana', 'fii', 'proventos'],
+  },
+  cofrinhos: {
+    key: 'cofrinhos',
+    term: 'Cofrinhos (Caixas Isolados)',
+    shortDescription:
+      'Reservas separadas para organizar objetivos pessoais (como reserva de emergência ou viagem) sem misturar com o saldo de investimentos.',
+    detailedDescription:
+      'No AporteLab, o cofrinho de Caixa de Investimentos alimenta suas compras na bolsa, enquanto os Cofrinhos de Objetivo Pessoal ficam matematicamente isolados da carteira de investimentos para não distorcer rentabilidade, pesos-alvo ou metas de ativos.',
+    example:
+      'Ex.: Manter um cofrinho "Reserva de Emergência" separado do "Saldo p/ Aporte" da corretora.',
+    category: 'operacoes',
+    keywords: ['cofrinhos', 'caixinha', 'reserva', 'objetivo pessoal', 'caixa'],
+  },
+  custody_pool: {
+    key: 'custody_pool',
+    term: 'Pool de Custódia (Conta Compartilhada)',
+    shortDescription:
+      'Quando vários cofrinhos ficam guardados juntos na mesma conta ou CDB do banco e você concilia o saldo real para apurar o rendimento.',
+    detailedDescription:
+      'Um Pool de Custódia agrupa dois ou mais cofrinhos pessoais que compartilham a mesma aplicação no banco. Ao informar o saldo real exibido no extrato, o AporteLab calcula a diferença em relação à soma dos depósitos (rendimento livre) para você distribuir entre os cofrinhos participantes.',
+    example:
+      'Ex.: Dois cofrinhos de R$ 500 cada no mesmo CDB com saldo real de R$ 1.015 → R$ 15 de rendimento livre para alocar.',
+    category: 'operacoes',
+    keywords: ['pool', 'custodia', 'conciliacao', 'cdb', 'rendimento livre', 'cofrinhos'],
+  },
+  twr: {
+    key: 'twr',
+    term: 'TWR (Retorno Ponderado pelo Tempo)',
+    shortDescription:
+      'Mede o desempenho da carteira eliminando o efeito do tamanho e da data dos seus aportes e saques, permitindo comparar com CDI e Ibovespa.',
+    detailedDescription:
+      'O Time-Weighted Return (TWR) encadeia o retorno percentual de cada período entre movimentações de caixa. Assim, um aporte grande no fim do período não distorce a porcentagem de retorno, tornando justa a comparação matemática contra índices como CDI, IPCA e Ibovespa.',
+    example:
+      'Ex.: Comparar a curva Base 100 da carteira (TWR) contra o CDI no mesmo intervalo de datas.',
+    category: 'indicadores',
+    keywords: ['twr', 'rentabilidade', 'benchmark', 'base 100', 'cdi', 'tempo'],
+  },
+  mwr_xirr: {
+    key: 'mwr_xirr',
+    term: 'MWR / XIRR (Taxa Interna de Retorno)',
+    shortDescription:
+      'Mede o retorno efetivo do seu dinheiro levando em conta exatamente quanto e em quais datas você depositou ou sacou.',
+    detailedDescription:
+      'O Money-Weighted Return (calculado via XIRR anualizado) reflete a experiência real do investidor considerando o calendário exato de aportes e resgates. Se você aportou mais antes de uma alta, o MWR tende a ser maior que o TWR; se aportou antes de uma queda, tende a ser menor.',
+    example:
+      'Ex.: Avaliar o retorno anualizado efetivo sobre todos os aportes feitos ao longo do ano.',
+    category: 'indicadores',
+    keywords: ['mwr', 'xirr', 'tir', 'retorno', 'aportes', 'anualizado'],
+  },
+  retorno_real_ipca: {
+    key: 'retorno_real_ipca',
+    term: 'Retorno Real (Acima do IPCA)',
+    shortDescription:
+      'Mostra quanto a carteira cresceu acima da inflação oficial (IPCA), indicando ganho ou perda real de poder de compra.',
+    detailedDescription:
+      'O retorno real desconta a inflação acumulada no período usando a fórmula de Fisher: ((1 + retorno nominal) / (1 + IPCA)) - 1. Um retorno nominal positivo pode ainda ser negativo em termos reais se ficar abaixo do IPCA do mesmo intervalo.',
+    example:
+      'Ex.: Retorno nominal de 10% com IPCA de 4,5% resulta em retorno real aproximado de 5,26%.',
+    category: 'indicadores',
+    keywords: ['ipca', 'inflacao', 'retorno real', 'fisher', 'poder de compra'],
+  },
+  drip: {
+    key: 'drip',
+    term: 'DRIP (Simulador de Reinvestimento)',
+    shortDescription:
+      'Projeção matemática hipotética de como o patrimônio e a renda podem evoluir ao reinvestir proventos e manter aportes regulares.',
+    detailedDescription:
+      'O simulador DRIP (Dividend Reinvestment Plan) aplica juros compostos mês a mês sobre um capital inicial, aportes mensais e taxas hipotéticas de proventos e valorização escolhidas por você. Trata-se de exercício matemático ilustrativo, sem garantia de rentabilidade futura.',
+    example:
+      'Ex.: Simular R$ 10.000 iniciais + R$ 500/mês reinvestindo proventos por 10 anos.',
+    category: 'planejamento',
+    keywords: ['drip', 'reinvestimento', 'juros compostos', 'simulador', 'projecao'],
+  },
+  run_rate_renda_passiva: {
+    key: 'run_rate_renda_passiva',
+    term: 'Ritmo Anualizado de Renda Passiva (Run-Rate)',
+    shortDescription:
+      'Estimativa mensal ou anual de proventos da carteira inteira, somando o ritmo típico de pagamento de cada ativo que você possui.',
+    detailedDescription:
+      'O run-rate soma a renda mensal estimada de todos os ativos da carteira (usando a mediana dos últimos 12 meses ou média disponível) para mostrar o ritmo atual de geração de proventos. Serve para acompanhar metas livres de renda passiva de forma objetiva, sem promessa de pagamentos futuros.',
+    example:
+      'Ex.: Carteira com run-rate mensal de R$ 250 equivale a uma meta de 50% de um objetivo de R$ 500/mês.',
+    category: 'proventos',
+    keywords: ['run rate', 'renda passiva', 'proventos', 'meta livre', 'dividendos'],
   },
 };
 

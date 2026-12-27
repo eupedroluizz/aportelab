@@ -45,6 +45,7 @@ interface BackupPreview {
   orders: number;
   dividends: number;
   cashEntries: number;
+  piggyBanks: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -78,6 +79,7 @@ function buildPreview(parsed: unknown): BackupPreview | null {
     orders: readArrayLength(payload, 'orders'),
     dividends: readArrayLength(payload, 'dividends'),
     cashEntries: readArrayLength(payload, 'cashLedger'),
+    piggyBanks: readArrayLength(payload, 'piggyBanks'),
   };
 }
 
@@ -148,10 +150,12 @@ export function BackupModal({
 
       if (
         nextPreview.app !== 'aportelab' ||
-        (nextPreview.schemaVersion !== 1 && nextPreview.schemaVersion !== 2)
+        (nextPreview.schemaVersion !== 1 &&
+          nextPreview.schemaVersion !== 2 &&
+          nextPreview.schemaVersion !== 3)
       ) {
         setParseError(
-          'Envelope não reconhecido. Esperado app "aportelab" com schemaVersion 1 ou 2.',
+          'Envelope não reconhecido. Esperado app "aportelab" com schemaVersion 1, 2 ou 3.',
         );
         return;
       }
@@ -165,7 +169,9 @@ export function BackupModal({
   const previewIsValid =
     preview !== null &&
     preview.app === 'aportelab' &&
-    (preview.schemaVersion === 1 || preview.schemaVersion === 2);
+    (preview.schemaVersion === 1 ||
+      preview.schemaVersion === 2 ||
+      preview.schemaVersion === 3);
 
   const handleImport = async () => {
     if (!file || !previewIsValid || !onImport) return;
@@ -280,6 +286,14 @@ export function BackupModal({
                   <dd className="tabular-nums text-foreground">
                     {preview.cashEntries}
                   </dd>
+                  {preview.piggyBanks > 0 ? (
+                    <>
+                      <dt className="text-muted-foreground">Cofrinhos</dt>
+                      <dd className="tabular-nums text-foreground">
+                        {preview.piggyBanks}
+                      </dd>
+                    </>
+                  ) : null}
                 </dl>
               </div>
             ) : null}

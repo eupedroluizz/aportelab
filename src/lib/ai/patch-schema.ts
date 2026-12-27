@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   MAX_PATCH_OPERATIONS,
   PATCH_KIND,
+  SAFE_ENTITY_ID_REGEX,
 } from '@/lib/domain/constants';
 import {
   AssetClassSchema,
@@ -20,13 +21,18 @@ import {
   ChallengePresetSchema,
   CivilDateSchema,
   CorporateActionTypeSchema,
+  CustodyPoolStatusSchema,
   CustomGoalTypeSchema,
   DividendTypeSchema,
   GoalModeSchema,
+  IncomeOriginKindSchema,
   IsoTimestampSchema,
   NonNegativeDecimalStringSchema,
   OrderFundingSourceSchema,
   OrderSideSchema,
+  PiggyBankCategorySchema,
+  PiggyBankEntryTypeSchema,
+  PiggyBankScopeSchema,
   PositiveDecimalStringSchema,
   TickerSymbolSchema,
   ValuationProfileSchema,
@@ -147,6 +153,7 @@ export const AddCashEntryOpSchema = z.strictObject({
   type: CashLedgerEntryTypeSchema,
   amount: PositiveDecimalStringSchema,
   sessionId: z.string().min(1).max(128).optional(),
+  piggyBankId: z.string().min(1).max(128).optional(),
   note: z.string().max(500).optional(),
 });
 
@@ -215,6 +222,69 @@ export const DeleteCustomGoalOpSchema = z.strictObject({
   goalId: z.string().min(1).max(128),
 });
 
+export const UpsertPiggyBankOpSchema = z.strictObject({
+  op: z.literal('UPSERT_PIGGY_BANK'),
+  id: z.string().min(1).max(128).regex(SAFE_ENTITY_ID_REGEX).optional(),
+  name: z.string().min(1).max(160),
+  scope: PiggyBankScopeSchema,
+  category: PiggyBankCategorySchema,
+  isDefaultInvestmentCash: z.boolean().optional(),
+  custodyPoolId: z.string().min(1).max(128).nullable().optional(),
+  targetAmount: PositiveDecimalStringSchema.nullable().optional(),
+  targetDate: CivilDateSchema.nullable().optional(),
+  allowTemporaryOverdraft: z.boolean().optional(),
+  allowedIncomeKinds: z.array(IncomeOriginKindSchema).max(4).nullable().optional(),
+  yieldRateCdiPct: PositiveDecimalStringSchema.nullable().optional(),
+  colorToken: z.string().max(64).optional(),
+  iconName: z.string().max(64).optional(),
+  priorityOrder: z.number().int().min(1).optional(),
+  archived: z.boolean().optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const UpsertCustodyPoolOpSchema = z.strictObject({
+  op: z.literal('UPSERT_CUSTODY_POOL'),
+  id: z.string().min(1).max(128).regex(SAFE_ENTITY_ID_REGEX).optional(),
+  name: z.string().min(1).max(160),
+  institution: z.string().max(120).optional(),
+  yieldRateCdiPct: PositiveDecimalStringSchema.optional(),
+  promoEndDate: CivilDateSchema.optional(),
+  lastReportedRealBalance: NonNegativeDecimalStringSchema.optional(),
+  lastReconciledAt: CivilDateSchema.optional(),
+  status: CustodyPoolStatusSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const AddPiggyBankEntryOpSchema = z.strictObject({
+  op: z.literal('ADD_PIGGY_BANK_ENTRY'),
+  piggyBankId: z.string().min(1).max(128),
+  date: CivilDateSchema,
+  type: PiggyBankEntryTypeSchema,
+  amount: PositiveDecimalStringSchema,
+  originKind: IncomeOriginKindSchema.optional(),
+  custodyPoolId: z.string().min(1).max(128).optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const TransferPiggyBankOpSchema = z.strictObject({
+  op: z.literal('TRANSFER_PIGGY_BANK'),
+  fromPiggyBankId: z.string().min(1).max(128),
+  toPiggyBankId: z.string().min(1).max(128),
+  date: CivilDateSchema,
+  amount: PositiveDecimalStringSchema,
+  note: z.string().max(500).optional(),
+});
+
+export const ReconcileCustodyPoolOpSchema = z.strictObject({
+  op: z.literal('RECONCILE_CUSTODY_POOL'),
+  custodyPoolId: z.string().min(1).max(128),
+  date: CivilDateSchema,
+  reportedRealBalance: NonNegativeDecimalStringSchema,
+  allocateToPiggyBankId: z.string().min(1).max(128).optional(),
+  allocateAmount: PositiveDecimalStringSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
 export const PatchOperationSchema = z.discriminatedUnion('op', [
   UpsertAssetOpSchema,
   SetAssetStatusOpSchema,
@@ -231,10 +301,15 @@ export const PatchOperationSchema = z.discriminatedUnion('op', [
   SetManualOverridesOpSchema,
   UpsertCustomGoalOpSchema,
   DeleteCustomGoalOpSchema,
+  UpsertPiggyBankOpSchema,
+  UpsertCustodyPoolOpSchema,
+  AddPiggyBankEntryOpSchema,
+  TransferPiggyBankOpSchema,
+  ReconcileCustodyPoolOpSchema,
 ]);
 
 export const ActionPatchSchema = z.strictObject({
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   kind: z.literal(PATCH_KIND),
   patchId: z.string().min(1).max(128),
   createdAt: IsoTimestampSchema,

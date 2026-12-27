@@ -91,15 +91,16 @@ async function requestBrapiQuotePayload(
       BRAPI_BASE_URL,
     );
     const token = readToken();
-    if (token) {
-      url.searchParams.set('token', token);
-    }
     for (const [key, value] of Object.entries(extraParams)) {
       url.searchParams.set(key, value);
     }
+    const headers: Record<string, string> = { accept: 'application/json' };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
     const response = await fetchImpl(url.toString(), {
       signal: AbortSignal.timeout(MARKET_FETCH_TIMEOUT_MS),
-      headers: { accept: 'application/json' },
+      headers,
     });
     if (response.status === 429 || response.status >= 500) {
       recordBreakerFailure();

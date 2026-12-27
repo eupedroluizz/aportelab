@@ -114,14 +114,15 @@ async function fetchBrapiEnrichment(): Promise<B3CatalogEntry[]> {
   const url = new URL('https://brapi.dev/api/quote/list');
   url.searchParams.set('sortBy', 'volume');
   url.searchParams.set('sortOrder', 'desc');
+  const headers: Record<string, string> = { accept: 'application/json' };
   if (token) {
-    url.searchParams.set('token', token);
+    headers.Authorization = `Bearer ${token}`;
   }
 
   try {
     const response = await fetch(url.toString(), {
       signal: AbortSignal.timeout(15000),
-      headers: { accept: 'application/json' },
+      headers,
     });
     if (!response.ok) {
       return [];

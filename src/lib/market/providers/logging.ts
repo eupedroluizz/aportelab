@@ -41,7 +41,10 @@ export function summarizeError(error: unknown): string {
     if (error.name === 'TimeoutError' || error.name === 'AbortError') {
       return error.name;
     }
-    return error.message.slice(0, 200);
+    return error.message
+      .replace(/token=[^&\s]+/gi, 'token=[REDACTED]')
+      .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
+      .slice(0, 200);
   }
   return 'UnknownError';
 }

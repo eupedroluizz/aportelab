@@ -10,9 +10,11 @@ import { useMarketData, type UseMarketDataResult } from '@/hooks/useMarketData';
 import { usePortfolio, type UsePortfolioApi } from '@/hooks/usePortfolio';
 import { portfolioEvaluator } from '@/lib/finance';
 import type { PortfolioEvaluation } from '@/lib/finance/contracts';
+import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
 import { createDemoMarketContext } from '@/lib/storage/demo-fixtures';
 
 export const ONBOARDING_DONE_KEY = 'aportelab_onboarding_done';
+export const DEMO_SESSION_KEY = 'aportelab_demo_session';
 const ONBOARDING_DONE_EVENT = 'aportelab:onboarding-done-change';
 
 let fallbackOnboardingDone: boolean | null = null;
@@ -139,11 +141,22 @@ export function AppWorkspaceProvider({
     [portfolio, clearOnboardingDone],
   );
 
-  // Support `/?demo=1` deep-link activation without requiring a Suspense boundary.
+  // Support `/?demo=1` deep-link activation and persist Demo Mode across
+  // tab navigations/reloads via sessionStorage until the user exits Demo Mode.
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('demo') === '1' && !portfolio.isDemoMode) {
+    const hasDemoParam = params.get('demo') === '1';
+    let hasDemoSession = false;
+    try {
+      if (hasDemoParam) {
+        window.sessionStorage.setItem(DEMO_SESSION_KEY, '1');
+      }
+      hasDemoSession = window.sessionStorage.getItem(DEMO_SESSION_KEY) === '1';
+    } catch {
+      hasDemoSession = hasDemoParam;
+    }
+    if ((hasDemoParam || hasDemoSession) && !portfolio.isDemoMode) {
       portfolio.switchMode('demo');
     }
   }, [portfolio]);
@@ -165,7 +178,11 @@ export function AppWorkspaceProvider({
   const evaluation = React.useMemo<PortfolioEvaluation | null>(() => {
     if (!portfolio.state) return null;
     try {
-      return portfolioEvaluator.evaluate(portfolio.state, market.context);
+      return portfolioEvaluator.evaluate(
+        portfolio.state,
+        market.context,
+        getTodayCivilDateSaoPaulo(),
+      );
     } catch {
       return null;
     }
@@ -180,18 +197,30 @@ export function AppWorkspaceProvider({
   }, []);
 
   const activateDemoMode = React.useCallback(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem(DEMO_SESSION_KEY, '1');
+      } catch {
+        // Ignore sessionStorage restrictions.
+      }
+    }
     portfolio.switchMode('demo');
   }, [portfolio]);
 
   const exitDemoMode = React.useCallback(() => {
-    portfolio.switchMode('user');
     if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem(DEMO_SESSION_KEY);
+      } catch {
+        // Ignore sessionStorage restrictions.
+      }
       const url = new URL(window.location.href);
       if (url.searchParams.has('demo')) {
         url.searchParams.delete('demo');
         window.history.replaceState({}, '', url.toString());
       }
     }
+    portfolio.switchMode('user');
   }, [portfolio]);
 
   const handleExportBackup = React.useCallback(async () => {

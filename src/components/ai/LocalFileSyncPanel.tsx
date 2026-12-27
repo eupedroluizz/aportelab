@@ -83,6 +83,9 @@ function stateCounts(state: PortfolioState) {
     orders: state.orders.length,
     dividends: state.dividends.length,
     cashEntries: state.cashLedger.length,
+    piggyBanks: state.piggyBanks.length,
+    custodyPools: state.custodyPools.length,
+    piggyBankEntries: state.piggyBankEntries.length,
     completedCells: state.challenge.cells.filter((cell) => cell.status === 'COMPLETED')
       .length,
     appliedPatches: state.appliedPatches.length,
@@ -624,6 +627,9 @@ export function LocalFileSyncPanel() {
                       ['Ordens', 'orders'],
                       ['Proventos', 'dividends'],
                       ['Lançamentos na Caixinha', 'cashEntries'],
+                      ['Cofrinhos', 'piggyBanks'],
+                      ['Pools de custódia', 'custodyPools'],
+                      ['Lançamentos de cofrinhos', 'piggyBankEntries'],
                       ['Casas do Desafio concluídas', 'completedCells'],
                       ['Patches aplicados', 'appliedPatches'],
                     ] as const

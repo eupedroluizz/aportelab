@@ -21,6 +21,7 @@ import {
 import { createDemoPortfolioState } from './demo-fixtures';
 import {
   STORAGE_SCHEMA_VERSION,
+  createDefaultInvestmentCashPiggyBank,
   loadAndRecoverState,
   recordSchemaVersion,
   validatePortfolioState,
@@ -79,6 +80,9 @@ export function createEmptyPortfolioState(
       cells: [],
     },
     customGoals: [],
+    piggyBanks: [createDefaultInvestmentCashPiggyBank()],
+    custodyPools: [],
+    piggyBankEntries: [],
     appliedPatches: [],
   };
 }

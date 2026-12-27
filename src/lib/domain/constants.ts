@@ -4,9 +4,10 @@
  */
 
 export const APP_NAME = 'aportelab' as const;
-export const SCHEMA_VERSION = 2 as const;
-export const SUPPORTED_SCHEMA_VERSIONS = [1, 2] as const;
+export const SCHEMA_VERSION = 3 as const;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3] as const;
 export const PATCH_KIND = 'aportelab.patch' as const;
+export const DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID = 'default-investment-cash' as const;
 
 export const MAX_PATCH_OPERATIONS = 100 as const;
 export const MAX_BATCH_QUOTES_TICKERS = 15 as const;
@@ -53,8 +54,9 @@ export function getJcpTaxRate(civilDate: string): '0.15' | '0.175' {
 /**
  * Validation regular expressions.
  */
-export const B3_TICKER_REGEX = /^[A-Z][A-Z0-9]{3}(3|4|5|6|11|32|33|34|35|39)F?$/;
+export const B3_TICKER_REGEX = /^[A-Z][A-Z0-9]{3}(3|4|5|6|11|31|32|33|34|35|39)F?$/;
 export const GLOBAL_TICKER_REGEX = /^[A-Z0-9][A-Z0-9.-]{0,14}$/;
+export const SAFE_ENTITY_ID_REGEX = /^[a-zA-Z0-9._-]+$/;
 export const CIVIL_DATE_REGEX = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 export const DECIMAL_STRING_REGEX = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
 export const NON_NEGATIVE_DECIMAL_STRING_REGEX = /^(?:\d+(?:\.\d+)?|\.\d+)$/;

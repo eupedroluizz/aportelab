@@ -8,6 +8,7 @@ import { X } from 'lucide-react';
 
 import { SparklineSvg } from '@/components/charts/SparklineSvg';
 import { buildSparklineValues } from '@/components/charts/sparkline-data';
+import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
@@ -304,7 +305,9 @@ export function PositionsTable({
                         <span className="font-semibold tracking-tight text-foreground">
                           {position.ticker}
                         </span>
-                        <Badge variant="muted">{position.assetClass}</Badge>
+                        <Badge variant="muted">
+                          {ASSET_CLASS_LABELS[position.assetClass]}
+                        </Badge>
                       </div>
                       {name ? (
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -487,7 +490,9 @@ export function PositionsTable({
                       ) : null}
                     </td>
                     <td className="px-3 py-2.5">
-                      <Badge variant="muted">{position.assetClass}</Badge>
+                      <Badge variant="muted">
+                        {ASSET_CLASS_LABELS[position.assetClass]}
+                      </Badge>
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <MoneyValue value={position.qty} kind="quantity" />

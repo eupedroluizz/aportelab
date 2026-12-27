@@ -2,6 +2,7 @@ import {
   BookOpen,
   LayoutDashboard,
   LineChart,
+  PiggyBank,
   ReceiptText,
   Sparkles,
   Target,
@@ -60,6 +61,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'Metas',
     icon: Target,
     testId: 'nav-link-metas',
+  },
+  {
+    id: 'cofrinhos',
+    href: '/cofrinhos',
+    label: 'Cofrinhos',
+    shortLabel: 'Cofrinhos',
+    icon: PiggyBank,
+    testId: 'nav-link-cofrinhos',
   },
   {
     id: 'lancamentos',

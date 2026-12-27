@@ -284,7 +284,13 @@ export async function resetBrowserStorage(page: Page): Promise<void> {
   });
 }
 
-export type AppSection = 'visao-geral' | 'mercado' | 'metas' | 'lancamentos' | 'ia';
+export type AppSection =
+  | 'visao-geral'
+  | 'mercado'
+  | 'metas'
+  | 'cofrinhos'
+  | 'lancamentos'
+  | 'ia';
 
 /**
  * Navigates via client-side Next.js controls across both desktop (`1440×900`

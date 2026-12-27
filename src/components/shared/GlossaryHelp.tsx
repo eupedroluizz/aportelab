@@ -56,7 +56,7 @@ export function GlossaryHelp({
             event.stopPropagation();
           }}
           className={cn(
-            'inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border/70 bg-surface-muted/60 text-muted-foreground transition-colors outline-none hover:border-primary/50 hover:bg-primary/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'inline-flex size-5 shrink-0 align-middle items-center justify-center rounded-full border border-border/70 bg-surface-muted/60 text-muted-foreground transition-colors outline-none hover:border-primary/50 hover:bg-primary/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
             className,
           )}
         >

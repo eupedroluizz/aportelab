@@ -141,6 +141,9 @@ function makeState(options: {
       cells: [],
     },
     customGoals,
+    piggyBanks: [],
+    custodyPools: [],
+    piggyBankEntries: [],
     appliedPatches: [],
   };
 }

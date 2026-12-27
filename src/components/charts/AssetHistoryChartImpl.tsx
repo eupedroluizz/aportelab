@@ -170,7 +170,7 @@ export function AssetHistoryChartImpl({
               strokeWidth={2}
               isAnimationActive={false}
             />
-            {pmValue !== null && pmValue > 0 ? (
+            {!isZenMode && pmValue !== null && pmValue > 0 ? (
               <ReferenceLine
                 y={pmValue}
                 stroke="var(--chart-3)"

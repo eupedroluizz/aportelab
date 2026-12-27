@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import {
   MAX_BATCH_QUOTES_TICKERS,
   normalizeB3Ticker,
@@ -15,6 +16,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 const EVENT = 'market.api.quotes';
+const MAX_RAW_TICKERS_PARAM = 30;
+const CDN_CACHE_DEGRADED = 'public, s-maxage=60, stale-while-revalidate=300';
 
 export async function GET(request: Request): Promise<Response> {
   const startedAt = Date.now();
@@ -31,6 +34,15 @@ export async function GET(request: Request): Promise<Response> {
         EVENT,
         'INVALID_TICKERS',
         'Query parameter "tickers" is required',
+        startedAt,
+      );
+    }
+
+    if (rawList.length > MAX_RAW_TICKERS_PARAM) {
+      return validationErrorResponse(
+        EVENT,
+        'TOO_MANY_TICKERS',
+        `At most ${MAX_RAW_TICKERS_PARAM} ticker entries are allowed in query`,
         startedAt,
       );
     }
@@ -61,12 +73,35 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     const quotes = await getQuotesBatch(sorted);
+    const quoteValues = Object.values(quotes);
+    if (quoteValues.length === 0) {
+      logRequest(EVENT, 503, startedAt, {
+        requestedCount: sorted.length,
+        returnedCount: 0,
+        errorCode: 'MARKET_DATA_UNAVAILABLE',
+      });
+      return NextResponse.json(
+        {
+          error: {
+            code: 'MARKET_DATA_UNAVAILABLE',
+            message: 'Unable to fetch quotes for the requested tickers',
+          },
+        },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+
     const missing = sorted.filter((ticker) => !(ticker in quotes));
+    const isDegraded =
+      missing.length > 0 || quoteValues.some((quote) => quote.freshness.isStale);
     logRequest(EVENT, 200, startedAt, {
       requestedCount: sorted.length,
-      returnedCount: Object.keys(quotes).length,
+      returnedCount: quoteValues.length,
     });
-    return jsonResponse({ quotes, missing }, CDN_CACHE_QUOTE);
+    return jsonResponse(
+      { quotes, missing },
+      isDegraded ? CDN_CACHE_DEGRADED : CDN_CACHE_QUOTE,
+    );
   } catch (error) {
     return handleRouteError(EVENT, error, startedAt);
   }

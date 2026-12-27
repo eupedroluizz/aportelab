@@ -71,9 +71,16 @@ describe('Glossary domain contract', () => {
     'adicionar_vs_aportar',
     'ritmo_meta',
     'renda_mensal_estimada',
+    'cofrinhos',
+    'custody_pool',
+    'twr',
+    'mwr_xirr',
+    'retorno_real_ipca',
+    'drip',
+    'run_rate_renda_passiva',
   ];
 
-  it('defines all 19 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 26 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 

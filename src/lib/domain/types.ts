@@ -101,6 +101,77 @@ export type CustomGoalType =
   | 'CLASS_EQUITY'
   | 'MONTHLY_PASSIVE_INCOME';
 
+export type PiggyBankScope = 'INVESTMENT_CASH' | 'PERSONAL_GOAL';
+
+export type PiggyBankCategory =
+  | 'INVESTMENT_RESERVE'
+  | 'DEBT_OBLIGATION'
+  | 'RECURRING_EXPENSE'
+  | 'LIVING_PERIOD'
+  | 'EMERGENCY_BUFFER'
+  | 'PERSONAL_OBJECTIVE'
+  | 'EXTRA_RESERVE';
+
+export type IncomeOriginKind =
+  | 'FIXED_RECURRING'
+  | 'EXTRA_VARIABLE'
+  | 'YIELD'
+  | 'TRANSFER';
+
+export type PiggyBankEntryType =
+  | 'DEPOSIT'
+  | 'WITHDRAWAL'
+  | 'TRANSFER_IN'
+  | 'TRANSFER_OUT'
+  | 'YIELD_CREDIT'
+  | 'REIMBURSEMENT';
+
+export type CustodyPoolStatus = 'ACTIVE' | 'DISBANDED';
+
+export interface CustodyPool {
+  id: string;
+  name: string;
+  institution?: string;
+  yieldRateCdiPct?: DecimalString;
+  promoEndDate?: CivilDate;
+  lastReportedRealBalance?: DecimalString;
+  lastReconciledAt?: CivilDate;
+  allocatedYieldTotal: DecimalString;
+  status: CustodyPoolStatus;
+  note?: string;
+}
+
+export interface PiggyBank {
+  id: string;
+  name: string;
+  scope: PiggyBankScope;
+  category: PiggyBankCategory;
+  isDefaultInvestmentCash?: boolean;
+  custodyPoolId?: string;
+  targetAmount?: DecimalString;
+  targetDate?: CivilDate;
+  allowTemporaryOverdraft: boolean;
+  allowedIncomeKinds?: IncomeOriginKind[];
+  yieldRateCdiPct?: DecimalString;
+  colorToken?: string;
+  iconName?: string;
+  priorityOrder?: number;
+  archived: boolean;
+  note?: string;
+}
+
+export interface PiggyBankEntry {
+  id: string;
+  piggyBankId: string;
+  date: CivilDate;
+  type: PiggyBankEntryType;
+  amount: DecimalString;
+  originKind?: IncomeOriginKind;
+  linkedTransferId?: string;
+  custodyPoolId?: string;
+  note?: string;
+}
+
 export interface UiPreferences {
   goalsLayout?: GoalsLayout;
   walletLayout?: WalletLayout;
@@ -191,6 +262,8 @@ export interface CashLedgerEntry {
   sessionId?: string;
   orderId?: string;
   dividendId?: string;
+  piggyBankId?: string;
+  linkedTransferId?: string;
   note?: string;
 }
 
@@ -293,11 +366,14 @@ export interface PortfolioState {
   dividends: DividendEvent[];
   challenge: SavingsChallenge;
   customGoals: CustomGoal[];
+  piggyBanks: PiggyBank[];
+  custodyPools: CustodyPool[];
+  piggyBankEntries: PiggyBankEntry[];
   appliedPatches: AppliedPatchRecord[];
 }
 
 export interface BackupEnvelope {
-  schemaVersion: 2;
+  schemaVersion: 3;
   app: 'aportelab';
   exportedAt: string;
   checksumSha256: string;
