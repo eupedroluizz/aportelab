@@ -51,9 +51,9 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
     expect(B3TickerSchema.safeParse('12343').success).toBe(false);
   });
 
-  it('validates a complete BackupEnvelope v1 and rejects unknown fields', () => {
+  it('validates a complete BackupEnvelope v2 and rejects unknown fields', () => {
     const validEnvelope = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       app: 'aportelab',
       exportedAt: '2026-12-23T21:30:00Z',
       checksumSha256: 'a'.repeat(64),
@@ -64,6 +64,13 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
           goalMode: 'percentage',
           toleranceBandPct: '3',
           currency: 'BRL',
+          ownerDisplayName: 'Investidor Local',
+          customFundingCategories: ['13º Salário'],
+          uiPreferences: {
+            goalsLayout: 'cards',
+            walletLayout: 'table',
+            homeGoalDisplay: 'both',
+          },
           createdAt: '2026-01-01T00:00:00Z',
           updatedAt: '2026-12-23T21:30:00Z',
         },
@@ -82,6 +89,9 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
               proximityBandPct: '5',
             },
             targetWeightPct: '25',
+            goalBasis: 'SHARES',
+            targetShares: '100',
+            targetDate: '2027-12-31',
           },
         ],
         cashLedger: [],
@@ -96,6 +106,15 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
           enforceFloorRule: true,
           cells: [],
         },
+        customGoals: [
+          {
+            id: 'goal-1',
+            title: 'Renda mensal alvo',
+            type: 'MONTHLY_PASSIVE_INCOME',
+            targetAmount: '500.00',
+            targetDate: '2028-12-31',
+          },
+        ],
         appliedPatches: [],
       },
     };
@@ -224,6 +243,18 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
             pvpCap: '1.02',
           },
         },
+        {
+          op: 'UPSERT_CUSTOM_GOAL',
+          id: 'goal-patrimonio',
+          title: 'Marco patrimonial',
+          type: 'TOTAL_EQUITY',
+          targetAmount: '100000.00',
+          targetDate: '2030-12-31',
+        },
+        {
+          op: 'DELETE_CUSTOM_GOAL',
+          goalId: 'goal-patrimonio',
+        },
       ],
     };
 
@@ -231,7 +262,7 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       const typedPatch: ActionPatch = parsed.data;
-      expect(typedPatch.operations).toHaveLength(13);
+      expect(typedPatch.operations).toHaveLength(15);
     }
 
     // Reject > 100 operations

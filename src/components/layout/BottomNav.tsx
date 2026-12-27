@@ -1,11 +1,13 @@
 'use client';
 
+import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Plus } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { BOTTOM_NAV_ITEMS, isNavItemActive, type NavItem } from './nav-items';
+import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
 
 function BottomNavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
@@ -33,8 +35,16 @@ function BottomNavLink({ item, active }: { item: NavItem; active: boolean }) {
  */
 export function BottomNav() {
   const pathname = usePathname();
-  const leading = BOTTOM_NAV_ITEMS.slice(0, 2);
-  const trailing = BOTTOM_NAV_ITEMS.slice(2);
+  const workspace = useOptionalAppWorkspace();
+  const hiddenNavIds = workspace?.portfolio.state?.portfolio.uiPreferences?.hiddenNavIds ?? [];
+
+  const visibleBottomItems = BOTTOM_NAV_ITEMS.filter((item) => {
+    if (item.href === '/' || item.href === '/lancamentos') return true;
+    return !hiddenNavIds.includes(item.id) && !hiddenNavIds.includes(item.href);
+  });
+
+  const leading = visibleBottomItems.slice(0, Math.min(2, visibleBottomItems.length));
+  const trailing = visibleBottomItems.slice(leading.length);
 
   return (
     <nav

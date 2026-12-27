@@ -5,12 +5,17 @@
  */
 
 import type {
+  AssetClass,
   AssetConfig,
   CivilDate,
+  CustomGoal,
+  DecimalString,
   PortfolioState,
 } from '@/lib/domain/types';
 import type {
   ChallengeSummary,
+  CustomGoalEvaluation,
+  GoalDeadlineMetrics,
   PortfolioEvaluation,
   PortfolioEvaluator,
   PortfolioSummary,
@@ -23,9 +28,13 @@ import {
   D,
   HUNDRED,
   ZERO,
+  clampMinZero,
   compareCivilDates,
+  daysBetweenCivilDates,
   getTodayCivilDateSaoPaulo,
+  maxDecimal,
   minDecimal,
+  roundDecimal,
   roundMoney,
   toDecimalString,
   type Decimal,
@@ -42,6 +51,202 @@ import {
 } from './returns';
 import { simulateContributionPlan } from './simulator';
 import { evaluateAssetValuation } from './valuation';
+
+/**
+ * Computes goal deadline metrics from pure Civil Date arithmetic and exact
+ * Decimal math. Never produces Infinity or NaN:
+ * - no targetDate -> NO_DEADLINE;
+ * - already reached -> COMPLETED;
+ * - deadline reached/passed with remaining amount -> PAST_DUE;
+ * - less than 30 days left with remaining amount -> BEHIND;
+ * - otherwise -> ON_TRACK.
+ */
+export function computeGoalDeadlineMetrics(params: {
+  targetAmount: Decimal;
+  currentAmount: Decimal;
+  targetDate?: CivilDate;
+  asOfDate: CivilDate;
+}): GoalDeadlineMetrics {
+  const { targetAmount, currentAmount, targetDate, asOfDate } = params;
+
+  if (!targetDate) {
+    return {
+      targetDate: null,
+      daysRemaining: null,
+      monthsRemaining: null,
+      requiredMonthlyContribution: null,
+      paceStatus: 'NO_DEADLINE',
+    };
+  }
+
+  const remaining = clampMinZero(targetAmount.minus(currentAmount));
+  const daysRemaining = daysBetweenCivilDates(asOfDate, targetDate);
+  const monthsClamped = maxDecimal(ZERO, D(daysRemaining).div(30));
+  const monthsRemaining = toDecimalString(roundDecimal(monthsClamped, 2));
+
+  if (remaining.lte(ZERO)) {
+    return {
+      targetDate,
+      daysRemaining,
+      monthsRemaining,
+      requiredMonthlyContribution: roundMoney(ZERO),
+      paceStatus: 'COMPLETED',
+    };
+  }
+
+  if (daysRemaining <= 0) {
+    return {
+      targetDate,
+      daysRemaining,
+      monthsRemaining,
+      requiredMonthlyContribution: roundMoney(remaining),
+      paceStatus: 'PAST_DUE',
+    };
+  }
+
+  const requiredMonthly = remaining.times(30).div(daysRemaining);
+  return {
+    targetDate,
+    daysRemaining,
+    monthsRemaining,
+    requiredMonthlyContribution: roundMoney(requiredMonthly),
+    paceStatus: daysRemaining < 30 ? 'BEHIND' : 'ON_TRACK',
+  };
+}
+
+interface AssetGoalMetrics {
+  goalTargetAmount: Decimal;
+  remainingToGoalAmount: Decimal;
+  goalProgressPct: Decimal;
+  targetShares: DecimalString | null;
+  remainingSharesToGoal: DecimalString | null;
+  includedInOverall: boolean;
+  achievedAmount: Decimal;
+}
+
+function computeAssetGoalMetrics(params: {
+  asset: AssetConfig;
+  goalMode: PortfolioState['portfolio']['goalMode'];
+  targetWeight: Decimal;
+  cycleTargetAmount?: Decimal;
+  totalEquity: Decimal;
+  marketValue: Decimal;
+  contributedAmount: Decimal;
+  qty: Decimal;
+  currentPrice: Decimal | null;
+}): AssetGoalMetrics {
+  const {
+    asset,
+    goalMode,
+    targetWeight,
+    cycleTargetAmount,
+    totalEquity,
+    marketValue,
+    contributedAmount,
+    qty,
+    currentPrice,
+  } = params;
+
+  const basis = asset.goalBasis ?? 'WEIGHT';
+
+  if (basis === 'NONE') {
+    return {
+      goalTargetAmount: ZERO,
+      remainingToGoalAmount: ZERO,
+      goalProgressPct: ZERO,
+      targetShares: asset.targetShares ?? null,
+      remainingSharesToGoal: null,
+      includedInOverall: false,
+      achievedAmount: ZERO,
+    };
+  }
+
+  if (basis === 'VALUE') {
+    const target =
+      asset.targetFixedAmount !== undefined
+        ? maxDecimal(ZERO, D(asset.targetFixedAmount))
+        : ZERO;
+    const remaining = clampMinZero(target.minus(marketValue));
+    const progress = target.gt(ZERO)
+      ? marketValue.div(target).times(HUNDRED)
+      : ZERO;
+    return {
+      goalTargetAmount: target,
+      remainingToGoalAmount: remaining,
+      goalProgressPct: progress,
+      targetShares: asset.targetShares ?? null,
+      remainingSharesToGoal: null, // filled with estimated shares below
+      includedInOverall: target.gt(ZERO),
+      achievedAmount: minDecimal(marketValue, target),
+    };
+  }
+
+  if (basis === 'SHARES') {
+    const configuredShares =
+      asset.targetShares !== undefined
+        ? maxDecimal(ZERO, D(asset.targetShares))
+        : null;
+    if (configuredShares === null || configuredShares.lte(ZERO)) {
+      return {
+        goalTargetAmount: ZERO,
+        remainingToGoalAmount: ZERO,
+        goalProgressPct: ZERO,
+        targetShares: asset.targetShares ?? null,
+        remainingSharesToGoal:
+          configuredShares !== null ? toDecimalString(ZERO) : null,
+        includedInOverall: false,
+        achievedAmount: ZERO,
+      };
+    }
+
+    const remainingShares = clampMinZero(configuredShares.minus(qty));
+    const targetAmount =
+      currentPrice !== null ? configuredShares.times(currentPrice) : ZERO;
+    const remainingAmount =
+      currentPrice !== null ? remainingShares.times(currentPrice) : ZERO;
+    const rawProgress = qty.div(configuredShares).times(HUNDRED);
+    const progress = minDecimal(HUNDRED, maxDecimal(ZERO, rawProgress));
+
+    return {
+      goalTargetAmount: targetAmount,
+      remainingToGoalAmount: remainingAmount,
+      goalProgressPct: progress,
+      targetShares: toDecimalString(configuredShares),
+      remainingSharesToGoal: toDecimalString(remainingShares),
+      includedInOverall: targetAmount.gt(ZERO),
+      achievedAmount: minDecimal(marketValue, targetAmount),
+    };
+  }
+
+  // WEIGHT — legacy v1 behavior via computeGoalDeficit.
+  const goal = computeGoalDeficit({
+    goalMode,
+    targetWeightPct: targetWeight,
+    targetFixedAmount:
+      asset.targetFixedAmount !== undefined
+        ? D(asset.targetFixedAmount)
+        : undefined,
+    cycleTargetAmount,
+    totalEquity,
+    marketValue,
+    contributedAmount,
+  });
+
+  const achieved =
+    goalMode === 'fixed_cycle'
+      ? minDecimal(contributedAmount, goal.goalTargetAmount)
+      : minDecimal(marketValue, goal.goalTargetAmount);
+
+  return {
+    goalTargetAmount: goal.goalTargetAmount,
+    remainingToGoalAmount: goal.remainingToGoalAmount,
+    goalProgressPct: goal.goalProgressPct,
+    targetShares: asset.targetShares ?? null,
+    remainingSharesToGoal: null, // filled with estimated shares below
+    includedInOverall: goal.goalTargetAmount.gt(ZERO),
+    achievedAmount: achieved,
+  };
+}
 
 function computeChallengeSummary(
   state: PortfolioState,
@@ -175,6 +380,7 @@ export function evaluatePortfolio(
   let totalUnrealizedPnL = ZERO;
   let totalRealizedPnL = ZERO;
   let totalNetDividends = ZERO;
+  let totalNetDividends12m = ZERO;
   let totalNetDividends12mForYoC = ZERO;
   let totalTargetWeightPct = ZERO;
 
@@ -191,6 +397,7 @@ export function evaluatePortfolio(
       totalTargetWeightPct = totalTargetWeightPct.plus(
         D(item.asset.targetWeightPct),
       );
+      totalNetDividends12m = totalNetDividends12m.plus(item.pos.netDividends12m);
       if (item.asset.valuationProfile !== 'ETF_ACCUMULATION') {
         totalNetDividends12mForYoC = totalNetDividends12mForYoC.plus(
           item.pos.netDividends12m,
@@ -242,26 +449,25 @@ export function evaluatePortfolio(
         : ZERO;
     const weightDeviation = actualWeight.minus(targetWeight);
 
-    const goal = computeGoalDeficit({
+    const goal = computeAssetGoalMetrics({
+      asset,
       goalMode: state.portfolio.goalMode,
-      targetWeightPct: targetWeight,
-      targetFixedAmount:
-        asset.targetFixedAmount !== undefined
-          ? D(asset.targetFixedAmount)
-          : undefined,
+      targetWeight,
       cycleTargetAmount,
       totalEquity: globalReturn.totalEquity,
       marketValue,
       contributedAmount: pos.netExternalCostBasis,
+      qty: pos.qty,
+      currentPrice,
     });
 
-    if (asset.status === 'portfolio' && goal.goalTargetAmount.gt(ZERO)) {
+    if (
+      asset.status === 'portfolio' &&
+      goal.includedInOverall &&
+      goal.goalTargetAmount.gt(ZERO)
+    ) {
       totalGoalTarget = totalGoalTarget.plus(goal.goalTargetAmount);
-      const achieved =
-        state.portfolio.goalMode === 'fixed_cycle'
-          ? minDecimal(pos.netExternalCostBasis, goal.goalTargetAmount)
-          : minDecimal(marketValue, goal.goalTargetAmount);
-      totalGoalAchieved = totalGoalAchieved.plus(achieved);
+      totalGoalAchieved = totalGoalAchieved.plus(goal.achievedAmount);
     }
 
     const estimatedTargetShares =
@@ -274,6 +480,50 @@ export function evaluatePortfolio(
           ? toDecimalString(goal.remainingToGoalAmount.div(currentPrice).ceil())
           : toDecimalString(ZERO)
         : null;
+
+    const remainingSharesToGoal =
+      (asset.goalBasis ?? 'WEIGHT') === 'SHARES' ||
+      (asset.goalBasis ?? 'WEIGHT') === 'NONE'
+        ? goal.remainingSharesToGoal
+        : estimatedRemainingShares;
+
+    const goalBasis = asset.goalBasis ?? 'WEIGHT';
+    let goalDeadline: GoalDeadlineMetrics;
+    if (goalBasis === 'NONE') {
+      goalDeadline = computeGoalDeadlineMetrics({
+        targetAmount: ZERO,
+        currentAmount: ZERO,
+        asOfDate: effectiveAsOfDate,
+      });
+    } else if (goal.goalTargetAmount.gt(ZERO)) {
+      goalDeadline = computeGoalDeadlineMetrics({
+        targetAmount: goal.goalTargetAmount,
+        currentAmount: goal.goalTargetAmount.minus(
+          goal.remainingToGoalAmount,
+        ),
+        targetDate: asset.targetDate,
+        asOfDate: effectiveAsOfDate,
+      });
+    } else if (
+      goalBasis === 'SHARES' &&
+      asset.targetShares !== undefined &&
+      D(asset.targetShares).gt(ZERO)
+    ) {
+      // No market quote: track pace using share counts directly.
+      const configuredShares = D(asset.targetShares);
+      goalDeadline = computeGoalDeadlineMetrics({
+        targetAmount: configuredShares,
+        currentAmount: minDecimal(configuredShares, pos.qty),
+        targetDate: asset.targetDate,
+        asOfDate: effectiveAsOfDate,
+      });
+    } else {
+      goalDeadline = computeGoalDeadlineMetrics({
+        targetAmount: ZERO,
+        currentAmount: ZERO,
+        asOfDate: effectiveAsOfDate,
+      });
+    }
 
     const snapshot: PositionSnapshot = {
       assetId: asset.id,
@@ -304,11 +554,15 @@ export function evaluatePortfolio(
       actualWeightPct: roundMoney(actualWeight),
       targetWeightPct: roundMoney(targetWeight),
       weightDeviationPct: roundMoney(weightDeviation),
+      goalBasis: asset.goalBasis ?? 'WEIGHT',
       goalTargetAmount: roundMoney(goal.goalTargetAmount),
       remainingToGoalAmount: roundMoney(goal.remainingToGoalAmount),
       goalProgressPct: roundMoney(goal.goalProgressPct),
+      targetShares: goal.targetShares,
+      remainingSharesToGoal,
       estimatedTargetShares,
       estimatedRemainingShares,
+      goalDeadline,
       valuation,
     };
 
@@ -333,6 +587,10 @@ export function evaluatePortfolio(
     ? roundMoney(totalGoalAchieved.div(totalGoalTarget).times(HUNDRED))
     : roundMoney(ZERO);
 
+  const monthlyPassiveIncomeRunRate = roundMoney(
+    totalNetDividends12m.div(12),
+  );
+
   const summary: PortfolioSummary = {
     totalMarketValue: roundMoney(totalMarketValue),
     cashBalance: roundMoney(cashBalance),
@@ -351,7 +609,71 @@ export function evaluatePortfolio(
     totalTargetWeightPct: roundMoney(totalTargetWeightPct),
     targetWeightWarning,
     overallGoalProgressPct,
+    monthlyPassiveIncomeRunRate,
   };
+
+  // Custom goals (user-defined free goals) evaluated against portfolio totals.
+  const classEquityByClass = new Map<AssetClass, Decimal>();
+  for (const item of evaluatedAssets) {
+    if (item.asset.status !== 'portfolio') continue;
+    const prev = classEquityByClass.get(item.asset.assetClass) ?? ZERO;
+    classEquityByClass.set(item.asset.assetClass, prev.plus(item.marketValue));
+  }
+
+  const runRateDecimal = D(monthlyPassiveIncomeRunRate);
+  const customGoals: CustomGoalEvaluation[] = state.customGoals.map(
+    (goal: CustomGoal): CustomGoalEvaluation => {
+      const targetAmount = D(goal.targetAmount);
+      let currentAmount = ZERO;
+      switch (goal.type) {
+        case 'TOTAL_EQUITY':
+          currentAmount = globalReturn.totalEquity;
+          break;
+        case 'CLASS_EQUITY':
+          currentAmount =
+            goal.assetClass !== undefined
+              ? (classEquityByClass.get(goal.assetClass) ?? ZERO)
+              : ZERO;
+          break;
+        case 'MONTHLY_PASSIVE_INCOME':
+          currentAmount = runRateDecimal;
+          break;
+      }
+
+      const remainingAmount = clampMinZero(
+        targetAmount.minus(currentAmount),
+      );
+      const progressPct = targetAmount.gt(ZERO)
+        ? roundMoney(
+            minDecimal(
+              HUNDRED,
+              maxDecimal(ZERO, currentAmount.div(targetAmount).times(HUNDRED)),
+            ),
+          )
+        : roundMoney(ZERO);
+      const deadline = computeGoalDeadlineMetrics({
+        targetAmount,
+        currentAmount,
+        targetDate: goal.targetDate,
+        asOfDate: effectiveAsOfDate,
+      });
+
+      return {
+        id: goal.id,
+        title: goal.title,
+        type: goal.type,
+        ...(goal.assetClass !== undefined
+          ? { assetClass: goal.assetClass }
+          : {}),
+        targetAmount: roundMoney(targetAmount),
+        currentAmount: roundMoney(currentAmount),
+        remainingAmount: roundMoney(remainingAmount),
+        progressPct,
+        deadline,
+        ...(goal.note !== undefined ? { note: goal.note } : {}),
+      };
+    },
+  );
 
   const evolution = computeMonthlyEvolution({
     cashLedger: state.cashLedger,
@@ -369,6 +691,7 @@ export function evaluatePortfolio(
     watchlist,
     evolution,
     challenge,
+    customGoals,
   };
 }
 

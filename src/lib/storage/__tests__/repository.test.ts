@@ -63,7 +63,7 @@ describe('local-first repository (Dexie)', () => {
 
     const db = getDatabase('user');
     const meta = await db.meta.get('schemaVersion');
-    expect(meta?.value).toBe(1);
+    expect(meta?.value).toBe(2);
 
     repo.dispose();
     freshRepo.dispose();

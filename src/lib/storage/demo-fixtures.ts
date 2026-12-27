@@ -455,6 +455,24 @@ export function createDemoPortfolioState(): PortfolioState {
       enforceFloorRule: true,
       cells: buildChallengeCells(),
     },
+    customGoals: [
+      {
+        id: 'goal-demo-equity',
+        title: 'Primeiro marco patrimonial demo',
+        type: 'TOTAL_EQUITY',
+        targetAmount: d('5000.00'),
+        targetDate: c('2027-12-31'),
+        note: 'Meta fictícia de acumulação no modo demonstração.',
+      },
+      {
+        id: 'goal-demo-income',
+        title: 'Renda passiva mensal demo',
+        type: 'MONTHLY_PASSIVE_INCOME',
+        targetAmount: d('100.00'),
+        targetDate: c('2028-06-30'),
+        note: 'Estimativa fictícia baseada nos proventos de 12 meses.',
+      },
+    ],
     appliedPatches: [],
   };
 }

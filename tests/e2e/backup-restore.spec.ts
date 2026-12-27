@@ -88,7 +88,7 @@ test.describe('Backup export and restore fidelity', () => {
       };
     };
     expect(exportedJson.app).toBe('aportelab');
-    expect(exportedJson.schemaVersion).toBe(1);
+    expect(exportedJson.schemaVersion).toBe(2);
     expect(exportedJson.payload.portfolio.name).toBe('Carteira Backup E2E');
     expect(exportedJson.payload.assets).toHaveLength(1);
     expect(exportedJson.payload.orders).toHaveLength(1);

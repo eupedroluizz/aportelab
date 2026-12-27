@@ -25,6 +25,7 @@ describe('migration and quarantine pipeline', () => {
     >;
     delete legacy.appliedPatches;
     delete legacy.challenge;
+    delete legacy.customGoals;
     const assets = legacy.assets as Array<Record<string, unknown>>;
     for (const asset of assets) delete asset.tickerHistory;
 
@@ -43,6 +44,7 @@ describe('migration and quarantine pipeline', () => {
       expect(result.migrated).toBe(true);
       expect(result.fromVersion).toBe(0);
       expect(result.state.appliedPatches).toEqual([]);
+      expect(result.state.customGoals).toEqual([]);
       expect(result.state.challenge.cells).toHaveLength(0);
       expect(result.state.assets.every((asset) => Array.isArray(asset.tickerHistory))).toBe(
         true,

@@ -148,9 +148,9 @@ Acesse `http://localhost:3000` (ou `http://localhost:3000/?demo=1` para iniciar 
 ```bash
 npm run typecheck          # TypeScript strict (tsc --noEmit)
 npm run lint               # ESLint + jsx-a11y
-npm run test               # Suíte Vitest (domínio, finanças, storage, IA, mercado, UI)
+npm run test               # Suíte Vitest (26 arquivos, 195 testes: domínio, finanças, storage, IA, mercado, UI)
 npm run test:coverage      # Verifica cobertura >= 90% em src/lib/finance/**
-npm run e2e                # 6 suítes Playwright E2E (31 passed desktop + mobile) com APIs mockadas
+npm run e2e                # 7 suítes Playwright E2E (39 passed, 1 skipped desktop + mobile) com APIs mockadas
 npm run schemas:generate   # Regenera public/schemas/*.json via Zod v4 z.toJSONSchema()
 npm run build              # Build de produção Next.js 16
 ```
@@ -179,8 +179,13 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
   - **Catálogo B3 offline + `/api/market/catalog` (`b3-catalog.json` no ETL):** 347 ativos populares da B3 com `<AssetAutocomplete />` instantâneo (0ms, zero chamadas `/api/market/*` no Modo Demo).
   - **Onboarding remodelado em 4 etapas opcionais e puláveis** com trava local por PIN/senha opcional (SHA-256 em `localStorage` via `<LocalLockGate />`, nunca bloqueando `/?demo=1`), seleção multi-ativos e escolha livre do intervalo do Desafio.
   - **Glossário educativo (`<GlossaryHelp />`)** em linguagem simples + nova rota **`/ajuda` (`Tutorial & Glossário`)** com guia visual em 5 passos e glossário pesquisável 100% compatível com CVM Res. 19/20.
-- **`v1.1b+` (Em planejamento):** Metas v2 (`schemaVersion: 2`, cotas fixas, data-alvo, layouts personalizáveis, renda clara de FIIs e Calendário de Proventos), Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real) e MCP Server local (`stdio`).
-- **`v1.2+`:** importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026, Planejamento Mensal opcional (`schemaVersion: 4`) e assistente interno BYOK / Ollama local.
+- **`v1.1b` (Implementado na branch `feat/v1.1b-goals-fiis-customization`):**
+  - **Schema v2 com retrocompatibilidade `v1 → v2` (`ADR-008`):** `SCHEMA_VERSION = 2` com validação SHA-256 sobre o payload original antes da migração, novos JSON Schemas `v2` (preservando `v1` congelados) e 15 operações no Action Patch (`UPSERT_CUSTOM_GOAL`, `DELETE_CUSTOM_GOAL`).
+  - **Metas v2 & Run-Rate de Renda Passiva (`/metas` e Visão Geral):** base de meta por ativo (`WEIGHT` | `VALUE` | `SHARES` | `NONE`), data-alvo com dias/meses restantes, aporte mensal estimado e selo de ritmo neutro, **Metas Livres** (`TOTAL_EQUITY`, `CLASS_EQUITY`, `MONTHLY_PASSIVE_INCOME`), seletor de layouts (`Cards` | `Grade` | `Lista`) e toggle `R$ | Cotas | Ambos` na Home.
+  - **Personalização completa de `/carteira`:** layouts (`Cards Detalhados` | `Tabela Compacta` | `Grade Resumida`) + seletor persistido de colunas visíveis.
+  - **Renda Clara de FIIs & Lançamentos práticos:** bloco *"Quanto recebo e quando?"* com mediana 12m × cotas e **Calendário de Proventos (`DOM–SÁB`)** (`Confirmado` vs. `Projetado`), `<AssetAutocomplete />` em `/lancamentos` (0 chamadas `/api/market/*` em Demo), fontes de recurso personalizadas e aba de **Eventos Corporativos** com Undo.
+  - **Navegação & Produtividade:** botão expandir no topo da Sidebar, botão global `+ Adicionar Ativo` no Header, **Paleta de Comandos (`Ctrl+K` / `Cmd+K`)** e seção **Personalização do App** em Configurações (menu, widgets da Home, layouts padrão e perfil/PIN local).
+- **`v1.2+` (Em planejamento):** Múltiplos Cofrinhos + `CustodyPool` (`schemaVersion: 3`), *TradingView Lightweight Charts v5* (curva diária, Base 100, TWR vs. MWR, IPCA Real), MCP Server local (`stdio`), importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
 
 ---
 

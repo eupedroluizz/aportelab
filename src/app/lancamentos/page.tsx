@@ -1,12 +1,16 @@
 'use client';
 
 import * as React from 'react';
-import { Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { Button } from '@/components/ui/button';
 import { SettingsPanel } from '@/components/transactions/SettingsPanel';
+import {
+  CorporateActionForm,
+  CorporateActionList,
+} from '@/components/transactions/CorporateActionForm';
 import {
   TransactionForm,
   type TransactionEditTarget,
@@ -15,7 +19,7 @@ import {
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { cashBalanceOfLedger } from '@/components/transactions/utils';
 
-type PageTab = 'transactions' | 'settings';
+type PageTab = 'transactions' | 'corporate' | 'settings';
 
 export default function LancamentosPage() {
   const { portfolio } = useAppWorkspace();
@@ -33,6 +37,9 @@ export default function LancamentosPage() {
       const hash = window.location.hash;
       if (hash === '#backup' || hash === '#configuracoes') {
         setTab('settings');
+      }
+      if (hash === '#eventos-corporativos') {
+        setTab('corporate');
       }
       const params = new URLSearchParams(window.location.search);
       if (params.get('novo') === '1') {
@@ -111,8 +118,9 @@ export default function LancamentosPage() {
             </h1>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Registre compras, vendas, subscrições, proventos e movimentos da
-            Caixinha. Tudo fica salvo localmente e pode ser desfeito após salvar.
+            Registre compras, vendas, subscrições, proventos, movimentos da
+            Caixinha e eventos corporativos. Tudo fica salvo localmente e pode
+            ser desfeito após salvar.
           </p>
         </div>
         <Button
@@ -125,7 +133,7 @@ export default function LancamentosPage() {
         </Button>
       </header>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-border-subtle bg-surface px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Wallet aria-hidden="true" className="size-3.5" />
@@ -142,6 +150,15 @@ export default function LancamentosPage() {
         <div className="rounded-xl border border-border-subtle bg-surface px-3 py-2.5">
           <p className="text-xs text-muted-foreground">Proventos registrados</p>
           <p className="mt-1 text-base font-semibold tabular-nums">{state.dividends.length}</p>
+        </div>
+        <div className="rounded-xl border border-border-subtle bg-surface px-3 py-2.5">
+          <p className="text-xs text-muted-foreground">Eventos corporativos</p>
+          <p
+            data-testid="lancamentos-corporate-count"
+            className="mt-1 text-base font-semibold tabular-nums"
+          >
+            {state.corporateActions.length}
+          </p>
         </div>
       </div>
 
@@ -166,6 +183,23 @@ export default function LancamentosPage() {
         >
           <ReceiptText aria-hidden="true" className="size-4" />
           Lançamentos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-corporate"
+          aria-selected={tab === 'corporate'}
+          aria-controls="panel-corporate"
+          data-testid="tab-corporate"
+          onClick={() => setTab('corporate')}
+          className={
+            tab === 'corporate'
+              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground sm:flex-none'
+              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex-none'
+          }
+        >
+          <ArrowLeftRight aria-hidden="true" className="size-4" />
+          Eventos Corporativos
         </button>
         <button
           type="button"
@@ -204,6 +238,31 @@ export default function LancamentosPage() {
             />
           ) : null}
           <TransactionList onEdit={openEditForm} onNew={openNewForm} />
+        </div>
+      ) : tab === 'corporate' ? (
+        <div
+          role="tabpanel"
+          id="panel-corporate"
+          aria-labelledby="tab-corporate"
+          data-testid="panel-corporate"
+          className="space-y-4"
+        >
+          <CorporateActionForm />
+          <section
+            aria-label="Eventos corporativos registrados"
+            className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm sm:p-5"
+          >
+            <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+              Eventos registrados
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ajustes de posição (split, bônus, amortização e mudança de
+              ticker). Cada exclusão pode ser desfeita pelo aviso exibido.
+            </p>
+            <div className="mt-3">
+              <CorporateActionList />
+            </div>
+          </section>
         </div>
       ) : (
         <div

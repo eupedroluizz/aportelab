@@ -49,6 +49,7 @@ function createStubEvaluator(): PortfolioEvaluator {
           totalTargetWeightPct: zero,
           targetWeightWarning: false,
           overallGoalProgressPct: zero,
+          monthlyPassiveIncomeRunRate: zero,
         },
         positions: [],
         watchlist: [],
@@ -64,6 +65,7 @@ function createStubEvaluator(): PortfolioEvaluator {
           minOpenCellValue: null,
           invariantSatisfied: true,
         },
+        customGoals: [],
       };
     },
     simulateContribution() {
@@ -242,15 +244,27 @@ describe('Action Patch engine', () => {
         ticker: 'BANK4',
         overrides: { lpa: '1.20', vpa: '9.80' },
       },
+      {
+        op: 'UPSERT_CUSTOM_GOAL',
+        id: 'goal-test-1',
+        title: 'Meta teste',
+        type: 'TOTAL_EQUITY',
+        targetAmount: '50000.00',
+        targetDate: '2029-12-31',
+      },
+      {
+        op: 'DELETE_CUSTOM_GOAL',
+        goalId: 'goal-test-1',
+      },
     ]);
 
     const report = simulatePatch(state, patch, evaluator);
     if (!report.isValid) {
       throw new Error(JSON.stringify(report.operations, null, 2));
     }
-    expect(report.validCount).toBe(13);
+    expect(report.validCount).toBe(15);
     expect(report.rejectedCount).toBe(0);
-    expect(new Set(report.operations.map((operation) => operation.op)).size).toBe(13);
+    expect(new Set(report.operations.map((operation) => operation.op)).size).toBe(15);
     expect(report.metrics.completedChallengeCellsBefore).toBe(24);
     expect(report.metrics.completedChallengeCellsAfter).toBe(26);
 
@@ -261,7 +275,7 @@ describe('Action Patch engine', () => {
     expect(result.nextState.appliedPatches[0]).toMatchObject({
       patchId: '2026-12-23T21-30-00Z-test',
       authorAgent: 'TestAgent/Stub',
-      operationCount: 13,
+      operationCount: 15,
     });
     expect(result.previousState).toEqual(state);
     expect(result.nextState.portfolio.toleranceBandPct).toBe('4');

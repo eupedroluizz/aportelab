@@ -12,6 +12,7 @@ import { Header, type BackupStatus } from './Header';
 import { Sidebar, useSidebarExpanded } from './Sidebar';
 import { TickerBar } from './TickerBar';
 import { LocalLockGate } from '@/components/onboarding/LocalLockGate';
+import { CommandPalette } from '@/components/shared/CommandPalette';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -86,6 +87,7 @@ export function AppShell({
       </div>
 
       <BottomNav />
+      <CommandPalette />
       </div>
     </LocalLockGate>
   );

@@ -6,11 +6,26 @@
  * `payload`, so export → import round-trips are deterministic across browsers.
  */
 
+import { z } from 'zod';
 import { APP_NAME, BACKUP_REMINDER_THRESHOLDS, SCHEMA_VERSION } from '@/lib/domain/constants';
-import { BackupEnvelopeSchema, PortfolioStateSchema } from '@/lib/domain/schemas';
+import { IsoTimestampSchema, PortfolioStateSchema } from '@/lib/domain/schemas';
 import type { BackupEnvelope, PortfolioState } from '@/lib/domain/types';
-import { quarantineRawData, type QuarantineResult } from './migrations';
+import {
+  applyMigrationPipeline,
+  quarantineRawData,
+  type QuarantineResult,
+} from './migrations';
 import type { AporteLabDatabase, QuarantineSource } from './db';
+
+const RawBackupEnvelopeSchema = z.strictObject({
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  app: z.literal(APP_NAME),
+  exportedAt: IsoTimestampSchema,
+  checksumSha256: z
+    .string()
+    .regex(/^[a-fA-F0-9]{64}$/, 'Expected a 64-char SHA-256 hex digest'),
+  payload: z.record(z.string(), z.unknown()),
+});
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -115,6 +130,7 @@ export type BackupImportResult =
       state: PortfolioState;
       rawJson: string;
       checksumVerified: true;
+      migratedFromVersion?: number;
     }
   | {
       status: 'invalid';
@@ -125,7 +141,8 @@ export type BackupImportResult =
     };
 
 /**
- * Parses, validates (Zod) and checksum-verifies a backup payload without
+ * Parses, checksum-verifies (on the original payload BEFORE migrating),
+ * migrates v1 → v2 when needed, and validates (Zod) a backup payload without
  * touching any database. Pure enough to unit-test in isolation.
  */
 export async function parseBackupJson(input: string | unknown): Promise<BackupImportResult> {
@@ -149,13 +166,13 @@ export async function parseBackupJson(input: string | unknown): Promise<BackupIm
     rawJson = safeStringify(input);
   }
 
-  const parsed = BackupEnvelopeSchema.safeParse(raw);
-  if (!parsed.success) {
+  const envelopeHeader = RawBackupEnvelopeSchema.safeParse(raw);
+  if (!envelopeHeader.success) {
     return {
       status: 'invalid',
       reason: 'SCHEMA_INVALID',
       message: 'The backup envelope does not match BackupEnvelopeSchema.',
-      issues: parsed.error.issues.map((issue) => {
+      issues: envelopeHeader.error.issues.map((issue) => {
         const path = issue.path.length > 0 ? issue.path.join('.') : '(root)';
         return `${path}: ${issue.message}`;
       }),
@@ -163,9 +180,17 @@ export async function parseBackupJson(input: string | unknown): Promise<BackupIm
     };
   }
 
-  const envelope = parsed.data as BackupEnvelope;
-  const checksumOk = await verifyBackupChecksum(envelope);
-  if (!checksumOk) {
+  const {
+    schemaVersion,
+    app,
+    exportedAt,
+    checksumSha256,
+    payload: originalPayload,
+  } = envelopeHeader.data;
+
+  // Verify SHA-256 over the ORIGINAL payload BEFORE applying any v1 -> v2 migration.
+  const computedDigest = await computeSha256Hex(canonicalJsonStringify(originalPayload));
+  if (computedDigest.toLowerCase() !== checksumSha256.toLowerCase()) {
     return {
       status: 'invalid',
       reason: 'CHECKSUM_MISMATCH',
@@ -176,12 +201,54 @@ export async function parseBackupJson(input: string | unknown): Promise<BackupIm
     };
   }
 
+  let migratedPayload: Record<string, unknown> = originalPayload;
+  let migratedFromVersion: number | undefined;
+
+  if (schemaVersion < SCHEMA_VERSION) {
+    const migration = applyMigrationPipeline(
+      originalPayload,
+      schemaVersion,
+      SCHEMA_VERSION,
+    );
+    migratedPayload = migration.raw;
+    migratedFromVersion = schemaVersion;
+  }
+
+  const parsedPayload = PortfolioStateSchema.safeParse(migratedPayload);
+  if (!parsedPayload.success) {
+    return {
+      status: 'invalid',
+      reason: 'SCHEMA_INVALID',
+      message: 'The backup payload does not match PortfolioStateSchema.',
+      issues: parsedPayload.error.issues.map((issue) => {
+        const path = issue.path.length > 0 ? `payload.${issue.path.join('.')}` : 'payload';
+        return `${path}: ${issue.message}`;
+      }),
+      rawJson,
+    };
+  }
+
+  const state = parsedPayload.data as PortfolioState;
+  const normalizedChecksum =
+    migratedFromVersion !== undefined
+      ? await computeSha256Hex(canonicalJsonStringify(state))
+      : checksumSha256;
+
+  const envelope: BackupEnvelope = {
+    schemaVersion: SCHEMA_VERSION,
+    app,
+    exportedAt,
+    checksumSha256: normalizedChecksum,
+    payload: state,
+  };
+
   return {
     status: 'ok',
     envelope,
-    state: envelope.payload,
+    state,
     rawJson,
     checksumVerified: true,
+    ...(migratedFromVersion !== undefined ? { migratedFromVersion } : {}),
   };
 }
 

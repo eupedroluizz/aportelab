@@ -249,6 +249,7 @@ describe('Brazilian IRPF 2026 Tax Engine (Official Spec Tests #25–#27 + Edge C
         enforceFloorRule: true,
         cells: [],
       },
+      customGoals: [],
       appliedPatches: [],
     };
 
@@ -535,6 +536,7 @@ describe('Brazilian IRPF 2026 Tax Engine (Official Spec Tests #25–#27 + Edge C
         enforceFloorRule: true,
         cells: [],
       },
+      customGoals: [],
       appliedPatches: [],
     };
 

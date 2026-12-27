@@ -88,6 +88,38 @@ export type ChallengePreset = '60_aportes' | '52_semanas' | 'custom';
 
 export type ChallengeCellStatus = 'OPEN' | 'COMPLETED';
 
+export type GoalsLayout = 'cards' | 'grid' | 'list';
+
+export type WalletLayout = 'cards' | 'table' | 'grid';
+
+export type HomeGoalDisplay = 'value' | 'shares' | 'both';
+
+export type AssetGoalBasis = 'WEIGHT' | 'VALUE' | 'SHARES' | 'NONE';
+
+export type CustomGoalType =
+  | 'TOTAL_EQUITY'
+  | 'CLASS_EQUITY'
+  | 'MONTHLY_PASSIVE_INCOME';
+
+export interface UiPreferences {
+  goalsLayout?: GoalsLayout;
+  walletLayout?: WalletLayout;
+  walletVisibleColumns?: string[];
+  homeGoalDisplay?: HomeGoalDisplay;
+  hiddenNavIds?: string[];
+  hiddenHomeWidgets?: string[];
+}
+
+export interface CustomGoal {
+  id: string;
+  title: string;
+  type: CustomGoalType;
+  targetAmount: DecimalString;
+  targetDate?: CivilDate;
+  assetClass?: AssetClass;
+  note?: string;
+}
+
 /**
  * Valuation configuration & user manual overrides.
  */
@@ -122,6 +154,10 @@ export interface Portfolio {
   cycleTargetAmount?: DecimalString;
   toleranceBandPct: DecimalString;
   currency: 'BRL';
+  ownerDisplayName?: string;
+  ownerEmailLocal?: string;
+  customFundingCategories?: string[];
+  uiPreferences?: UiPreferences;
   createdAt: string;
   updatedAt: string;
 }
@@ -138,6 +174,9 @@ export interface AssetConfig {
   valuationRule: ValuationRule;
   targetWeightPct: DecimalString;
   targetFixedAmount?: DecimalString;
+  goalBasis?: AssetGoalBasis;
+  targetShares?: DecimalString;
+  targetDate?: CivilDate;
   priorityOrder?: number;
   phaseGroup?: number;
   manualOverrides?: AssetManualOverrides;
@@ -253,11 +292,12 @@ export interface PortfolioState {
   corporateActions: CorporateAction[];
   dividends: DividendEvent[];
   challenge: SavingsChallenge;
+  customGoals: CustomGoal[];
   appliedPatches: AppliedPatchRecord[];
 }
 
 export interface BackupEnvelope {
-  schemaVersion: 1;
+  schemaVersion: 2;
   app: 'aportelab';
   exportedAt: string;
   checksumSha256: string;
