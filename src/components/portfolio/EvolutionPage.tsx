@@ -11,7 +11,12 @@ import {
   medianPerUnitLast12m,
   type ProjectedAssetInput,
 } from '@/components/calendar/dividend-estimates';
+import { DripSimulator } from '@/components/charts/DripSimulator';
 import { EvolutionChart } from '@/components/charts/EvolutionChart';
+import {
+  LightweightEquityChart,
+  type DailyCurveView,
+} from '@/components/charts/LightweightEquityChart';
 import {
   formatMonthLong,
   toOptionalChartNumber,
@@ -22,9 +27,24 @@ import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { ChartSkeleton, KpiSkeleton } from '@/components/shared/Skeletons';
 import { cn } from '@/lib/utils';
+import { buildDailyEquityCurve } from '@/lib/finance/daily-curve';
 import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
 import type { DividendEvent } from '@/lib/domain/types';
 import type { MonthlyEvolutionPoint } from '@/lib/finance/contracts';
+
+type BenchmarkId = 'cdi' | 'ibov' | 'ipca';
+
+const BENCHMARK_OPTIONS: readonly { id: BenchmarkId; label: string }[] = [
+  { id: 'cdi', label: 'CDI' },
+  { id: 'ibov', label: 'IBOV' },
+  { id: 'ipca', label: 'IPCA' },
+];
+
+const BENCHMARK_SOURCE_LABELS: Record<string, string> = {
+  PROVIDED_SERIES: 'série oficial',
+  MACRO_FALLBACK: 'indicador macro',
+  SYNTHETIC_FALLBACK: 'fallback sintético anualizado',
+};
 
 type PeriodId = '1M' | '6M' | '1A' | '5A' | 'Tudo';
 
@@ -61,9 +81,20 @@ function filterEvolution(
 }
 
 export function EvolutionPage() {
-  const { portfolio, evaluation } = useAppWorkspace();
+  const { portfolio, evaluation, market } = useAppWorkspace();
   const state = portfolio.state;
   const [period, setPeriod] = React.useState<PeriodId>('Tudo');
+  const [curveView, setCurveView] = React.useState<DailyCurveView>('equity');
+  const [benchmarkId, setBenchmarkId] = React.useState<BenchmarkId>('cdi');
+  const [realMode, setRealMode] = React.useState(false);
+  const today = React.useMemo(() => getTodayCivilDateSaoPaulo(), []);
+  const dailyCurve = React.useMemo(
+    () =>
+      state
+        ? buildDailyEquityCurve(state, market.context, { asOfDate: today })
+        : null,
+    [state, market.context, today],
+  );
 
   const evolution = React.useMemo(
     () => evaluation?.evolution ?? [],
@@ -359,6 +390,373 @@ export function EvolutionPage() {
           <EvolutionChart data={filteredEvolution} height={340} />
         )}
       </section>
+
+      {dailyCurve ? (
+        <>
+          <section
+            aria-label="Evolução diária da carteira"
+            data-testid="evolution-daily-section"
+            className="rounded-xl border border-border bg-surface p-4"
+          >
+            <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Curva diária da carteira
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Preços com carry forward (LOCF), proventos e aportes
+                  incorporados, posições ajustadas por desdobramentos. Compare
+                  com CDI, IBOV e IPCA em Base 100 ou acompanhe o valor
+                  consolidado.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Visão da curva diária"
+                  className="flex items-center gap-1.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={curveView === 'equity'}
+                    data-testid="evolution-curve-view-equity"
+                    onClick={() => setCurveView('equity')}
+                    className={cn(
+                      'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      curveView === 'equity'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-surface text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    Valor consolidado
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={curveView === 'base100'}
+                    data-testid="evolution-curve-view-base100"
+                    onClick={() => setCurveView('base100')}
+                    className={cn(
+                      'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      curveView === 'base100'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-surface text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    Base 100
+                  </button>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Benchmark em Base 100"
+                  className="flex items-center gap-1.5"
+                >
+                  {BENCHMARK_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={benchmarkId === option.id}
+                      data-testid={`evolution-benchmark-${option.id}`}
+                      onClick={() => {
+                        setBenchmarkId(option.id);
+                        setCurveView('base100');
+                      }}
+                      className={cn(
+                        'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                        benchmarkId === option.id && curveView === 'base100'
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-surface text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <LightweightEquityChart
+              points={dailyCurve.points}
+              view={curveView}
+              benchmarkView={benchmarkId}
+              showBenchmark
+              showReal={realMode}
+              height={340}
+            />
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+              <span>
+                Fontes dos benchmarks: CDI{' '}
+                {BENCHMARK_SOURCE_LABELS[dailyCurve.metrics.benchmarkSources.cdi]};
+                IBOV{' '}
+                {BENCHMARK_SOURCE_LABELS[dailyCurve.metrics.benchmarkSources.ibov]};
+                IPCA{' '}
+                {BENCHMARK_SOURCE_LABELS[dailyCurve.metrics.benchmarkSources.ipca]}.
+              </span>
+              <span>
+                {dailyCurve.metrics.ipcaLagNote}
+                {dailyCurve.metrics.officialIpcaUntilLabel
+                  ? ` · último mês oficial: ${dailyCurve.metrics.officialIpcaUntilLabel}`
+                  : ''}.
+              </span>
+            </div>
+          </section>
+
+          <section
+            aria-label="Retornos e comparativos"
+            className="space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Retornos e comparativos
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  TWR (Time-Weighted Return) isola a performance das decisões de
+                  investimento; MWR (XIRR) considera o momento dos aportes.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-pressed={realMode}
+                data-testid="evolution-real-toggle"
+                onClick={() => setRealMode((current) => !current)}
+                className={cn(
+                  'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  realMode
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-surface text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {realMode ? 'Retorno real (IPCA) ativo' : 'Ativar retorno real (IPCA)'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div
+                data-testid="evolution-kpi-twr"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  TWR acumulado (período)
+                </p>
+                <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
+                  <MoneyValue
+                    value={dailyCurve.metrics.twrPct}
+                    kind="percent"
+                    showSign
+                  />
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {dailyCurve.metrics.horizonDays} dias corridos de série diária
+                </p>
+              </div>
+              <div
+                data-testid="evolution-kpi-mwr"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  MWR anualizado (XIRR)
+                </p>
+                <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
+                  <MoneyValue
+                    value={dailyCurve.metrics.mwrAnnualizedPct}
+                    kind="percent"
+                    showSign
+                    placeholder="—"
+                  />
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {dailyCurve.metrics.mwrAnnualizedPct !== null
+                    ? 'Fluxos externos + patrimônio final; anualizado por XIRR.'
+                    : `Horizonte mínimo de ${dailyCurve.metrics.minimumXirrHorizonDays} dias para XIRR confiável.`}
+                </p>
+              </div>
+              <div
+                data-testid="evolution-kpi-retorno-real"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  {realMode ? 'Retorno real (Fisher / IPCA)' : 'Retorno nominal (TWR)'}
+                </p>
+                <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
+                  <MoneyValue
+                    value={
+                      realMode
+                        ? dailyCurve.metrics.realReturnPct
+                        : dailyCurve.metrics.twrPct
+                    }
+                    kind="percent"
+                    showSign
+                  />
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  IPCA acumulado no período:{' '}
+                  <MoneyValue
+                    value={dailyCurve.metrics.accumulatedIpcaPct}
+                    kind="percent"
+                    showSign
+                  />
+                </p>
+              </div>
+              <div
+                data-testid="evolution-kpi-benchmarks"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  Benchmarks no período
+                </p>
+                <dl className="mt-2 space-y-1 text-sm tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-xs text-muted-foreground">CDI</dt>
+                    <dd className="font-medium">
+                      <MoneyValue
+                        value={dailyCurve.metrics.cdiPeriodPct}
+                        kind="percent"
+                        showSign
+                      />
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-xs text-muted-foreground">IBOV</dt>
+                    <dd className="font-medium">
+                      <MoneyValue
+                        value={dailyCurve.metrics.ibovPeriodPct}
+                        kind="percent"
+                        showSign
+                      />
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-xs text-muted-foreground">IPCA</dt>
+                    <dd className="font-medium">
+                      <MoneyValue
+                        value={dailyCurve.metrics.ipcaPeriodPct}
+                        kind="percent"
+                        showSign
+                      />
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div
+                data-testid="evolution-class-breakdown"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <h3 className="text-sm font-semibold text-foreground">
+                  Composição por classe de ativo
+                </h3>
+                {dailyCurve.assetClassBreakdown.length === 0 ? (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Sem posições em ativos para detalhar.
+                  </p>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {dailyCurve.assetClassBreakdown.map((item) => (
+                      <li
+                        key={item.assetClass}
+                        className="flex items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="font-medium">{item.assetClass}</span>
+                        <span className="flex items-baseline gap-3 tabular-nums">
+                          <span>
+                            <MoneyValue value={item.value} kind="currency" />
+                          </span>
+                          <span className="w-16 text-right text-xs text-muted-foreground">
+                            <MoneyValue value={item.weightPct} kind="percent" />
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div
+                data-testid="evolution-piggybank-breakdown"
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <h3 className="text-sm font-semibold text-foreground">
+                  Cofrinhos e reservas
+                </h3>
+                <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+                  <div className="rounded-lg border border-border p-2">
+                    <dt className="text-xs text-muted-foreground">
+                      Cofrinhos pessoais
+                    </dt>
+                    <dd className="mt-1 font-semibold tabular-nums">
+                      <MoneyValue
+                        value={dailyCurve.piggyBankBreakdown.totalPersonalBalance}
+                        kind="currency"
+                      />
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-border p-2">
+                    <dt className="text-xs text-muted-foreground">
+                      Caixa de investimentos
+                    </dt>
+                    <dd className="mt-1 font-semibold tabular-nums">
+                      <MoneyValue
+                        value={
+                          dailyCurve.piggyBankBreakdown.totalInvestmentCashBalance
+                        }
+                        kind="currency"
+                      />
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-border p-2">
+                    <dt className="text-xs text-muted-foreground">
+                      Rendimento livre em pools
+                    </dt>
+                    <dd className="mt-1 font-semibold tabular-nums">
+                      <MoneyValue
+                        value={
+                          dailyCurve.piggyBankBreakdown.totalUnallocatedPoolYield
+                        }
+                        kind="currency"
+                      />
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-border p-2">
+                    <dt className="text-xs text-muted-foreground">
+                      Consolidado global
+                    </dt>
+                    <dd className="mt-1 font-semibold tabular-nums">
+                      <MoneyValue
+                        value={
+                          dailyCurve.piggyBankBreakdown.globalConsolidatedBalance
+                        }
+                        kind="currency"
+                      />
+                    </dd>
+                  </div>
+                </dl>
+                {dailyCurve.piggyBankBreakdown.banks.length > 0 ? (
+                  <ul className="mt-3 space-y-1.5">
+                    {dailyCurve.piggyBankBreakdown.banks.map((bank) => (
+                      <li
+                        key={bank.piggyBankId}
+                        className="flex items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="truncate text-muted-foreground">
+                          {bank.name}
+                        </span>
+                        <span className="font-medium tabular-nums">
+                          <MoneyValue value={bank.balance} kind="currency" />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </div>
+          </section>
+
+          <DripSimulator initialEquity={evaluation?.summary.totalEquity} />
+        </>
+      ) : null}
 
       <section
         aria-label="Calendário de proventos"

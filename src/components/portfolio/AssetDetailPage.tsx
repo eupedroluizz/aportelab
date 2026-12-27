@@ -6,6 +6,7 @@ import Decimal from 'decimal.js';
 import { AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
 
 import { AssetHistoryChart } from '@/components/charts/AssetHistoryChart';
+import { LightweightAssetChart } from '@/components/charts/LightweightAssetChart';
 import { DividendCalendar } from '@/components/calendar/DividendCalendar';
 import {
   buildConfirmedEntries,
@@ -931,6 +932,33 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           />
         )}
       </section>
+
+      {!historyLoading && !historyError ? (
+        <section
+          data-testid="asset-lightweight-chart-section"
+          aria-label={`Curva de preços e marcações de ${asset.ticker}`}
+          className="rounded-xl border border-border bg-surface p-4"
+        >
+          <div className="mb-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              Curva de preços com marcações de operações
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Marcadores de compra, subscrição e venda posicionados sobre o
+              histórico de fechamento do período selecionado. No Modo Zen a
+              curva é normalizada em Base 100 relativa.
+            </p>
+          </div>
+          <LightweightAssetChart
+            ticker={asset.ticker}
+            bars={series?.bars ?? []}
+            orders={assetOrders}
+            averagePrice={snapshot.averagePrice}
+            activeCeiling={valuation.activeCeiling}
+            height={360}
+          />
+        </section>
+      ) : null}
 
       <AssetEditPanel
         key={`${asset.id}:${asset.thesisNotes ?? ''}:${asset.manualOverrides?.updatedAt ?? ''}`}
