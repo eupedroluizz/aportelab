@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
 import {
   isNavItemActive,
   NAV_ITEMS,
@@ -115,6 +116,13 @@ function SidebarLink({
 export function Sidebar() {
   const pathname = usePathname();
   const [expanded, toggleExpanded] = useSidebarExpanded();
+  const workspace = useOptionalAppWorkspace();
+  const hiddenNavIds = workspace?.portfolio.state?.portfolio.uiPreferences?.hiddenNavIds ?? [];
+
+  const filteredNavItems = NAV_ITEMS.filter((item) => {
+    if (item.href === '/' || item.href === '/lancamentos') return true;
+    return !hiddenNavIds.includes(item.id) && !hiddenNavIds.includes(item.href);
+  });
 
   return (
     <aside
@@ -128,23 +136,60 @@ export function Sidebar() {
         expanded ? 'items-stretch' : 'items-center',
       )}
     >
-      <Link
-        href="/"
-        aria-label="AporteLab — Visão Geral"
+      <div
         className={cn(
-          'flex h-14 w-full shrink-0 items-center border-b border-sidebar-border outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
-          expanded ? 'justify-start gap-2.5 px-3' : 'justify-center',
+          'flex h-14 w-full shrink-0 items-center border-b border-sidebar-border outline-none',
+          expanded ? 'justify-between px-3' : 'justify-center',
         )}
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-          AL
-        </span>
-        {expanded ? (
-          <span className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
-            AporteLab
+        <Link
+          href="/"
+          aria-label="AporteLab — Visão Geral"
+          className={cn(
+            'flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+            !expanded && 'justify-center',
+          )}
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
+            AL
           </span>
+          {expanded ? (
+            <span className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
+              AporteLab
+            </span>
+          ) : null}
+        </Link>
+
+        {expanded ? (
+          <button
+            type="button"
+            data-testid="sidebar-toggle"
+            aria-expanded={expanded}
+            aria-label="Recolher menu lateral"
+            title="Recolher menu lateral"
+            onClick={toggleExpanded}
+            className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
+          >
+            <PanelLeftClose aria-hidden="true" className="size-5 shrink-0" />
+          </button>
         ) : null}
-      </Link>
+      </div>
+
+      {!expanded ? (
+        <div className="flex w-full justify-center pt-2">
+          <button
+            type="button"
+            data-testid="sidebar-toggle"
+            aria-expanded={expanded}
+            aria-label="Expandir menu lateral"
+            title="Expandir menu lateral"
+            onClick={toggleExpanded}
+            className="flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
+          >
+            <PanelLeftOpen aria-hidden="true" className="size-5 shrink-0" />
+          </button>
+        </div>
+      ) : null}
 
       <nav
         aria-label="Seções principais"
@@ -153,7 +198,7 @@ export function Sidebar() {
           expanded ? 'items-stretch px-2' : 'items-center',
         )}
       >
-        {NAV_ITEMS.map((item) => (
+        {filteredNavItems.map((item) => (
           <SidebarLink
             key={item.id}
             item={item}
@@ -185,27 +230,6 @@ export function Sidebar() {
           expanded ? 'items-stretch px-2' : 'items-center',
         )}
       >
-        <button
-          type="button"
-          data-testid="sidebar-toggle"
-          aria-expanded={expanded}
-          aria-label={expanded ? 'Recolher menu lateral' : 'Expandir menu lateral'}
-          title={expanded ? 'Recolher menu lateral' : 'Expandir menu lateral'}
-          onClick={toggleExpanded}
-          className={cn(
-            'flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
-            expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
-          )}
-        >
-          {expanded ? (
-            <>
-              <PanelLeftClose aria-hidden="true" className="size-5 shrink-0" />
-              <span className="truncate text-sm font-medium">Recolher</span>
-            </>
-          ) : (
-            <PanelLeftOpen aria-hidden="true" className="size-5 shrink-0" />
-          )}
-        </button>
         <span
           className={cn(
             'text-[10px] font-medium text-muted-foreground',

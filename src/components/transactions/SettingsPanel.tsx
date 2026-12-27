@@ -9,12 +9,20 @@ import {
   RotateCcw,
   Save,
   ShieldAlert,
+  Sliders,
+  User,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
-import { clearLocalProfile } from '@/components/onboarding/local-profile';
+import { NAV_ITEMS } from '@/components/layout/nav-items';
+import {
+  getLocalProfile,
+  saveLocalProfile,
+  hashPinSha256,
+  clearLocalProfile,
+} from '@/components/onboarding/local-profile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,6 +49,36 @@ export function SettingsPanel() {
   const [toleranceBandPct, setToleranceBandPct] = React.useState(
     state?.portfolio.toleranceBandPct ?? '3',
   );
+
+  // Personalization fields
+  const uiPrefs = state?.portfolio.uiPreferences;
+  const [hiddenNavIds, setHiddenNavIds] = React.useState<string[]>(
+    uiPrefs?.hiddenNavIds ?? [],
+  );
+  const [hiddenHomeWidgets, setHiddenHomeWidgets] = React.useState<string[]>(
+    uiPrefs?.hiddenHomeWidgets ?? [],
+  );
+  const [goalsLayout, setGoalsLayout] = React.useState<'cards' | 'grid' | 'list'>(
+    uiPrefs?.goalsLayout ?? 'cards',
+  );
+  const [walletLayout, setWalletLayout] = React.useState<'cards' | 'table' | 'grid'>(
+    uiPrefs?.walletLayout ?? 'cards',
+  );
+  const [homeGoalDisplay, setHomeGoalDisplay] = React.useState<'value' | 'shares' | 'both'>(
+    uiPrefs?.homeGoalDisplay ?? 'value',
+  );
+
+  // Local profile & PIN
+  const [ownerDisplayName, setOwnerDisplayName] = React.useState(
+    state?.portfolio.ownerDisplayName ?? '',
+  );
+  const [ownerEmailLocal, setOwnerEmailLocal] = React.useState(
+    state?.portfolio.ownerEmailLocal ?? '',
+  );
+  const [newPin, setNewPin] = React.useState('');
+  const [confirmPin, setConfirmPin] = React.useState('');
+  const [pinMessage, setPinMessage] = React.useState<string | null>(null);
+
   const [settingsError, setSettingsError] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
   const [isResetOpen, setIsResetOpen] = React.useState(false);
@@ -50,8 +88,10 @@ export function SettingsPanel() {
   const portfolioGoalMode = state?.portfolio.goalMode;
   const portfolioCycleTarget = state?.portfolio.cycleTargetAmount;
   const portfolioTolerance = state?.portfolio.toleranceBandPct;
+  const portfolioOwnerName = state?.portfolio.ownerDisplayName;
+  const portfolioOwnerEmail = state?.portfolio.ownerEmailLocal;
 
-  const portfolioSignature = `${portfolioName ?? ''}|${portfolioGoalMode ?? ''}|${portfolioCycleTarget ?? ''}|${portfolioTolerance ?? ''}`;
+  const portfolioSignature = `${portfolioName ?? ''}|${portfolioGoalMode ?? ''}|${portfolioCycleTarget ?? ''}|${portfolioTolerance ?? ''}|${portfolioOwnerName ?? ''}|${portfolioOwnerEmail ?? ''}|${JSON.stringify(uiPrefs ?? {})}`;
   const [syncedSignature, setSyncedSignature] = React.useState(portfolioSignature);
 
   if (state && portfolioSignature !== syncedSignature) {
@@ -60,6 +100,13 @@ export function SettingsPanel() {
     setGoalMode(portfolioGoalMode ?? 'percentage');
     setCycleTarget(portfolioCycleTarget ?? '');
     setToleranceBandPct(portfolioTolerance ?? '3');
+    setOwnerDisplayName(portfolioOwnerName ?? '');
+    setOwnerEmailLocal(portfolioOwnerEmail ?? '');
+    setHiddenNavIds(uiPrefs?.hiddenNavIds ?? []);
+    setHiddenHomeWidgets(uiPrefs?.hiddenHomeWidgets ?? []);
+    setGoalsLayout(uiPrefs?.goalsLayout ?? 'cards');
+    setWalletLayout(uiPrefs?.walletLayout ?? 'cards');
+    setHomeGoalDisplay(uiPrefs?.homeGoalDisplay ?? 'value');
   }
 
   const isClient = React.useSyncExternalStore(
@@ -98,6 +145,8 @@ export function SettingsPanel() {
   async function handleSaveSettings(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSettingsError(null);
+    setPinMessage(null);
+
     const trimmedName = name.trim();
     if (!trimmedName || trimmedName.length > 120) {
       setSettingsError('Informe um nome de carteira com 1 a 120 caracteres.');
@@ -117,32 +166,95 @@ export function SettingsPanel() {
       return;
     }
 
-    if (!state) {
-      setSettingsError('Carteira ainda não carregada.');
-      return;
+    // Handle PIN if provided
+    if (newPin.trim()) {
+      if (newPin !== confirmPin) {
+        setPinMessage('As senhas/PINs locais não conferem.');
+        return;
+      }
+      try {
+        const pinHash = await hashPinSha256(newPin.trim());
+        const existingProfile = getLocalProfile() ?? {
+          displayName: trimmedName,
+          walletName: trimmedName,
+          hasLocalLock: true,
+        };
+        saveLocalProfile({
+          ...existingProfile,
+          displayName: ownerDisplayName.trim() || trimmedName,
+          walletName: trimmedName,
+          email: ownerEmailLocal.trim() || undefined,
+          pinHashSha256: pinHash,
+          hasLocalLock: true,
+        });
+        setPinMessage('PIN local definido com sucesso.');
+        setNewPin('');
+        setConfirmPin('');
+      } catch {
+        setPinMessage('Erro ao criptografar o PIN local.');
+        return;
+      }
+    } else if (ownerDisplayName.trim() || ownerEmailLocal.trim()) {
+      const existingProfile = getLocalProfile();
+      if (existingProfile) {
+        saveLocalProfile({
+          ...existingProfile,
+          displayName: ownerDisplayName.trim() || trimmedName,
+          walletName: trimmedName,
+          email: ownerEmailLocal.trim() || undefined,
+        });
+      }
     }
 
     setIsSaving(true);
     try {
-      const draft = cloneState(state);
-      draft.portfolio.name = trimmedName;
-      draft.portfolio.goalMode = goalMode;
-      draft.portfolio.toleranceBandPct = asDecimalString(
-        tolerance.toDecimalPlaces(4).toFixed(),
-      );
-      draft.portfolio.updatedAt = new Date().toISOString();
-      if (goalMode === 'fixed_cycle' && targetParsed) {
-        draft.portfolio.cycleTargetAmount = asDecimalString(moneyToInput(targetParsed));
-      } else {
-        delete draft.portfolio.cycleTargetAmount;
-      }
+      const saved = await portfolio.updatePortfolio((currentState) => {
+        const draft = cloneState(currentState);
+        draft.portfolio.name = trimmedName;
+        draft.portfolio.goalMode = goalMode;
+        draft.portfolio.toleranceBandPct = asDecimalString(
+          tolerance.toDecimalPlaces(4).toFixed(),
+        );
+        if (ownerDisplayName.trim()) {
+          draft.portfolio.ownerDisplayName = ownerDisplayName.trim();
+        } else {
+          delete draft.portfolio.ownerDisplayName;
+        }
+        if (ownerEmailLocal.trim()) {
+          draft.portfolio.ownerEmailLocal = ownerEmailLocal.trim();
+        } else {
+          delete draft.portfolio.ownerEmailLocal;
+        }
 
-      const saved = await portfolio.saveState(draft);
+        draft.portfolio.uiPreferences = {
+          goalsLayout,
+          walletLayout,
+          homeGoalDisplay,
+          hiddenNavIds: hiddenNavIds.filter(
+            (id) =>
+              id !== '/' &&
+              id !== '/lancamentos' &&
+              id !== 'visao-geral' &&
+              id !== 'lancamentos',
+          ),
+          hiddenHomeWidgets,
+        };
+
+        draft.portfolio.updatedAt = new Date().toISOString();
+        if (goalMode === 'fixed_cycle' && targetParsed) {
+          draft.portfolio.cycleTargetAmount = asDecimalString(
+            moneyToInput(targetParsed),
+          );
+        } else {
+          delete draft.portfolio.cycleTargetAmount;
+        }
+        return draft;
+      });
       if (!saved) {
         setSettingsError('Não foi possível salvar as configurações.');
         return;
       }
-      toast.success('Configurações da carteira salvas.', {
+      toast.success('Configurações da carteira e personalização salvas.', {
         action: {
           label: 'Desfazer',
           onClick: () => {
@@ -190,6 +302,19 @@ export function SettingsPanel() {
   const lastBackupLabel = portfolio.backupStatus?.lastExportedAt
     ? formatDateTimePtBr(portfolio.backupStatus.lastExportedAt)
     : 'Nenhum backup registrado';
+
+  const optionalNavs = NAV_ITEMS.filter(
+    (item) => item.href !== '/' && item.href !== '/lancamentos',
+  );
+
+  const homeWidgets = [
+    { id: 'kpis', label: 'KPIs e Patrimônio' },
+    { id: 'goal-deficit', label: 'Déficit e Metas do Ciclo' },
+    { id: 'allocation', label: 'Gráfico de Alocação por Classe' },
+    { id: 'challenge', label: 'Caixinha de Desafio (Desafio dos Aportes)' },
+    { id: 'watchlist', label: 'Watchlist / Radar' },
+    { id: 'recent-sessions', label: 'Sessões de Aporte Recentes' },
+  ];
 
   return (
     <div className="space-y-4" data-testid="settings-panel">
@@ -267,6 +392,173 @@ export function SettingsPanel() {
                 placeholder="3"
               />
             </div>
+          </div>
+
+          <div className="border-t border-border pt-4 mt-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <Sliders className="size-4 text-primary" />
+              <h3 className="text-sm font-semibold">Personalização do App &amp; Menus</h3>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Abas opcionais no menu (Visão Geral e Lançamentos são fixas)</Label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {optionalNavs.map((item) => {
+                  const isHidden = hiddenNavIds.includes(item.id) || hiddenNavIds.includes(item.href);
+                  return (
+                    <label key={item.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={!isHidden}
+                        data-testid={`toggle-nav-${item.id}`}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          if (checked) {
+                            setHiddenNavIds(hiddenNavIds.filter((id) => id !== item.id && id !== item.href));
+                          } else {
+                            setHiddenNavIds([...hiddenNavIds, item.id]);
+                          }
+                        }}
+                        className="rounded border-input text-primary focus:ring-ring"
+                      />
+                      <span>Exibir aba {item.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Widgets visíveis na Home (Visão Geral)</Label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {homeWidgets.map((widget) => {
+                  const isHidden = hiddenHomeWidgets.includes(widget.id);
+                  return (
+                    <label key={widget.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={!isHidden}
+                        data-testid={`toggle-widget-${widget.id}`}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          if (checked) {
+                            setHiddenHomeWidgets(hiddenHomeWidgets.filter((id) => id !== widget.id));
+                          } else {
+                            setHiddenHomeWidgets([...hiddenHomeWidgets, widget.id]);
+                          }
+                        }}
+                        className="rounded border-input text-primary focus:ring-ring"
+                      />
+                      <span>Exibir {widget.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="settings-goals-layout">Layout padrão de Metas</Label>
+                <select
+                  id="settings-goals-layout"
+                  data-testid="settings-goals-layout-select"
+                  value={goalsLayout}
+                  onChange={(e) => setGoalsLayout(e.target.value as 'cards' | 'grid' | 'list')}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="cards">Cards</option>
+                  <option value="grid">Grid</option>
+                  <option value="list">Lista</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="settings-wallet-layout">Layout padrão de Carteira</Label>
+                <select
+                  id="settings-wallet-layout"
+                  data-testid="settings-wallet-layout-select"
+                  value={walletLayout}
+                  onChange={(e) => setWalletLayout(e.target.value as 'cards' | 'table' | 'grid')}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="cards">Cards</option>
+                  <option value="table">Tabela</option>
+                  <option value="grid">Grid</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="settings-home-goal-display">Exibição de metas na Home</Label>
+                <select
+                  id="settings-home-goal-display"
+                  data-testid="settings-home-goal-display-select"
+                  value={homeGoalDisplay}
+                  onChange={(e) => setHomeGoalDisplay(e.target.value as 'value' | 'shares' | 'both')}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="value">Valor (R$)</option>
+                  <option value="shares">Quantidade de cotas/ações</option>
+                  <option value="both">Ambos</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-border pt-4 mt-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <User className="size-4 text-primary" />
+              <h3 className="text-sm font-semibold">Perfil Local &amp; PIN de Acesso</h3>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="settings-owner-name">Seu Nome / Apelido</Label>
+                <Input
+                  id="settings-owner-name"
+                  data-testid="settings-owner-name"
+                  value={ownerDisplayName}
+                  onChange={(e) => setOwnerDisplayName(e.target.value)}
+                  placeholder="Ex.: Investidor"
+                  maxLength={120}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="settings-owner-email">E-mail local (opcional)</Label>
+                <Input
+                  id="settings-owner-email"
+                  data-testid="settings-owner-email"
+                  value={ownerEmailLocal}
+                  onChange={(e) => setOwnerEmailLocal(e.target.value)}
+                  placeholder="exemplo@email.com"
+                  maxLength={160}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="settings-new-pin">Novo PIN / Senha Local (opcional)</Label>
+                <Input
+                  id="settings-new-pin"
+                  data-testid="settings-new-pin"
+                  type="password"
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value)}
+                  placeholder="Deixe em branco para manter"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="settings-confirm-pin">Confirmar PIN / Senha Local</Label>
+                <Input
+                  id="settings-confirm-pin"
+                  data-testid="settings-confirm-pin"
+                  type="password"
+                  value={confirmPin}
+                  onChange={(e) => setConfirmPin(e.target.value)}
+                  placeholder="Confirme o PIN"
+                />
+              </div>
+            </div>
+            {pinMessage ? (
+              <p className="text-xs font-medium text-positive">{pinMessage}</p>
+            ) : null}
           </div>
 
           {settingsError ? (
