@@ -649,4 +649,159 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
     expect(evalFull.challenge.minOpenCellValue).toBe('3.00');
     expect(evalFull.challenge.invariantSatisfied).toBe(true);
   });
+
+  it('v1.1c-hardening: TWR end-of-day withdrawal, subperiod initialValue, DIVIDEND_CREDIT fallback, XIRR zero filter & CDI dedup', () => {
+    // End-of-day withdrawal after +10% gain preserves +10% return without collapsing to 0
+    const gainThenFullOut = computeTWR([
+      { date: asCivilDate('2026-01-01'), endValue: '100.00', externalCashFlow: '100.00' },
+      { date: asCivilDate('2026-01-02'), endValue: '0.00', externalCashFlow: '-110.00' },
+    ]);
+    expect(gainThenFullOut.totalReturn.times(100).toFixed(2)).toBe('10.00');
+    expect(gainThenFullOut.finalQuota.toFixed(2)).toBe('110.00');
+
+    // Loss + full withdrawal preserves -10% (quota 90.00, never 0.00)
+    const lossThenFullOut = computeTWR([
+      { date: asCivilDate('2026-01-01'), endValue: '100.00', externalCashFlow: '100.00' },
+      { date: asCivilDate('2026-01-02'), endValue: '0.00', externalCashFlow: '-90.00' },
+    ]);
+    expect(lossThenFullOut.totalReturn.times(100).toFixed(2)).toBe('-10.00');
+    expect(lossThenFullOut.finalQuota.toFixed(2)).toBe('90.00');
+
+    // Subperiod with initialValue seeds prevEndValue before first point
+    const subperiod = computeTWR(
+      [{ date: asCivilDate('2026-02-01'), endValue: '105.00', externalCashFlow: '0' }],
+      '100.00',
+    );
+    expect(subperiod.totalReturn.times(100).toFixed(2)).toBe('5.00');
+
+    // DIVIDEND_CREDIT-only cashLedger MUST NOT suppress orders fallback
+    const dividendOnlyLedger = [
+      {
+        id: 'd1',
+        date: asCivilDate('2026-02-01'),
+        type: 'DIVIDEND_CREDIT' as const,
+        amount: asDecimalString('5.00'),
+      },
+    ];
+    const orders = [
+      {
+        id: 'o1',
+        assetId: asAssetId('a1'),
+        date: asCivilDate('2026-01-05'),
+        side: 'BUY' as const,
+        qty: asDecimalString('10'),
+        unitPrice: asDecimalString('10.00'),
+        fees: asDecimalString('0.00'),
+        isEstimatedPrice: false,
+        fundedBy: 'NEW_CASH' as const,
+      },
+    ];
+    expect(computeNetExternalCashFlow(dividendOnlyLedger, orders).toFixed(2)).toBe('100.00');
+    const evo = computeMonthlyEvolution({
+      cashLedger: dividendOnlyLedger,
+      orders,
+      dividends: [],
+    });
+    expect(evo[0]?.netExternalContributedCumulative).toBe('100.00');
+
+    // XIRR ignores zero-amount flows so they cannot inflate horizonDays
+    const xirrZeroFiltered = computeXIRR([
+      { date: asCivilDate('2025-01-01'), amount: '0.00' },
+      { date: asCivilDate('2026-01-01'), amount: '-100.00' },
+      { date: asCivilDate('2026-01-10'), amount: '105.00' },
+    ]);
+    expect(xirrZeroFiltered.horizonDays).toBe(9);
+    expect(xirrZeroFiltered.reason).toBe('HORIZON_UNDER_30_DAYS');
+
+    // CDI Base 100 deduplicates repeated dates
+    const cdiDedup = computeCdiBase100([
+      { date: asCivilDate('2026-01-02'), value: asDecimalString('0.10') },
+      { date: asCivilDate('2026-01-02'), value: asDecimalString('0.05') },
+      { date: asCivilDate('2026-01-03'), value: asDecimalString('0.05') },
+    ]);
+    expect(cdiDedup).toHaveLength(2);
+    expect(cdiDedup[1]!.base100.toFixed(6)).toBe('100.100025');
+  });
+
+  it('v1.1c-hardening: challenge invariant excludes internal INVESTMENT_CASH <-> INVESTMENT_CASH transfers', () => {
+    const evalState = portfolioEvaluator.evaluate({
+      portfolio: {
+        id: 'p-int-trf',
+        name: 'Internal Transfer Test',
+        goalMode: 'percentage',
+        toleranceBandPct: asDecimalString('3'),
+        currency: 'BRL',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-12-23T00:00:00Z',
+      },
+      assets: [],
+      cashLedger: [
+        {
+          id: 'real-dep',
+          date: asCivilDate('2026-01-01'),
+          type: 'DEPOSIT',
+          amount: asDecimalString('10.00'),
+          piggyBankId: 'cash-a',
+        },
+        {
+          id: 'xfer-out',
+          date: asCivilDate('2026-01-02'),
+          type: 'WITHDRAWAL',
+          amount: asDecimalString('10.00'),
+          piggyBankId: 'cash-a',
+          linkedTransferId: 'int-1',
+        },
+        {
+          id: 'xfer-in',
+          date: asCivilDate('2026-01-02'),
+          type: 'DEPOSIT',
+          amount: asDecimalString('10.00'),
+          piggyBankId: 'cash-b',
+          linkedTransferId: 'int-1',
+        },
+      ],
+      contributionSessions: [],
+      orders: [],
+      corporateActions: [],
+      dividends: [],
+      challenge: {
+        enabled: true,
+        preset: 'custom',
+        cycleNumber: 1,
+        enforceFloorRule: true,
+        cells: [
+          {
+            id: 1,
+            nominalValue: asDecimalString('15.00'), // > real R$ 10.00 deposit (only satisfied if internal pair were double-counted!)
+            status: 'COMPLETED',
+          },
+        ],
+      },
+      customGoals: [],
+      piggyBanks: [
+        {
+          id: 'cash-a',
+          name: 'Cash A',
+          scope: 'INVESTMENT_CASH',
+          category: 'INVESTMENT_RESERVE',
+          isDefaultInvestmentCash: true,
+          allowTemporaryOverdraft: false,
+          archived: false,
+        },
+        {
+          id: 'cash-b',
+          name: 'Cash B',
+          scope: 'INVESTMENT_CASH',
+          category: 'INVESTMENT_RESERVE',
+          allowTemporaryOverdraft: false,
+          archived: false,
+        },
+      ],
+      custodyPools: [],
+      piggyBankEntries: [],
+      appliedPatches: [],
+    });
+
+    expect(evalState.challenge.invariantSatisfied).toBe(false);
+  });
 });

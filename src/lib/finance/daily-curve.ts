@@ -25,6 +25,7 @@ import {
   addDaysToCivilDate,
   compareCivilDates,
   daysBetweenCivilDates,
+  getCivilDateMonth,
   getTodayCivilDateSaoPaulo,
   roundDecimal,
   toDecimalString,
@@ -49,6 +50,7 @@ export const DEFAULT_SYNTHETIC_IBOV_ANNUAL_PCT = '10';
 export const DEFAULT_SYNTHETIC_CDI_ANNUAL_PCT = '10.5';
 export const DEFAULT_SYNTHETIC_IPCA_ANNUAL_PCT = '4';
 export const BUSINESS_DAYS_PER_YEAR = 252;
+export const CALENDAR_DAYS_PER_YEAR = 365;
 
 export type DailyCurveBenchmarkSource =
   | 'PROVIDED_SERIES'
@@ -180,7 +182,6 @@ function findEarliestEventDate(state: PortfolioState): CivilDate | null {
   for (const entry of state.cashLedger) consider(entry.date);
   for (const dividend of state.dividends) consider(dividend.payDate);
   for (const action of state.corporateActions) consider(action.date);
-  for (const entry of state.piggyBankEntries) consider(entry.date);
   return earliest;
 }
 
@@ -203,12 +204,10 @@ interface AssetPriceCursor {
   bars: Array<{ date: CivilDate; price: Decimal }>;
   pointer: number;
   currentFromBar: Decimal | null;
-  fallbackQuotePrice: Decimal | null;
 }
 
 function buildPriceCursors(
   state: PortfolioState,
-  market: MarketContext | undefined,
   options: BuildDailyCurveOptions,
 ): Map<string, AssetPriceCursor> {
   const cursors = new Map<string, AssetPriceCursor>();
@@ -225,25 +224,19 @@ function buildPriceCursors(
         if (price.gt(ZERO)) bars.push({ date: bar.date, price });
       }
     }
-    const quote = market?.quotes[asset.ticker];
-    const fallbackQuotePrice =
-      quote?.price !== undefined && D(quote.price).gt(ZERO)
-        ? D(quote.price)
-        : null;
 
     cursors.set(asset.id, {
       asset,
       bars,
       pointer: -1,
-      currentFromBar: bars.length > 0 ? bars[0]!.price : null,
-      fallbackQuotePrice,
+      currentFromBar: null,
     });
   }
 
   return cursors;
 }
 
-function priceForDay(cursor: AssetPriceCursor, date: CivilDate): Decimal {
+function priceFromBarsForDay(cursor: AssetPriceCursor, date: CivilDate): Decimal | null {
   while (
     cursor.pointer + 1 < cursor.bars.length &&
     compareCivilDates(cursor.bars[cursor.pointer + 1]!.date, date) <= 0
@@ -251,9 +244,61 @@ function priceForDay(cursor: AssetPriceCursor, date: CivilDate): Decimal {
     cursor.pointer += 1;
     cursor.currentFromBar = cursor.bars[cursor.pointer]!.price;
   }
-  if (cursor.currentFromBar !== null) return cursor.currentFromBar;
-  if (cursor.fallbackQuotePrice !== null) return cursor.fallbackQuotePrice;
-  return ZERO;
+  return cursor.currentFromBar;
+}
+
+function resolveHoldingsValueForDay(params: {
+  portfolioAssets: ReadonlyArray<AssetConfig>;
+  cursors: Map<string, AssetPriceCursor>;
+  state: PortfolioState;
+  market: MarketContext | undefined;
+  date: CivilDate;
+  allowQuoteFallback: boolean;
+}): { holdingsValue: Decimal; classValues: Map<AssetClass, Decimal> } {
+  const { portfolioAssets, cursors, state, market, date, allowQuoteFallback } = params;
+  let holdingsValue = ZERO;
+  const classValues = new Map<AssetClass, Decimal>();
+
+  for (const asset of portfolioAssets) {
+    const cursor = cursors.get(asset.id);
+    if (!cursor) continue;
+    const position = computeAssetPosition({
+      asset,
+      orders: state.orders,
+      corporateActions: state.corporateActions,
+      dividends: state.dividends,
+      asOfDate: date,
+    });
+    if (position.qty.lte(ZERO)) continue;
+
+    const barPrice = priceFromBarsForDay(cursor, date);
+    let value: Decimal;
+    if (barPrice !== null && barPrice.gt(ZERO)) {
+      value = position.qty.times(barPrice);
+    } else if (allowQuoteFallback) {
+      const quote =
+        market?.quotes[position.activeTicker] ?? market?.quotes[asset.ticker];
+      const quotePrice =
+        quote?.price !== undefined && D(quote.price).gt(ZERO)
+          ? D(quote.price)
+          : null;
+      value =
+        quotePrice !== null
+          ? position.qty.times(quotePrice)
+          : position.fiscalCostBasis;
+    } else {
+      // Avoid look-ahead bias on historical dates prior to first bar (e.g. pre-SPLIT).
+      value = position.fiscalCostBasis;
+    }
+
+    holdingsValue = holdingsValue.plus(value);
+    classValues.set(
+      asset.assetClass,
+      (classValues.get(asset.assetClass) ?? ZERO).plus(value),
+    );
+  }
+
+  return { holdingsValue, classValues };
 }
 
 interface RawDailyRow {
@@ -271,38 +316,11 @@ function buildRawDailyRows(
   options: BuildDailyCurveOptions,
   startDate: CivilDate,
   endDate: CivilDate,
-): RawDailyRow[] {
-  const cursors = buildPriceCursors(state, market, options);
+): { rows: RawDailyRow[]; initialEquity: Decimal } {
+  const cursors = buildPriceCursors(state, options);
   const portfolioAssets = state.assets.filter(
     (asset) => asset.status === 'portfolio',
   );
-
-  const ordersByDate = new Map<string, Array<{ assetId: string; unitPrice: string; sequence: number }>>();
-  for (const order of state.orders) {
-    const list = ordersByDate.get(order.date) ?? [];
-    list.push({
-      assetId: order.assetId,
-      unitPrice: order.unitPrice,
-      sequence: order.sequence ?? 0,
-    });
-    ordersByDate.set(order.date, list);
-  }
-  for (const list of ordersByDate.values()) {
-    list.sort((a, b) => a.sequence - b.sequence);
-  }
-
-  const lastOrderPriceByAsset = new Map<string, Decimal>();
-  // Seed with orders strictly before the requested start date.
-  const preStartOrders = state.orders
-    .filter((order) => compareCivilDates(order.date, startDate) < 0)
-    .sort((a, b) => {
-      const dateCmp = compareCivilDates(a.date, b.date);
-      if (dateCmp !== 0) return dateCmp;
-      return (a.sequence ?? 0) - (b.sequence ?? 0);
-    });
-  for (const order of preStartOrders) {
-    lastOrderPriceByAsset.set(order.assetId, D(order.unitPrice));
-  }
 
   const previousDay = addDaysToCivilDate(startDate, -1);
   let previousCumulativeExternal = computeNetExternalCashFlow(
@@ -311,44 +329,31 @@ function buildRawDailyRows(
     previousDay,
   );
 
+  // Seed initial equity at startDate - 1 (no quote look-ahead on prior days).
+  const initialHoldings = resolveHoldingsValueForDay({
+    portfolioAssets,
+    cursors,
+    state,
+    market,
+    date: previousDay,
+    allowQuoteFallback: false,
+  });
+  const initialCash = computeCashBalance(state.cashLedger, previousDay);
+  const initialEquity = initialHoldings.holdingsValue.plus(initialCash);
+
   const totalDays = Math.max(0, daysBetweenCivilDates(startDate, endDate));
   const rows: RawDailyRow[] = [];
 
   for (let offset = 0; offset <= totalDays; offset++) {
     const date = addDaysToCivilDate(startDate, offset);
-
-    const todayOrders = ordersByDate.get(date);
-    if (todayOrders) {
-      for (const order of todayOrders) {
-        lastOrderPriceByAsset.set(order.assetId, D(order.unitPrice));
-      }
-    }
-
-    let holdingsValue = ZERO;
-    const classValues = new Map<AssetClass, Decimal>();
-
-    for (const asset of portfolioAssets) {
-      const cursor = cursors.get(asset.id);
-      if (!cursor) continue;
-      const position = computeAssetPosition({
-        asset,
-        orders: state.orders,
-        corporateActions: state.corporateActions,
-        dividends: state.dividends,
-        asOfDate: date,
-      });
-      if (position.qty.lte(ZERO)) continue;
-      const fromBarsOrQuote = priceForDay(cursor, date);
-      const price = fromBarsOrQuote.gt(ZERO)
-        ? fromBarsOrQuote
-        : (lastOrderPriceByAsset.get(asset.id) ?? ZERO);
-      const value = position.qty.times(price);
-      holdingsValue = holdingsValue.plus(value);
-      classValues.set(
-        asset.assetClass,
-        (classValues.get(asset.assetClass) ?? ZERO).plus(value),
-      );
-    }
+    const { holdingsValue, classValues } = resolveHoldingsValueForDay({
+      portfolioAssets,
+      cursors,
+      state,
+      market,
+      date,
+      allowQuoteFallback: date === endDate,
+    });
 
     const cashBalance = computeCashBalance(state.cashLedger, date);
     const equity = holdingsValue.plus(cashBalance);
@@ -370,7 +375,7 @@ function buildRawDailyRows(
     });
   }
 
-  return rows;
+  return { rows, initialEquity };
 }
 
 interface BenchmarkCurves {
@@ -401,7 +406,7 @@ function annualizedCompoundedBase100(
   const annualRate = D(annualPct).div(HUNDRED);
   const factor = ONE.plus(annualRate);
   if (factor.lte(ZERO)) return ZERO_BASE;
-  const exponent = D(elapsedDays).div(D(BUSINESS_DAYS_PER_YEAR));
+  const exponent = D(elapsedDays).div(D(CALENDAR_DAYS_PER_YEAR));
   return HUNDRED.times(factor.pow(exponent));
 }
 
@@ -469,8 +474,13 @@ function buildBenchmarkCurves(
   let ipcaSource: DailyCurveBenchmarkSource;
   let officialIpcaUntilLabel: string | null = null;
   if (benchmarkData.ipcaMonthly && benchmarkData.ipcaMonthly.length > 0) {
+    const startMonth = getCivilDateMonth(startDate);
     const sorted = [...benchmarkData.ipcaMonthly]
-      .filter((point) => compareCivilDates(point.date, endDate) <= 0)
+      .filter(
+        (point) =>
+          compareCivilDates(point.date, endDate) <= 0 &&
+          getCivilDateMonth(point.date) >= startMonth,
+      )
       .sort((a, b) => compareCivilDates(a.date, b.date));
     ipca = [];
     let factor = ONE;
@@ -478,6 +488,13 @@ function buildBenchmarkCurves(
     let pointer = 0;
     let currentBase = ZERO_BASE;
     for (const date of dates) {
+      if (date === startDate && baseline === null) {
+        // Keep Base 100 anchored at 100.0000 on startDate without swallowing
+        // the startDate month's BCB YYYY-MM-01 observation into the baseline.
+        baseline = factor;
+        ipca.push(ZERO_BASE);
+        continue;
+      }
       while (
         pointer < sorted.length &&
         compareCivilDates(sorted[pointer]!.date, date) <= 0
@@ -485,7 +502,7 @@ function buildBenchmarkCurves(
         factor = factor.times(ONE.plus(D(sorted[pointer]!.value).div(HUNDRED)));
         pointer += 1;
       }
-      if (date === startDate || baseline === null) {
+      if (baseline === null) {
         baseline = factor;
       }
       currentBase = HUNDRED.times(factor.div(baseline));
@@ -510,10 +527,9 @@ function buildBenchmarkCurves(
       macro?.ipca12m.value !== undefined
     ) {
       const annualFactor = ONE.plus(D(macro.ipca12m.value).div(HUNDRED));
-      monthlyRatePct = annualFactor
-        .pow(D(ONE).div(D(12)))
-        .minus(ONE)
-        .times(HUNDRED);
+      monthlyRatePct = annualFactor.gt(ZERO)
+        ? annualFactor.pow(D(ONE).div(D(12))).minus(ONE).times(HUNDRED)
+        : ZERO;
       ipcaSource = 'MACRO_FALLBACK';
     } else {
       const annualFactor = ONE.plus(
@@ -521,16 +537,17 @@ function buildBenchmarkCurves(
           HUNDRED,
         ),
       );
-      monthlyRatePct = annualFactor
-        .pow(D(ONE).div(D(12)))
-        .minus(ONE)
-        .times(HUNDRED);
+      monthlyRatePct = annualFactor.gt(ZERO)
+        ? annualFactor.pow(D(ONE).div(D(12))).minus(ONE).times(HUNDRED)
+        : ZERO;
       ipcaSource = 'SYNTHETIC_FALLBACK';
     }
     const monthlyFactor = ONE.plus(monthlyRatePct.div(HUNDRED));
+    const daysPerMonth = D(365).div(D(12));
     ipca = dates.map((date) => {
+      if (monthlyFactor.lte(ZERO)) return ZERO_BASE;
       const elapsed = daysBetweenCivilDates(firstDate, date);
-      const exponent = D(elapsed).div(D(30));
+      const exponent = D(elapsed).div(daysPerMonth);
       return HUNDRED.times(monthlyFactor.pow(exponent));
     });
   }
@@ -563,7 +580,7 @@ export function buildDailyEquityCurve(
     startDate = endDate;
   }
 
-  const rawRows = buildRawDailyRows(
+  const { rows: rawRows, initialEquity } = buildRawDailyRows(
     state,
     market,
     options,
@@ -572,13 +589,14 @@ export function buildDailyEquityCurve(
   );
   const dates = rawRows.map((row) => row.date);
 
-  // TWR quota method over daily equity + external cash flows.
+  // TWR quota method over daily equity + external cash flows, seeded with initialEquity for subperiods.
   const twr = computeTWR(
     rawRows.map((row) => ({
       date: row.date,
       endValue: row.equity,
       externalCashFlow: row.externalCashFlow,
     })),
+    options.startDate !== undefined ? initialEquity : undefined,
   );
 
   const benchmarks = buildBenchmarkCurves(
@@ -632,6 +650,12 @@ export function buildDailyEquityCurve(
 
   // MWR / XIRR from external cash flows (outflows negative) + terminal equity.
   const xirrFlows: Array<{ date: CivilDate; amount: Decimal }> = [];
+  if (options.startDate !== undefined && initialEquity.gt(ZERO)) {
+    xirrFlows.push({
+      date: addDaysToCivilDate(startDate, -1),
+      amount: initialEquity.neg(),
+    });
+  }
   for (const row of rawRows) {
     if (row.externalCashFlow.gt(ZERO)) {
       xirrFlows.push({ date: row.date, amount: row.externalCashFlow.neg() });

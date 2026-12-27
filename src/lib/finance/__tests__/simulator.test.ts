@@ -629,4 +629,91 @@ describe('Rebalancing & Contribution Simulator (Official Spec Tests #20–#24 + 
       { numRuns: 75 },
     );
   });
+
+  it('v1.1c-hardening: supports goalBasis VALUE/SHARES/NONE, targetShares & pt-BR R$ formatting', () => {
+    const state = makeBaseState({
+      assets: [
+        {
+          id: asAssetId('a-val'),
+          ticker: asTickerSymbol('VALU4'),
+          tickerHistory: [],
+          assetClass: 'STOCK',
+          status: 'portfolio',
+          valuationProfile: 'STOCK_DIVIDEND',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: asDecimalString('0'),
+          goalBasis: 'VALUE',
+          targetFixedAmount: asDecimalString('1500.00'),
+          priorityOrder: 1,
+        },
+        {
+          id: asAssetId('a-shr'),
+          ticker: asTickerSymbol('SHAR4'),
+          tickerHistory: [],
+          assetClass: 'STOCK',
+          status: 'portfolio',
+          valuationProfile: 'STOCK_DIVIDEND',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: asDecimalString('0'),
+          goalBasis: 'SHARES',
+          targetShares: asDecimalString('3'),
+          priorityOrder: 2,
+        },
+        {
+          id: asAssetId('a-non'),
+          ticker: asTickerSymbol('NONE4'),
+          tickerHistory: [],
+          assetClass: 'STOCK',
+          status: 'portfolio',
+          valuationProfile: 'STOCK_DIVIDEND',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: asDecimalString('50'),
+          goalBasis: 'NONE',
+          priorityOrder: 3,
+        },
+      ],
+      orders: [],
+      cashLedger: [],
+    });
+
+    const market: MarketContext = {
+      asOfDate: asCivilDate('2026-12-23'),
+      quotes: {
+        VALU4: {
+          ticker: asTickerSymbol('VALU4'),
+          currency: 'BRL',
+          price: asDecimalString('100.00'),
+          freshness: { source: 'DEMO_FIXTURE', fetchedAt: '2026-12-23T12:00:00Z', isStale: false },
+        },
+        SHAR4: {
+          ticker: asTickerSymbol('SHAR4'),
+          currency: 'BRL',
+          price: asDecimalString('50.00'),
+          freshness: { source: 'DEMO_FIXTURE', fetchedAt: '2026-12-23T12:00:00Z', isStale: false },
+        },
+        NONE4: {
+          ticker: asTickerSymbol('NONE4'),
+          currency: 'BRL',
+          price: asDecimalString('20.00'),
+          freshness: { source: 'DEMO_FIXTURE', fetchedAt: '2026-12-23T12:00:00Z', isStale: false },
+        },
+      },
+    };
+
+    const plan = portfolioEvaluator.simulateContribution(
+      state,
+      { newCashAmount: asDecimalString('2000.00'), useCashBalance: false, feeBufferPct: asDecimalString('0') },
+      market,
+    );
+
+    const valAlloc = plan.allocations.find((a) => a.ticker === 'VALU4')!;
+    const shrAlloc = plan.allocations.find((a) => a.ticker === 'SHAR4')!;
+    expect(valAlloc.qty).toBe(15);
+    expect(valAlloc.reason).toContain('R$ 1.500,00');
+    expect(shrAlloc.qty).toBe(3);
+    expect(plan.allocations.find((a) => a.ticker === 'NONE4')).toBeUndefined();
+    expect(
+      plan.skippedAssets.find((s) => s.ticker === 'NONE4')?.reason,
+    ).toBe('GOAL_COMPLETED');
+  });
 });

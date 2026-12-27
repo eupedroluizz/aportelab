@@ -176,33 +176,30 @@ export function evaluateBazin(params: EvaluateBazinParams): BazinEvaluation {
     isGrossEstimate = false;
   } else {
     const preferredBasis = asset.valuationRule.bazinBasis ?? 'AVG_5Y';
-    const usedMarketSource =
-      (preferredBasis === 'AVG_5Y' && netDpaAvg5y === undefined) ||
-      (preferredBasis === 'TTM_12M' && netDpaTtm12m === undefined);
 
     if (preferredBasis === 'AVG_5Y') {
       if (avg5yRaw !== null) {
         dpaBase = avg5yRaw;
         basisUsed = 'AVG_5Y';
         isGrossEstimate =
-          netDpaAvg5y === undefined && Boolean(fundamentals?.isGrossDividendEstimate);
+          netDpaAvg5y == null && Boolean(fundamentals?.isGrossDividendEstimate);
       } else if (ttm12mRaw !== null) {
         dpaBase = ttm12mRaw;
         basisUsed = 'TTM_12M';
         isGrossEstimate =
-          netDpaTtm12m === undefined && Boolean(fundamentals?.isGrossDividendEstimate);
+          netDpaTtm12m == null && Boolean(fundamentals?.isGrossDividendEstimate);
       }
     } else {
       if (ttm12mRaw !== null) {
         dpaBase = ttm12mRaw;
         basisUsed = 'TTM_12M';
         isGrossEstimate =
-          usedMarketSource && Boolean(fundamentals?.isGrossDividendEstimate);
+          netDpaTtm12m == null && Boolean(fundamentals?.isGrossDividendEstimate);
       } else if (avg5yRaw !== null) {
         dpaBase = avg5yRaw;
         basisUsed = 'AVG_5Y';
         isGrossEstimate =
-          netDpaAvg5y === undefined && Boolean(fundamentals?.isGrossDividendEstimate);
+          netDpaAvg5y == null && Boolean(fundamentals?.isGrossDividendEstimate);
       }
     }
   }

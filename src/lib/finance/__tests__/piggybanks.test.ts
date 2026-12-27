@@ -902,7 +902,7 @@ describe('piggybanks engine', () => {
       date: '2026-01-01',
       personalBalanceDecimalString: '50.00',
       investmentCashBalanceDecimalString: '100.00',
-      consolidatedBalanceDecimalString: '205.00',
+      consolidatedBalanceDecimalString: '150.00',
     });
     // p1: 50 + 5 - 10 =45; p2: 20 + 9 + 5 - 3 =31 -> personal 76; investment 80; unallocated pool = 100 - 45 = 55
     expect(series[2]?.personalBalance.toFixed(2)).toBe('76.00');
@@ -977,5 +977,122 @@ describe('piggybanks engine', () => {
     expect(pool.daysUntilPromoEnd).toBe(193);
     expect(D(pool.virtualSum).plus(D(pool.unallocatedYield)).toFixed(2)).toBe('3185.50');
     expect(ZERO.eq(0)).toBe(true);
+  });
+
+  it('v1.1c-hardening: pool isolation, archived/rounding/trajectory guards, nonce IDs <= 128, lastReconciledAt evolution & custom default cash ID', () => {
+    const customDefaultCashId = 'custom-caixa-padrao';
+    const longIdA = 'pb-' + 'a'.repeat(80);
+    const longIdB = 'pb-' + 'b'.repeat(80);
+
+    const state = makeState({
+      piggyBanks: [
+        makeBank({
+          id: customDefaultCashId,
+          scope: 'INVESTMENT_CASH',
+          isDefaultInvestmentCash: true,
+          category: 'INVESTMENT_RESERVE',
+          custodyPoolId: 'pool-bad', // must be ignored in pool evaluation
+        }),
+        makeBank({ id: 'archived-pb', archived: true }),
+        makeBank({
+          id: 'strict-pb',
+          allowedIncomeKinds: ['FIXED_RECURRING'],
+          custodyPoolId: 'pool-ok',
+        }),
+        makeBank({ id: longIdA, custodyPoolId: 'pool-ok' }),
+        makeBank({ id: longIdB, custodyPoolId: 'pool-ok' }),
+      ],
+      custodyPools: [
+        makePool({ id: 'pool-bad', lastReportedRealBalance: asDecimalString('100.00') }),
+        makePool({
+          id: 'pool-ok',
+          lastReportedRealBalance: asDecimalString('250.00'),
+          lastReconciledAt: asCivilDate('2026-01-15'),
+        }),
+      ],
+      cashLedger: [cash('c1', '2026-01-01', 'DEPOSIT', '150.00')],
+      piggyBankEntries: [
+        pbe('e1', 'strict-pb', 'DEPOSIT', '100.00', '2026-01-01'),
+        pbe('e2', 'strict-pb', 'WITHDRAWAL', '80.00', '2026-01-20'),
+        pbe('e3', longIdA, 'DEPOSIT', '100.00', '2026-01-01'),
+      ],
+    });
+
+    // Uses custom default INVESTMENT_CASH id
+    expect(computePiggyBankBalance(state, customDefaultCashId).toFixed(2)).toBe('150.00');
+
+    // Excludes INVESTMENT_CASH from CustodyPool.subBanks
+    const ev = evaluatePiggyBanks(state, asCivilDate('2026-01-31'));
+    expect(ev.custodyPools.find((p) => p.pool.id === 'pool-bad')?.subBanks).toHaveLength(0);
+
+    // Rejects archived, rounding to 0.00, INVESTMENT_CASH with custodyPoolId, and TRANSFER_IN disallowed
+    expect(
+      validatePiggyBankEntry(state, { piggyBankId: 'archived-pb', type: 'DEPOSIT', amount: '10.00' }).valid,
+    ).toBe(false);
+    expect(
+      validatePiggyBankEntry(state, { piggyBankId: 'strict-pb', type: 'DEPOSIT', amount: '0.004', originKind: 'FIXED_RECURRING' }).valid,
+    ).toBe(false);
+    expect(
+      validatePiggyBankEntry(state, { piggyBankId: customDefaultCashId, type: 'DEPOSIT', amount: '10.00', custodyPoolId: 'pool-bad' }).valid,
+    ).toBe(false);
+    expect(
+      validatePiggyBankEntry(state, { piggyBankId: 'strict-pb', type: 'TRANSFER_IN', amount: '10.00' }).valid,
+    ).toBe(false);
+
+    // Chronological trajectory: withdrawing 50 on 2026-01-10 leaves 50, then 2026-01-20 withdrawal of 80 drives it to -30!
+    expect(
+      validatePiggyBankEntry(state, {
+        piggyBankId: 'strict-pb',
+        type: 'WITHDRAWAL',
+        amount: '50.00',
+        date: asCivilDate('2026-01-10'),
+      }).valid,
+    ).toBe(false);
+
+    // Long IDs preserve suffixes, stay <= 128 chars, generate unique nonces, and set originKind: TRANSFER
+    const t1 = buildTransferEntries({
+      state,
+      sourcePiggyBankId: longIdA,
+      destinationPiggyBankId: longIdB,
+      amount: '10.00',
+      date: asCivilDate('2026-01-10'),
+    });
+    const t2 = buildTransferEntries({
+      state,
+      sourcePiggyBankId: longIdA,
+      destinationPiggyBankId: longIdB,
+      amount: '10.00',
+      date: asCivilDate('2026-01-10'),
+    });
+    expect(t1.linkedTransferId).not.toBe(t2.linkedTransferId);
+    expect(t1.piggyBankEntries[0]?.id.endsWith('-out')).toBe(true);
+    expect(t1.piggyBankEntries[1]?.id.endsWith('-in')).toBe(true);
+    expect(t1.piggyBankEntries[0]!.id.length).toBeLessThanOrEqual(128);
+    expect(t1.piggyBankEntries[0]?.originKind).toBe('TRANSFER');
+    expect(t1.piggyBankEntries[0]?.custodyPoolId).toBe('pool-ok');
+
+    // Pool reconciliation preserves -1/-2 suffixes with long prefix and stays <= 128 chars
+    const rec = buildPoolReconciliationPlan({
+      state,
+      custodyPoolId: 'pool-ok',
+      newReportedRealBalance: '250.00',
+      date: asCivilDate('2026-01-20'),
+      entryIdPrefix: 'prefix-' + 'x'.repeat(125),
+      allocations: [
+        { piggyBankId: 'strict-pb', amount: '10.00' },
+        { piggyBankId: longIdA, amount: '10.00' },
+      ],
+    });
+    expect(rec.entries[0]?.id.endsWith('-1')).toBe(true);
+    expect(rec.entries[1]?.id.endsWith('-2')).toBe(true);
+    expect(rec.entries[0]!.id.length).toBeLessThanOrEqual(128);
+    expect(rec.entries[1]!.id.length).toBeLessThanOrEqual(128);
+
+    // Evolution series applies unallocatedYield ONLY on currentDate >= pool.lastReconciledAt
+    const evo = buildPiggyBankEvolutionSeries(state, asCivilDate('2026-01-20'));
+    const beforeRec = evo.find((p) => p.date === '2026-01-14')!;
+    const onRec = evo.find((p) => p.date === '2026-01-15')!;
+    expect(beforeRec.poolUnallocatedYield.toFixed(2)).toBe('0.00');
+    expect(onRec.poolUnallocatedYield.toFixed(2)).toBe('130.00');
   });
 });

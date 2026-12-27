@@ -109,23 +109,30 @@ describe('Action Patch engine', () => {
   it('rejects impossible calendar dates across operations', () => {
     const state = createDemoPortfolioState();
     for (const date of ['2026-02-31', '2026-04-31', '2025-02-29']) {
-      const patch = buildPatch([
-        {
-          op: 'ADD_ORDER',
-          ticker: 'BANK4',
-          date,
-          side: 'BUY',
-          qty: '1',
-          unitPrice: '8.42',
-          fees: '0.02',
-          isEstimatedPrice: false,
-          fundedBy: 'NEW_CASH',
-        },
-      ]);
+      const patch = {
+        schemaVersion: 1,
+        kind: 'aportelab.patch',
+        patchId: '2026-12-23T21-30-00Z-invalid-date',
+        createdAt: '2026-12-23T21:30:00Z',
+        authorAgent: 'TestAgent/Stub',
+        summary: 'Invalid date test',
+        operations: [
+          {
+            op: 'ADD_ORDER',
+            ticker: 'BANK4',
+            date,
+            side: 'BUY',
+            qty: '1',
+            unitPrice: '8.42',
+            fees: '0.02',
+            isEstimatedPrice: false,
+            fundedBy: 'NEW_CASH',
+          },
+        ],
+      } as unknown as ActionPatch;
       const report = simulatePatch(state, patch, evaluator);
       expect(report.isValid).toBe(false);
-      expect(report.rejectedCount).toBe(1);
-      expect(report.operations[0]?.error).toContain('real calendar date');
+      expect(report.warnings.join(' ')).toContain('Gregorian Civil Date');
     }
   });
 
@@ -447,14 +454,22 @@ describe('Action Patch engine', () => {
 
   it('does not apply or persist a rejected patch', async () => {
     const state = createDemoPortfolioState();
-    const patch = buildPatch([
-      {
-        op: 'ADD_CASH_ENTRY',
-        date: '2026-02-31',
-        type: 'DEPOSIT',
-        amount: '10.00',
-      },
-    ]);
+    const patch = {
+      schemaVersion: 1,
+      kind: 'aportelab.patch',
+      patchId: '2026-12-23T21-30-00Z-rejected',
+      createdAt: '2026-12-23T21:30:00Z',
+      authorAgent: 'TestAgent/Stub',
+      summary: 'Rejected test',
+      operations: [
+        {
+          op: 'ADD_CASH_ENTRY',
+          date: '2026-02-31',
+          type: 'DEPOSIT',
+          amount: '10.00',
+        },
+      ],
+    } as unknown as ActionPatch;
     const result = applyPatch(state, patch, evaluator);
     expect(result.report.isValid).toBe(false);
     expect(result.nextState).toEqual(state);
@@ -577,5 +592,183 @@ describe('Action Patch engine', () => {
     expect(lastPbe?.amount).toBe('100.00');
     expect(lastCash?.linkedTransferId).toBeDefined();
     expect(lastCash?.linkedTransferId).toBe(lastPbe?.linkedTransferId);
+    // Pool reportedRealBalance adjusted consistently (-100.00 on transfer out of pool)
+    const poolAfter = applied.nextState.custodyPools.find((p) => p.id === 'pool-test-cdi');
+    expect(poolAfter?.lastReportedRealBalance).toBe('425.00');
+    expect(lastPbe?.custodyPoolId).toBe('pool-test-cdi');
+    expect(lastPbe?.originKind).toBe('TRANSFER');
+  });
+
+  it('v1.1c-hardening: safe IDs, pool accounting consistency, archived/balance/trajectory guards & split-aware position checks', () => {
+    const state = createDemoPortfolioState();
+
+    // Schema rejects unsafe IDs on UPSERT_PIGGY_BANK and UPSERT_CUSTODY_POOL
+    expect(
+      ActionPatchSchema.safeParse({
+        schemaVersion: 3,
+        kind: 'aportelab.patch',
+        patchId: 'bad-id-1',
+        createdAt: '2026-12-23T21:30:00Z',
+        authorAgent: 'Test',
+        summary: 'Bad ID',
+        operations: [
+          {
+            op: 'UPSERT_PIGGY_BANK',
+            id: '../bad/id',
+            name: 'X',
+            scope: 'PERSONAL_GOAL',
+            category: 'PERSONAL_OBJECTIVE',
+          },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      ActionPatchSchema.safeParse({
+        schemaVersion: 3,
+        kind: 'aportelab.patch',
+        patchId: 'bad-id-2',
+        createdAt: '2026-12-23T21:30:00Z',
+        authorAgent: 'Test',
+        summary: 'Bad ID',
+        operations: [
+          {
+            op: 'UPSERT_CUSTODY_POOL',
+            id: 'pool with spaces',
+            name: 'X',
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    // Rejects custodyPoolId on INVESTMENT_CASH
+    const badPoolCash = simulatePatch(
+      state,
+      buildPatch([
+        {
+          op: 'UPSERT_CUSTODY_POOL',
+          id: 'pool-a',
+          name: 'Pool A',
+          lastReportedRealBalance: '0.00',
+        },
+        {
+          op: 'UPSERT_PIGGY_BANK',
+          id: 'inv-bad',
+          name: 'Inv Bad',
+          scope: 'INVESTMENT_CASH',
+          category: 'INVESTMENT_RESERVE',
+          custodyPoolId: 'pool-a',
+        },
+      ]),
+      evaluator,
+    );
+    expect(badPoolCash.isValid).toBe(false);
+    expect(badPoolCash.operations[1]?.error).toContain('INVESTMENT_CASH');
+
+    // Rejects archiving a piggy bank with balance != 0
+    const archiveNonZero = simulatePatch(
+      state,
+      buildPatch([
+        {
+          op: 'UPSERT_PIGGY_BANK',
+          id: 'pb-demo-emergency',
+          name: 'Emergência',
+          scope: 'PERSONAL_GOAL',
+          category: 'EMERGENCY_BUFFER',
+          archived: true,
+        },
+      ]),
+      evaluator,
+    );
+    expect(archiveNonZero.isValid).toBe(false);
+    expect(archiveNonZero.operations[0]?.error).toContain('non-zero');
+
+    // CustodyPool balance consistency across external deposit, internal pool transfer & yield credit
+    const poolSetup = applyPatch(
+      state,
+      buildPatch([
+        { op: 'UPSERT_CUSTODY_POOL', id: 'pool-x', name: 'Pool X', lastReportedRealBalance: '0.00' },
+        { op: 'UPSERT_PIGGY_BANK', id: 'sub-1', name: 'Sub 1', scope: 'PERSONAL_GOAL', category: 'EMERGENCY_BUFFER', custodyPoolId: 'pool-x', allowedIncomeKinds: ['EXTRA_VARIABLE', 'TRANSFER'] },
+        { op: 'UPSERT_PIGGY_BANK', id: 'sub-2', name: 'Sub 2', scope: 'PERSONAL_GOAL', category: 'PERSONAL_OBJECTIVE', custodyPoolId: 'pool-x', allowedIncomeKinds: ['TRANSFER'] },
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'sub-1', date: '2026-12-20', type: 'DEPOSIT', amount: '300.00', originKind: 'EXTRA_VARIABLE' },
+        { op: 'TRANSFER_PIGGY_BANK', fromPiggyBankId: 'sub-1', toPiggyBankId: 'sub-2', date: '2026-12-21', amount: '120.00' },
+        { op: 'RECONCILE_CUSTODY_POOL', custodyPoolId: 'pool-x', date: '2026-12-22', reportedRealBalance: '315.00', allocateToPiggyBankId: 'sub-1', allocateAmount: '15.00' },
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'sub-1', date: '2026-12-23', type: 'WITHDRAWAL', amount: '50.00' },
+      ]),
+      evaluator,
+    );
+    expect(poolSetup.report.isValid).toBe(true);
+    const poolX = poolSetup.nextState.custodyPools.find((p) => p.id === 'pool-x');
+    expect(poolX?.lastReportedRealBalance).toBe('265.00'); // 300 (same-pool transfer=0) + 15 yield - 50 withdrawal
+
+    // Rejects omitted originKind when allowedIncomeKinds is set, invalid pool, rounding to 0.00
+    const entryGuards = simulatePatch(
+      poolSetup.nextState,
+      buildPatch([
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'sub-1', date: '2026-12-23', type: 'DEPOSIT', amount: '10.00' },
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'sub-1', date: '2026-12-23', type: 'DEPOSIT', amount: '10.00', originKind: 'EXTRA_VARIABLE', custodyPoolId: 'ghost-pool' },
+        { op: 'ADD_PIGGY_BANK_ENTRY', piggyBankId: 'sub-1', date: '2026-12-23', type: 'DEPOSIT', amount: '0.004', originKind: 'EXTRA_VARIABLE' },
+      ]),
+      evaluator,
+    );
+    expect(entryGuards.rejectedCount).toBe(3);
+
+    // Rejects ADD_CASH_ENTRY withdrawal exceeding target INVESTMENT_CASH balance even when global cash is higher
+    const secondCash = applyPatch(
+      state,
+      buildPatch([
+        { op: 'UPSERT_PIGGY_BANK', id: 'cash-2', name: 'Caixa 2', scope: 'INVESTMENT_CASH', category: 'INVESTMENT_RESERVE' },
+        { op: 'ADD_CASH_ENTRY', date: '2026-12-20', type: 'DEPOSIT', amount: '20.00', piggyBankId: 'cash-2' },
+        { op: 'ADD_CASH_ENTRY', date: '2026-12-21', type: 'WITHDRAWAL', amount: '50.00', piggyBankId: 'cash-2' },
+      ]),
+      evaluator,
+    );
+    expect(secondCash.report.isValid).toBe(false);
+    expect(secondCash.report.operations[2]?.error).toContain('Caixa 2');
+
+    // Rejects RECONCILE_CUSTODY_POOL targeting an archived sub-bank
+    const archivedMemberState: PortfolioState = {
+      ...poolSetup.nextState,
+      piggyBanks: [
+        ...poolSetup.nextState.piggyBanks,
+        {
+          id: 'sub-arch',
+          name: 'Archived Sub',
+          scope: 'PERSONAL_GOAL',
+          category: 'PERSONAL_OBJECTIVE',
+          custodyPoolId: 'pool-x',
+          allowTemporaryOverdraft: false,
+          archived: true,
+        },
+      ],
+    };
+    const reconcileArchived = simulatePatch(
+      archivedMemberState,
+      buildPatch([
+        {
+          op: 'RECONCILE_CUSTODY_POOL',
+          custodyPoolId: 'pool-x',
+          date: '2026-12-24',
+          reportedRealBalance: '300.00',
+          allocateToPiggyBankId: 'sub-arch',
+          allocateAmount: '10.00',
+        },
+      ]),
+      evaluator,
+    );
+    expect(reconcileArchived.isValid).toBe(false);
+
+    // Split-aware positionQty: buy 10, SPLIT 2x -> sell 15 succeeds!
+    const splitSell = simulatePatch(
+      state,
+      buildPatch([
+        { op: 'UPSERT_ASSET', ticker: 'SPLT3', assetClass: 'STOCK', status: 'portfolio', valuationProfile: 'STOCK_DIVIDEND', valuationRule: { type: 'DCA_ONLY' }, targetWeightPct: '0' },
+        { op: 'ADD_ORDER', ticker: 'SPLT3', date: '2026-12-10', side: 'BUY', qty: '10', unitPrice: '20.00', fees: '0', isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+        { op: 'ADD_CORPORATE_ACTION', ticker: 'SPLT3', date: '2026-12-15', type: 'SPLIT', factor: '2' },
+        { op: 'ADD_ORDER', ticker: 'SPLT3', date: '2026-12-20', side: 'SELL', qty: '15', unitPrice: '11.00', fees: '0', isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+      ]),
+      evaluator,
+    );
+    expect(splitSell.isValid).toBe(true);
+    expect(splitSell.validCount).toBe(4);
   });
 });
