@@ -8,10 +8,10 @@ import { z } from 'zod';
 import {
   MAX_PATCH_OPERATIONS,
   PATCH_KIND,
-  SCHEMA_VERSION,
 } from '@/lib/domain/constants';
 import {
   AssetClassSchema,
+  AssetGoalBasisSchema,
   AssetIdSchema,
   AssetManualOverridesSchema,
   AssetStatusSchema,
@@ -20,6 +20,7 @@ import {
   ChallengePresetSchema,
   CivilDateSchema,
   CorporateActionTypeSchema,
+  CustomGoalTypeSchema,
   DividendTypeSchema,
   GoalModeSchema,
   IsoTimestampSchema,
@@ -64,6 +65,9 @@ export const UpsertAssetOpSchema = z.strictObject({
   valuationRule: ValuationRuleSchema,
   targetWeightPct: NonNegativeDecimalStringSchema,
   targetFixedAmount: NonNegativeDecimalStringSchema.optional(),
+  goalBasis: AssetGoalBasisSchema.optional(),
+  targetShares: NonNegativeDecimalStringSchema.optional(),
+  targetDate: CivilDateSchema.optional(),
   priorityOrder: z.number().int().min(1).optional(),
   phaseGroup: z.number().int().min(1).max(12).optional(),
   manualOverrides: AssetManualOverridesSchema.optional(),
@@ -195,6 +199,22 @@ export const SetManualOverridesOpSchema = z.strictObject({
   overrides: AssetManualOverridesSchema,
 });
 
+export const UpsertCustomGoalOpSchema = z.strictObject({
+  op: z.literal('UPSERT_CUSTOM_GOAL'),
+  id: z.string().min(1).max(128).optional(),
+  title: z.string().min(1).max(160),
+  type: CustomGoalTypeSchema,
+  targetAmount: PositiveDecimalStringSchema,
+  targetDate: CivilDateSchema.optional(),
+  assetClass: AssetClassSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const DeleteCustomGoalOpSchema = z.strictObject({
+  op: z.literal('DELETE_CUSTOM_GOAL'),
+  goalId: z.string().min(1).max(128),
+});
+
 export const PatchOperationSchema = z.discriminatedUnion('op', [
   UpsertAssetOpSchema,
   SetAssetStatusOpSchema,
@@ -209,10 +229,12 @@ export const PatchOperationSchema = z.discriminatedUnion('op', [
   ConfigureChallengeOpSchema,
   ToggleChallengeCellOpSchema,
   SetManualOverridesOpSchema,
+  UpsertCustomGoalOpSchema,
+  DeleteCustomGoalOpSchema,
 ]);
 
 export const ActionPatchSchema = z.strictObject({
-  schemaVersion: z.literal(SCHEMA_VERSION),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   kind: z.literal(PATCH_KIND),
   patchId: z.string().min(1).max(128),
   createdAt: IsoTimestampSchema,

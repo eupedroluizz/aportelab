@@ -304,11 +304,21 @@ export function evaluatePortfolio(
       actualWeightPct: roundMoney(actualWeight),
       targetWeightPct: roundMoney(targetWeight),
       weightDeviationPct: roundMoney(weightDeviation),
+      goalBasis: asset.goalBasis ?? 'WEIGHT',
       goalTargetAmount: roundMoney(goal.goalTargetAmount),
       remainingToGoalAmount: roundMoney(goal.remainingToGoalAmount),
       goalProgressPct: roundMoney(goal.goalProgressPct),
+      targetShares: asset.targetShares ?? null,
+      remainingSharesToGoal: estimatedRemainingShares,
       estimatedTargetShares,
       estimatedRemainingShares,
+      goalDeadline: {
+        targetDate: asset.targetDate ?? null,
+        daysRemaining: null,
+        monthsRemaining: null,
+        requiredMonthlyContribution: null,
+        paceStatus: 'NO_DEADLINE',
+      },
       valuation,
     };
 
@@ -351,6 +361,7 @@ export function evaluatePortfolio(
     totalTargetWeightPct: roundMoney(totalTargetWeightPct),
     targetWeightWarning,
     overallGoalProgressPct,
+    monthlyPassiveIncomeRunRate: roundMoney(ZERO),
   };
 
   const evolution = computeMonthlyEvolution({
@@ -369,6 +380,7 @@ export function evaluatePortfolio(
     watchlist,
     evolution,
     challenge,
+    customGoals: [],
   };
 }
 

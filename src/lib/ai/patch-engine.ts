@@ -24,6 +24,7 @@ import {
   type ChallengeCell,
   type CivilDate,
   type CorporateAction,
+  type CustomGoal,
   type DividendEvent,
   type Order,
   type PortfolioState,
@@ -347,6 +348,10 @@ function applyOperation(
       return applyToggleChallengeCell(draft, operation, context);
     case 'SET_MANUAL_OVERRIDES':
       return applySetManualOverrides(draft, operation);
+    case 'UPSERT_CUSTOM_GOAL':
+      return applyUpsertCustomGoal(draft, operation);
+    case 'DELETE_CUSTOM_GOAL':
+      return applyDeleteCustomGoal(draft, operation);
     default:
       throw new OperationRejected('Unsupported patch operation.');
   }
@@ -356,6 +361,9 @@ function applyUpsertAsset(
   draft: PortfolioState,
   operation: Extract<PatchOperation, { op: 'UPSERT_ASSET' }>,
 ): OperationOutcome {
+  if (operation.targetDate !== undefined) {
+    assertRealDate(operation.targetDate, 'targetDate');
+  }
   const targetWeight = new Decimal(operation.targetWeightPct);
   if (targetWeight.lt(0) || targetWeight.gt(100)) {
     throw new OperationRejected(
@@ -388,6 +396,11 @@ function applyUpsertAsset(
       ...(operation.targetFixedAmount !== undefined
         ? { targetFixedAmount: operation.targetFixedAmount }
         : {}),
+      ...(operation.goalBasis !== undefined ? { goalBasis: operation.goalBasis } : {}),
+      ...(operation.targetShares !== undefined
+        ? { targetShares: operation.targetShares }
+        : {}),
+      ...(operation.targetDate !== undefined ? { targetDate: operation.targetDate } : {}),
       ...(operation.priorityOrder !== undefined
         ? { priorityOrder: operation.priorityOrder }
         : {}),
@@ -428,6 +441,11 @@ function applyUpsertAsset(
     ...(operation.targetFixedAmount !== undefined
       ? { targetFixedAmount: operation.targetFixedAmount }
       : {}),
+    ...(operation.goalBasis !== undefined ? { goalBasis: operation.goalBasis } : {}),
+    ...(operation.targetShares !== undefined
+      ? { targetShares: operation.targetShares }
+      : {}),
+    ...(operation.targetDate !== undefined ? { targetDate: operation.targetDate } : {}),
     ...(operation.priorityOrder !== undefined
       ? { priorityOrder: operation.priorityOrder }
       : {}),
@@ -1076,6 +1094,71 @@ function applySetManualOverrides(
   };
 }
 
+function applyUpsertCustomGoal(
+  draft: PortfolioState,
+  operation: Extract<PatchOperation, { op: 'UPSERT_CUSTOM_GOAL' }>,
+): OperationOutcome {
+  if (operation.targetDate !== undefined) {
+    assertRealDate(operation.targetDate, 'targetDate');
+  }
+  if (operation.type === 'CLASS_EQUITY' && operation.assetClass === undefined) {
+    throw new OperationRejected('CLASS_EQUITY custom goals require an assetClass.');
+  }
+
+  const goalId = operation.id ?? newId('goal');
+  const nextGoal: CustomGoal = {
+    id: goalId,
+    title: operation.title,
+    type: operation.type,
+    targetAmount: operation.targetAmount,
+    ...(operation.targetDate !== undefined ? { targetDate: operation.targetDate } : {}),
+    ...(operation.assetClass !== undefined ? { assetClass: operation.assetClass } : {}),
+    ...(operation.note !== undefined ? { note: operation.note } : {}),
+  };
+
+  const existingIndex = draft.customGoals.findIndex((goal) => goal.id === goalId);
+  if (existingIndex >= 0) {
+    draft.customGoals[existingIndex] = nextGoal;
+    return {
+      summary: `Updated custom goal "${operation.title}"`,
+      changes: [
+        `Custom goal ${goalId}: ${operation.type} target ${operation.targetAmount}`,
+      ],
+      warnings: [],
+      affectedTickers: [],
+    };
+  }
+
+  draft.customGoals.push(nextGoal);
+  return {
+    summary: `Created custom goal "${operation.title}"`,
+    changes: [
+      `Custom goal ${goalId}: ${operation.type} target ${operation.targetAmount}`,
+    ],
+    warnings: [],
+    affectedTickers: [],
+  };
+}
+
+function applyDeleteCustomGoal(
+  draft: PortfolioState,
+  operation: Extract<PatchOperation, { op: 'DELETE_CUSTOM_GOAL' }>,
+): OperationOutcome {
+  const index = draft.customGoals.findIndex((goal) => goal.id === operation.goalId);
+  if (index < 0) {
+    throw new OperationRejected(`Custom goal ${operation.goalId} was not found.`);
+  }
+  const removed = draft.customGoals[index];
+  draft.customGoals.splice(index, 1);
+
+  return {
+    summary: `Deleted custom goal "${removed?.title ?? operation.goalId}"`,
+    changes: [`Removed custom goal ${operation.goalId}`],
+    warnings: [],
+    affectedTickers: [],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -1265,6 +1348,7 @@ function createEmptyEvaluation(context: ApplyContext): PortfolioEvaluation {
       totalTargetWeightPct: zero,
       targetWeightWarning: false,
       overallGoalProgressPct: zero,
+      monthlyPassiveIncomeRunRate: zero,
     },
     positions: [],
     watchlist: [],
@@ -1280,6 +1364,7 @@ function createEmptyEvaluation(context: ApplyContext): PortfolioEvaluation {
       minOpenCellValue: null,
       invariantSatisfied: true,
     },
+    customGoals: [],
   };
 }
 

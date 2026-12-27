@@ -78,6 +78,7 @@ export function createEmptyPortfolioState(
       enforceFloorRule: true,
       cells: [],
     },
+    customGoals: [],
     appliedPatches: [],
   };
 }

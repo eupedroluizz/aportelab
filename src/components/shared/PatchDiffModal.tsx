@@ -42,6 +42,8 @@ const OPERATION_LABELS: Record<PatchOperation['op'], string> = {
   CONFIGURE_CHALLENGE: 'Configurar Desafio',
   TOGGLE_CHALLENGE_CELL: 'Marcar casa do Desafio',
   SET_MANUAL_OVERRIDES: 'Atualizar valores manuais',
+  UPSERT_CUSTOM_GOAL: 'Criar ou atualizar meta livre',
+  DELETE_CUSTOM_GOAL: 'Remover meta livre',
 };
 
 export interface PatchDiffModalProps {

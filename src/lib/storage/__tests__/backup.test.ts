@@ -49,7 +49,7 @@ describe('versioned backup envelope and SHA-256 checksums', () => {
       exportedAt: '2026-12-23T21:30:00Z',
     });
 
-    expect(exported.envelope.schemaVersion).toBe(1);
+    expect(exported.envelope.schemaVersion).toBe(2);
     expect(exported.envelope.app).toBe('aportelab');
     expect(exported.envelope.exportedAt).toBe('2026-12-23T21:30:00Z');
     expect(exported.envelope.checksumSha256).toMatch(/^[a-f0-9]{64}$/);
@@ -60,6 +60,48 @@ describe('versioned backup envelope and SHA-256 checksums', () => {
     if (imported.status === 'ok') {
       expect(imported.checksumVerified).toBe(true);
       expect(imported.state).toEqual(state);
+    }
+  });
+
+  it('imports a v1 backup by verifying SHA-256 on the original payload BEFORE migrating to v2', async () => {
+    const v2State = createDemoPortfolioState();
+    const v1Payload = JSON.parse(JSON.stringify(v2State)) as Record<string, unknown>;
+    delete v1Payload.customGoals;
+
+    const checksumSha256 = await computeSha256Hex(canonicalJsonStringify(v1Payload));
+    const v1Envelope = {
+      schemaVersion: 1,
+      app: 'aportelab',
+      exportedAt: '2025-12-31T23:59:59Z',
+      checksumSha256,
+      payload: v1Payload,
+    };
+
+    const imported = await parseBackupJson(JSON.stringify(v1Envelope));
+    expect(imported.status).toBe('ok');
+    if (imported.status === 'ok') {
+      expect(imported.checksumVerified).toBe(true);
+      expect(imported.migratedFromVersion).toBe(1);
+      expect(imported.envelope.schemaVersion).toBe(2);
+      expect(imported.state.customGoals).toEqual([]);
+      expect(imported.state.portfolio.name).toBe(v2State.portfolio.name);
+    }
+
+    // Tampering with the v1 payload must fail CHECKSUM_MISMATCH before migration.
+    const tamperedV1 = {
+      ...v1Envelope,
+      payload: {
+        ...v1Payload,
+        portfolio: {
+          ...(v1Payload.portfolio as Record<string, unknown>),
+          name: 'Tampered v1',
+        },
+      },
+    };
+    const rejected = await parseBackupJson(JSON.stringify(tamperedV1));
+    expect(rejected.status).toBe('invalid');
+    if (rejected.status === 'invalid') {
+      expect(rejected.reason).toBe('CHECKSUM_MISMATCH');
     }
   });
 

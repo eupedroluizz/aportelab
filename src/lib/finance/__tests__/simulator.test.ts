@@ -93,6 +93,7 @@ function makeBaseState(overrides: Partial<PortfolioState> = {}): PortfolioState 
       enforceFloorRule: true,
       cells: make60Cells(),
     },
+    customGoals: [],
     appliedPatches: [],
     ...overrides,
   };

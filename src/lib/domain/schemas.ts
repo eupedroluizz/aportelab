@@ -137,6 +137,20 @@ export const ChallengePresetSchema = z.enum([
 
 export const ChallengeCellStatusSchema = z.enum(['OPEN', 'COMPLETED']);
 
+export const GoalsLayoutSchema = z.enum(['cards', 'grid', 'list']);
+
+export const WalletLayoutSchema = z.enum(['cards', 'table', 'grid']);
+
+export const HomeGoalDisplaySchema = z.enum(['value', 'shares', 'both']);
+
+export const AssetGoalBasisSchema = z.enum(['WEIGHT', 'VALUE', 'SHARES', 'NONE']);
+
+export const CustomGoalTypeSchema = z.enum([
+  'TOTAL_EQUITY',
+  'CLASS_EQUITY',
+  'MONTHLY_PASSIVE_INCOME',
+]);
+
 /**
  * Route/API allowlist schemas.
  */
@@ -167,6 +181,25 @@ export const AssetManualOverridesSchema = z.strictObject({
   updatedAt: IsoTimestampSchema.optional(),
 });
 
+export const UiPreferencesSchema = z.strictObject({
+  goalsLayout: GoalsLayoutSchema.optional(),
+  walletLayout: WalletLayoutSchema.optional(),
+  walletVisibleColumns: z.array(z.string().min(1).max(64)).max(32).optional(),
+  homeGoalDisplay: HomeGoalDisplaySchema.optional(),
+  hiddenNavIds: z.array(z.string().min(1).max(64)).max(32).optional(),
+  hiddenHomeWidgets: z.array(z.string().min(1).max(64)).max(32).optional(),
+});
+
+export const CustomGoalSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+  title: z.string().min(1).max(160),
+  type: CustomGoalTypeSchema,
+  targetAmount: PositiveDecimalStringSchema,
+  targetDate: CivilDateSchema.optional(),
+  assetClass: AssetClassSchema.optional(),
+  note: z.string().max(500).optional(),
+});
+
 export const PortfolioSchema = z.strictObject({
   id: z.string().min(1).max(128),
   name: z.string().min(1).max(120),
@@ -174,6 +207,10 @@ export const PortfolioSchema = z.strictObject({
   cycleTargetAmount: PositiveDecimalStringSchema.optional(),
   toleranceBandPct: NonNegativeDecimalStringSchema,
   currency: z.literal('BRL'),
+  ownerDisplayName: z.string().max(120).optional(),
+  ownerEmailLocal: z.string().max(160).optional(),
+  customFundingCategories: z.array(z.string().min(1).max(80)).max(50).optional(),
+  uiPreferences: UiPreferencesSchema.optional(),
   createdAt: IsoTimestampSchema,
   updatedAt: IsoTimestampSchema,
 });
@@ -190,6 +227,9 @@ export const AssetConfigSchema = z.strictObject({
   valuationRule: ValuationRuleSchema,
   targetWeightPct: NonNegativeDecimalStringSchema,
   targetFixedAmount: NonNegativeDecimalStringSchema.optional(),
+  goalBasis: AssetGoalBasisSchema.optional(),
+  targetShares: NonNegativeDecimalStringSchema.optional(),
+  targetDate: CivilDateSchema.optional(),
   priorityOrder: z.number().int().min(1).optional(),
   phaseGroup: z.number().int().min(1).max(12).optional(),
   manualOverrides: AssetManualOverridesSchema.optional(),
@@ -297,6 +337,7 @@ export const PortfolioStateSchema = z.strictObject({
   corporateActions: z.array(CorporateActionSchema),
   dividends: z.array(DividendEventSchema),
   challenge: SavingsChallengeSchema,
+  customGoals: z.array(CustomGoalSchema),
   appliedPatches: z.array(AppliedPatchRecordSchema),
 });
 

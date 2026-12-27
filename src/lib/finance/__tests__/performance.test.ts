@@ -251,6 +251,7 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
         enforceFloorRule: true,
         cells: [],
       },
+      customGoals: [],
       appliedPatches: [],
     };
 
@@ -629,6 +630,7 @@ describe('Performance, Benchmarks & Civil Date Engine (Official Spec Tests #14â€
           },
         ],
       },
+      customGoals: [],
       appliedPatches: [],
     });
 

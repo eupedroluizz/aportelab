@@ -4,7 +4,8 @@
  */
 
 export const APP_NAME = 'aportelab' as const;
-export const SCHEMA_VERSION = 1 as const;
+export const SCHEMA_VERSION = 2 as const;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2] as const;
 export const PATCH_KIND = 'aportelab.patch' as const;
 
 export const MAX_PATCH_OPERATIONS = 100 as const;

@@ -66,8 +66,27 @@ const migrationV0ToV1: MigrationStep = {
   },
 };
 
+/**
+ * v1 → v2: v1 backups and IndexedDB snapshots did not have `customGoals`.
+ */
+const migrationV1ToV2: MigrationStep = {
+  from: 1,
+  to: 2,
+  description: 'Backfill customGoals array for schema v2',
+  migrate: (raw) => {
+    const next = cloneRecord(raw);
+    if (!Array.isArray(next.customGoals)) {
+      next.customGoals = [];
+    }
+    return next;
+  },
+};
+
 /** Ordered registry of available migration steps. */
-export const MIGRATIONS: readonly MigrationStep[] = [migrationV0ToV1];
+export const MIGRATIONS: readonly MigrationStep[] = [
+  migrationV0ToV1,
+  migrationV1ToV2,
+];
 
 export class MigrationPathError extends Error {
   readonly fromVersion: number;

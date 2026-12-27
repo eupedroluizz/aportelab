@@ -5,9 +5,11 @@
 
 import type {
   AssetClass,
+  AssetGoalBasis,
   AssetId,
   AssetStatus,
   CivilDate,
+  CustomGoalType,
   DecimalString,
   PortfolioState,
   TickerSymbol,
@@ -86,6 +88,34 @@ export interface ValuationEvaluation {
   warnings: string[];
 }
 
+export type GoalPaceStatus =
+  | 'NO_DEADLINE'
+  | 'COMPLETED'
+  | 'ON_TRACK'
+  | 'BEHIND'
+  | 'PAST_DUE';
+
+export interface GoalDeadlineMetrics {
+  targetDate: CivilDate | null;
+  daysRemaining: number | null;
+  monthsRemaining: DecimalString | null;
+  requiredMonthlyContribution: DecimalString | null;
+  paceStatus: GoalPaceStatus;
+}
+
+export interface CustomGoalEvaluation {
+  id: string;
+  title: string;
+  type: CustomGoalType;
+  assetClass?: AssetClass;
+  targetAmount: DecimalString;
+  currentAmount: DecimalString;
+  remainingAmount: DecimalString;
+  progressPct: DecimalString;
+  deadline: GoalDeadlineMetrics;
+  note?: string;
+}
+
 export interface PositionSnapshot {
   assetId: AssetId;
   ticker: TickerSymbol;
@@ -109,11 +139,15 @@ export interface PositionSnapshot {
   actualWeightPct: DecimalString;
   targetWeightPct: DecimalString;
   weightDeviationPct: DecimalString;
+  goalBasis: AssetGoalBasis;
   goalTargetAmount: DecimalString;
   remainingToGoalAmount: DecimalString;
   goalProgressPct: DecimalString;
+  targetShares: DecimalString | null;
+  remainingSharesToGoal: DecimalString | null;
   estimatedTargetShares: DecimalString | null;
   estimatedRemainingShares: DecimalString | null;
+  goalDeadline: GoalDeadlineMetrics;
   valuation: ValuationEvaluation;
 }
 
@@ -152,6 +186,7 @@ export interface PortfolioSummary {
   totalTargetWeightPct: DecimalString;
   targetWeightWarning: boolean;
   overallGoalProgressPct: DecimalString;
+  monthlyPassiveIncomeRunRate: DecimalString;
 }
 
 export interface PortfolioEvaluation {
@@ -161,6 +196,7 @@ export interface PortfolioEvaluation {
   watchlist: PositionSnapshot[];
   evolution: MonthlyEvolutionPoint[];
   challenge: ChallengeSummary;
+  customGoals: CustomGoalEvaluation[];
 }
 
 /**

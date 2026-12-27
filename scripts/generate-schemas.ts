@@ -14,21 +14,24 @@ interface SchemaEntry {
   schema: z.ZodType;
 }
 
+// v1 JSON schemas in public/schemas/aportelab-v1.schema.json and
+// public/schemas/aportelab-patch-v1.schema.json are frozen for backward
+// compatibility; this generator only emits v2 schemas.
 const SCHEMAS: SchemaEntry[] = [
   {
-    filename: 'aportelab-v1.schema.json',
-    id: 'https://aportelab.vercel.app/schemas/aportelab-v1.schema.json',
-    title: 'AporteLab Portfolio Backup Envelope v1',
+    filename: 'aportelab-v2.schema.json',
+    id: 'https://aportelab.vercel.app/schemas/aportelab-v2.schema.json',
+    title: 'AporteLab Portfolio Backup Envelope v2',
     description:
-      'Versioned Local-First JSON backup envelope schema for AporteLab (schemaVersion: 1).',
+      'Versioned Local-First JSON backup envelope schema for AporteLab (schemaVersion: 2, with v1 backward-compatible import).',
     schema: BackupEnvelopeSchema,
   },
   {
-    filename: 'aportelab-patch-v1.schema.json',
-    id: 'https://aportelab.vercel.app/schemas/aportelab-patch-v1.schema.json',
-    title: 'AporteLab AI Action Patch Protocol v1',
+    filename: 'aportelab-patch-v2.schema.json',
+    id: 'https://aportelab.vercel.app/schemas/aportelab-patch-v2.schema.json',
+    title: 'AporteLab AI Action Patch Protocol v2',
     description:
-      'Strict Action Patch envelope schema (13 closed operations, max 100 ops) for Human-in-the-Loop AI agent interoperability.',
+      'Strict Action Patch envelope schema (15 closed operations, max 100 ops, schemaVersion 1 or 2) for Human-in-the-Loop AI agent interoperability.',
     schema: ActionPatchSchema,
   },
 ];
