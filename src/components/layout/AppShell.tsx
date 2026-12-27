@@ -21,6 +21,8 @@ export interface AppShellProps {
   demoMode?: boolean;
   onExitDemo?: () => void;
   isExitingDemo?: boolean;
+  onResetDemo?: () => void;
+  isResettingDemo?: boolean;
   macro?: MacroSnapshot | null;
   macroLoading?: boolean;
   backupStatus?: BackupStatus;
@@ -39,6 +41,8 @@ export function AppShell({
   demoMode = false,
   onExitDemo,
   isExitingDemo = false,
+  onResetDemo,
+  isResettingDemo = false,
   macro = null,
   macroLoading = false,
   backupStatus = 'never',
@@ -69,7 +73,12 @@ export function AppShell({
         <Header backupStatus={backupStatus} actions={headerActions} />
 
         {demoMode ? (
-          <DemoBanner onExit={onExitDemo} isExiting={isExitingDemo} />
+          <DemoBanner
+            onExit={onExitDemo}
+            isExiting={isExitingDemo}
+            onReset={onResetDemo}
+            isResetting={isResettingDemo}
+          />
         ) : null}
 
         <TickerBar macro={macro} loading={macroLoading} />

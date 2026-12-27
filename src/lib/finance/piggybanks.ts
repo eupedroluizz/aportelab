@@ -1140,3 +1140,16 @@ export function buildPiggyBankEvolutionSeries(
 
   return series;
 }
+
+/**
+ * Applies a net inflow/outflow delta to an active CustodyPool's
+ * `lastReportedRealBalance`, clamping safely at `0.00` so `NonNegativeDecimalStringSchema`
+ * is never violated even after downward reconciliations or large reversals.
+ */
+export function applyPoolReportedBalanceDelta(
+  lastReportedRealBalance: DecimalString,
+  delta: DecimalInput,
+): DecimalString {
+  const next = maxDecimal(ZERO, D(lastReportedRealBalance).plus(D(delta)));
+  return toDecimalString(roundDecimal(next, 2), 2);
+}

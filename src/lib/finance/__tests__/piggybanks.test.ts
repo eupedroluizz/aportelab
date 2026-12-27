@@ -12,6 +12,7 @@ import {
 import {
   D,
   ZERO,
+  applyPoolReportedBalanceDelta,
   buildDisbandPoolPlan,
   buildPiggyBankEvolutionSeries,
   buildPoolReconciliationPlan,
@@ -1134,5 +1135,11 @@ describe('piggybanks engine', () => {
       date: asCivilDate('2026-01-07'),
     });
     expect(furtherDebit.valid).toBe(false);
+  });
+
+  it('applyPoolReportedBalanceDelta clamps safely at 0.00 on large outflows/reversals', () => {
+    expect(applyPoolReportedBalanceDelta(asDecimalString('1000.00'), '-50.00')).toBe('950.00');
+    expect(applyPoolReportedBalanceDelta(asDecimalString('100.00'), '25.555')).toBe('125.56');
+    expect(applyPoolReportedBalanceDelta(asDecimalString('100.00'), '-250.00')).toBe('0.00');
   });
 });

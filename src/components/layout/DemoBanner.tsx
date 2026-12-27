@@ -1,17 +1,24 @@
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
 export interface DemoBannerProps {
   onExit?: () => void;
   isExiting?: boolean;
+  onReset?: () => void;
+  isResetting?: boolean;
 }
 
 /**
  * Fixed identification banner required by RF-09 while the isolated demo
  * database is active. Copy is mandated verbatim.
  */
-export function DemoBanner({ onExit, isExiting = false }: DemoBannerProps) {
+export function DemoBanner({
+  onExit,
+  isExiting = false,
+  onReset,
+  isResetting = false,
+}: DemoBannerProps) {
   return (
     <div
       data-testid="demo-banner"
@@ -25,17 +32,33 @@ export function DemoBanner({ onExit, isExiting = false }: DemoBannerProps) {
           carteira recomendada
         </span>
       </span>
-      {onExit ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="warning"
-          disabled={isExiting}
-          onClick={onExit}
-        >
-          {isExiting ? 'Saindo...' : 'Sair do modo demo'}
-        </Button>
-      ) : null}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {onReset ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="demo-reset-btn"
+            className="border-amber-200/40 bg-transparent text-white hover:bg-amber-900/60 hover:text-white"
+            disabled={isResetting || isExiting}
+            onClick={onReset}
+          >
+            <RotateCcw aria-hidden="true" className="size-3.5" />
+            {isResetting ? 'Resetando...' : 'Resetar demo'}
+          </Button>
+        ) : null}
+        {onExit ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="warning"
+            disabled={isExiting || isResetting}
+            onClick={onExit}
+          >
+            {isExiting ? 'Saindo...' : 'Sair do modo demo'}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

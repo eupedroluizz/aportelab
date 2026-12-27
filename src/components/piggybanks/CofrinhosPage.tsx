@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
+  applyPoolReportedBalanceDelta,
   buildPiggyBankEvolutionSeries,
   D,
   Decimal,
@@ -23,8 +24,6 @@ import {
   getTodayCivilDateSaoPaulo,
   PIGGY_BANK_CATEGORY_LABELS,
   PIGGY_BANK_SCOPE_LABELS,
-  roundDecimal,
-  toDecimalString,
   type CustodyPoolEvaluation,
   type PiggyBankEvaluation,
 } from '@/lib/finance';
@@ -533,10 +532,12 @@ function applyPoolBalanceDeltas(
     }
     const delta = deltaMap.get(pool.id);
     if (!delta || delta.eq(0)) return pool;
-    const nextReported = D(pool.lastReportedRealBalance).plus(delta);
     return {
       ...pool,
-      lastReportedRealBalance: toDecimalString(roundDecimal(nextReported, 2), 2),
+      lastReportedRealBalance: applyPoolReportedBalanceDelta(
+        pool.lastReportedRealBalance,
+        delta,
+      ),
     };
   });
 }

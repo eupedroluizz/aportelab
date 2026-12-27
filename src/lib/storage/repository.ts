@@ -19,6 +19,7 @@ import {
   type StorageMode,
 } from './db';
 import { createDemoPortfolioState } from './demo-fixtures';
+import { CURRENT_DEMO_FIXTURE_VERSION } from './storage-keys';
 import {
   STORAGE_SCHEMA_VERSION,
   createDefaultInvestmentCashPiggyBank,
@@ -198,6 +199,9 @@ export class PortfolioRepository {
         markMutation: false,
         broadcast: false,
       });
+      if (this.mode === 'demo') {
+        await this.recordDemoFixtureVersion();
+      }
       return {
         status: 'ok',
         state,
@@ -208,6 +212,23 @@ export class PortfolioRepository {
       };
     }
 
+    if (this.mode === 'demo') {
+      const fixtureMeta = await this.db.meta.get(META_KEYS.DEMO_FIXTURE_VERSION);
+      const storedVersion =
+        typeof fixtureMeta?.value === 'number' ? fixtureMeta.value : 0;
+      if (storedVersion < CURRENT_DEMO_FIXTURE_VERSION) {
+        const freshDemo = await this.resetDemo();
+        return {
+          status: 'ok',
+          state: freshDemo,
+          source: 'created',
+          migrated: false,
+          fromVersion: result.fromVersion,
+          appliedMigrations: [],
+        };
+      }
+    }
+
     return {
       status: 'ok',
       state: result.state,
@@ -216,6 +237,31 @@ export class PortfolioRepository {
       fromVersion: result.fromVersion,
       appliedMigrations: result.appliedMigrations,
     };
+  }
+
+  /**
+   * Resets the isolated demo database back to the latest `createDemoPortfolioState()`
+   * fixture and updates `DEMO_FIXTURE_VERSION` in metadata.
+   */
+  async resetDemo(): Promise<PortfolioState> {
+    this.assertAvailable();
+    this.undoStack.length = 0;
+    const freshDemo = createDemoPortfolioState();
+    const saved = await this.save(freshDemo, {
+      recordUndo: false,
+      markMutation: false,
+      broadcast: false,
+    });
+    await this.recordDemoFixtureVersion();
+    return saved;
+  }
+
+  private async recordDemoFixtureVersion(): Promise<void> {
+    await this.db.meta.put({
+      key: META_KEYS.DEMO_FIXTURE_VERSION,
+      value: CURRENT_DEMO_FIXTURE_VERSION,
+      updatedAt: this.now().toISOString(),
+    });
   }
 
   /**
