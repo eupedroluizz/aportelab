@@ -56,7 +56,7 @@ import {
 import { CustomGoalsSection, GoalDeadlineSummary } from './CustomGoalsSection';
 
 const selectClass =
-  'h-9 w-full rounded-md border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+  'h-9 w-full self-center rounded-md border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 const GOAL_BASIS_LABELS: Record<AssetGoalBasis, string> = {
   WEIGHT: 'Peso',
@@ -892,7 +892,16 @@ export function GoalsManager() {
         toast.error('Não foi possível salvar as metas.');
         return false;
       }
-      toast.success(successMessage);
+      toast.success(successMessage, {
+        action: {
+          label: 'Desfazer',
+          onClick: () => {
+            void portfolio.undo().then((restored) => {
+              if (restored) toast.success('Alteração desfeita.');
+            })
+          }
+        }
+      })
       return true;
     },
     [portfolio],
@@ -902,19 +911,15 @@ export function GoalsManager() {
   const [goalFilter, setGoalFilter] = React.useState<'all' | 'with_goal' | 'without_goal' | 'almost'>(
     'all',
   );
-  const [goalsLayoutOverride, setGoalsLayoutOverride] =
-    React.useState<GoalsLayout | null>(null);
-
   // Perfil de experiência (Essencial | Intermediário | Completo)
-  const { mode: experienceMode, setMode: setExperienceMode } =
+  const { mode: experienceMode, setMode: setExperienceMode, isEssential } =
     useExperienceMode();
-  const persistedGoalsLayout: GoalsLayout =
-    state?.portfolio.uiPreferences?.goalsLayout ?? 'cards';
-  const goalsLayout: GoalsLayout = goalsLayoutOverride ?? persistedGoalsLayout;
+  const goalsLayout: GoalsLayout = isEssential
+    ? 'cards'
+    : (state?.portfolio.uiPreferences?.goalsLayout ?? 'cards');
 
   const handleLayoutChange = React.useCallback(
     (layout: GoalsLayout) => {
-      setGoalsLayoutOverride(layout);
       void onSave(
         (current) => ({
           ...current,
@@ -971,14 +976,15 @@ export function GoalsManager() {
       entry !== null,
   );
 
+  const effectivePhaseFilter = isEssential ? 'all' : phaseFilter;
   const filtered = goalPositions.filter(({ asset, position }) => {
     let phaseOk = true;
-    if (phaseFilter === 'all') {
+    if (effectivePhaseFilter === 'all') {
       phaseOk = true;
-    } else if (phaseFilter === 'none') {
+    } else if (effectivePhaseFilter === 'none') {
       phaseOk = asset.phaseGroup === undefined;
     } else {
-      phaseOk = asset.phaseGroup === Number(phaseFilter);
+      phaseOk = asset.phaseGroup === Number(effectivePhaseFilter);
     }
 
     const progress = Number(position.goalProgressPct ?? 0);
@@ -1092,65 +1098,69 @@ export function GoalsManager() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Layout da lista de metas"
-            className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
-          >
-            {(
-              [
-                { id: 'cards', label: 'Cards Detalhados' },
-                { id: 'grid', label: 'Grade Compacta' },
-                { id: 'list', label: 'Lista/Fila' },
-              ] as const
-            ).map((option) => {
-              const active = goalsLayout === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  data-testid={`goals-layout-${option.id}`}
-                  aria-pressed={active}
-                  onClick={() => handleLayoutChange(option.id)}
-                  className={cn(
-                    'inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                    active
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {option.id === 'cards' ? (
-                    <Target aria-hidden="true" className="size-3.5" />
-                  ) : option.id === 'grid' ? (
-                    <LayoutGrid aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    <List aria-hidden="true" className="size-3.5" />
-                  )}
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Label htmlFor="goal-phase-filter" className="text-xs">
-              Filtrar por fase
-            </Label>
-            <select
-              id="goal-phase-filter"
-              data-testid="goal-phase-filter"
-              value={phaseFilter}
-              onChange={(event) => setPhaseFilter(event.target.value)}
-              className={cn(selectClass, 'w-auto min-h-[44px]')}
+          {!isEssential ? (
+            <div
+              role="group"
+              aria-label="Layout da lista de metas"
+              className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
             >
-              <option value="all">Todas as fases</option>
-              <option value="1">Fase 1</option>
-              <option value="2">Fase 2</option>
-              <option value="3">Fase 3</option>
-              <option value="4">Fase 4</option>
-              <option value="none">Sem fase</option>
-            </select>
-          </div>
+              {(
+                [
+                  { id: 'cards', label: 'Cards Detalhados' },
+                  { id: 'grid', label: 'Grade Compacta' },
+                  { id: 'list', label: 'Lista/Fila' },
+                ] as const
+              ).map((option) => {
+                const active = goalsLayout === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    data-testid={`goals-layout-${option.id}`}
+                    aria-pressed={active}
+                    onClick={() => handleLayoutChange(option.id)}
+                    className={cn(
+                      'inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {option.id === 'cards' ? (
+                      <Target aria-hidden="true" className="size-3.5" />
+                    ) : option.id === 'grid' ? (
+                      <LayoutGrid aria-hidden="true" className="size-3.5" />
+                    ) : (
+                      <List aria-hidden="true" className="size-3.5" />
+                    )}
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {!isEssential ? (
+            <div className="flex items-center gap-2">
+              <Label htmlFor="goal-phase-filter" className="text-xs">
+                Filtrar por fase
+              </Label>
+              <select
+                id="goal-phase-filter"
+                data-testid="goal-phase-filter"
+                value={phaseFilter}
+                onChange={(event) => setPhaseFilter(event.target.value)}
+                className={cn(selectClass, 'w-auto')}
+              >
+                <option value="all">Todas as fases</option>
+                <option value="1">Fase 1</option>
+                <option value="2">Fase 2</option>
+                <option value="3">Fase 3</option>
+                <option value="4">Fase 4</option>
+                <option value="none">Sem fase</option>
+              </select>
+            </div>
+          ) : null}
           <div className="flex items-center gap-2">
             <Label htmlFor="goal-goal-filter" className="text-xs">
               Filtrar por meta
@@ -1162,7 +1172,7 @@ export function GoalsManager() {
               onChange={(event) =>
                 setGoalFilter(event.target.value as 'all' | 'with_goal' | 'without_goal' | 'almost')
               }
-              className={cn(selectClass, 'w-auto min-h-[44px]')}
+              className={cn(selectClass, 'w-auto')}
             >
               <option value="all">Todos</option>
               <option value="with_goal">Com meta</option>
@@ -1173,7 +1183,7 @@ export function GoalsManager() {
         </div>
       </div>
 
-      {warnings.length > 0 ? (
+      {!isEssential && warnings.length > 0 ? (
         <div
           data-testid="valuation-warnings"
           className="space-y-1 rounded-lg border border-border bg-surface/60 p-3 text-xs text-muted-foreground"
@@ -1196,7 +1206,7 @@ export function GoalsManager() {
         <EmptyState
           data-testid="goals-list-empty"
           title="Nenhum ativo com meta neste filtro"
-          description="Adicione ativos à Carteira-Alvo na Tela 2 ou selecione outra fase."
+          description="Adicione ativos à Carteira-Alvo em Mercado ou Minha Carteira"
           icon={Target}
         />
       ) : (

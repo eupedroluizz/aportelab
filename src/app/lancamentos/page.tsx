@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
@@ -21,8 +22,9 @@ import { cashBalanceOfLedger } from '@/components/transactions/utils';
 
 type PageTab = 'transactions' | 'corporate' | 'settings';
 
-export default function LancamentosPage() {
+function LancamentosContent() {
   const { portfolio } = useAppWorkspace();
+  const searchParams = useSearchParams();
   const state = portfolio.state;
 
   const [tab, setTab] = React.useState<PageTab>('transactions');
@@ -30,10 +32,23 @@ export default function LancamentosPage() {
   const [editTarget, setEditTarget] = React.useState<TransactionEditTarget | null>(null);
   const [initialKind, setInitialKind] = React.useState<TransactionKind>('order');
 
+  const novoParam = searchParams.get('novo');
+  const [handledNovoParam, setHandledNovoParam] = React.useState<string | null>(null);
+
+  if (novoParam === '1' && handledNovoParam !== '1') {
+    setHandledNovoParam('1');
+    setEditTarget(null);
+    setInitialKind('order');
+    setFormOpen(true);
+    setTab('transactions');
+  } else if (novoParam !== '1' && handledNovoParam !== null) {
+    setHandledNovoParam(null);
+  }
+
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const applyLocation = () => {
+    const applyHash = () => {
       const hash = window.location.hash;
       if (hash === '#backup' || hash === '#configuracoes') {
         setTab('settings');
@@ -41,21 +56,14 @@ export default function LancamentosPage() {
       if (hash === '#eventos-corporativos') {
         setTab('corporate');
       }
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('novo') === '1') {
-        setEditTarget(null);
-        setInitialKind('order');
-        setFormOpen(true);
-        setTab('transactions');
-      }
     };
 
-    applyLocation();
-    window.addEventListener('hashchange', applyLocation);
-    window.addEventListener('popstate', applyLocation);
+    applyHash();
+    window.addEventListener('hashchange', applyHash);
+    window.addEventListener('popstate', applyHash);
     return () => {
-      window.removeEventListener('hashchange', applyLocation);
-      window.removeEventListener('popstate', applyLocation);
+      window.removeEventListener('hashchange', applyHash);
+      window.removeEventListener('popstate', applyHash);
     };
   }, []);
 
@@ -165,7 +173,7 @@ export default function LancamentosPage() {
       <div
         role="tablist"
         aria-label="Seções da tela de lançamentos"
-        className="inline-flex w-full gap-1 rounded-lg border border-border-subtle bg-surface p-1 sm:w-auto"
+        className="flex w-full flex-wrap gap-1 rounded-lg border border-border-subtle bg-surface p-1 sm:inline-flex sm:w-auto sm:flex-nowrap"
       >
         <button
           type="button"
@@ -177,11 +185,11 @@ export default function LancamentosPage() {
           onClick={() => setTab('transactions')}
           className={
             tab === 'transactions'
-              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground sm:flex-none'
-              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex-none'
+              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm'
+              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:flex-none sm:px-3 sm:text-sm'
           }
         >
-          <ReceiptText aria-hidden="true" className="size-4" />
+          <ReceiptText aria-hidden="true" className="size-4 shrink-0" />
           Lançamentos
         </button>
         <button
@@ -194,11 +202,11 @@ export default function LancamentosPage() {
           onClick={() => setTab('corporate')}
           className={
             tab === 'corporate'
-              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground sm:flex-none'
-              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex-none'
+              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm'
+              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:flex-none sm:px-3 sm:text-sm'
           }
         >
-          <ArrowLeftRight aria-hidden="true" className="size-4" />
+          <ArrowLeftRight aria-hidden="true" className="size-4 shrink-0" />
           Eventos Corporativos
         </button>
         <button
@@ -211,11 +219,11 @@ export default function LancamentosPage() {
           onClick={() => setTab('settings')}
           className={
             tab === 'settings'
-              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground sm:flex-none'
-              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex-none'
+              ? 'flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:w-auto sm:flex-none sm:px-3 sm:text-sm'
+              : 'flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:w-auto sm:flex-none sm:px-3 sm:text-sm'
           }
         >
-          <Settings2 aria-hidden="true" className="size-4" />
+          <Settings2 aria-hidden="true" className="size-4 shrink-0" />
           Configurações &amp; Backup
         </button>
       </div>
@@ -275,5 +283,23 @@ export default function LancamentosPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function LancamentosPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div
+          data-testid="lancamentos-loading"
+          className="mx-auto flex w-full max-w-5xl flex-col gap-4"
+        >
+          <div className="h-9 w-48 animate-pulse rounded-lg bg-muted" />
+          <div className="h-40 animate-pulse rounded-xl border border-border-subtle bg-surface" />
+        </div>
+      }
+    >
+      <LancamentosContent />
+    </React.Suspense>
   );
 }

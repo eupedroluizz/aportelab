@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useZenMode } from '@/hooks/useZenMode';
 import { computeJcpWithholding } from '@/lib/finance/tax';
 import { getJcpTaxRate } from '@/lib/domain/constants';
 import type {
@@ -257,6 +258,7 @@ function TransactionFormContent({
   onSaved,
 }: TransactionFormProps) {
   const { portfolio } = useAppWorkspace();
+  const { isZenMode } = useZenMode();
   const state = portfolio.state;
   const isDemoMode = portfolio.isDemoMode || portfolio.mode === 'demo';
 
@@ -348,6 +350,14 @@ function TransactionFormContent({
     dividendType === 'JCP'
       ? jcpDerived?.withholdingTax ?? '0.00'
       : withholdingTax.trim() || '0';
+  const normalizedGrossForSummary = React.useMemo(() => {
+    const parsed = parseDecimalInput(grossAmount);
+    return parsed ? moneyToInput(parsed) : '0.00';
+  }, [grossAmount]);
+  const normalizedWithholdingForSummary = React.useMemo(() => {
+    const parsed = parseDecimalInput(effectiveWithholding);
+    return parsed ? moneyToInput(parsed) : '0.00';
+  }, [effectiveWithholding]);
   const effectiveNet =
     dividendType === 'JCP' ? jcpDerived?.netAmount ?? '0.00' : nonJcpDerived.netAmount;
   const taxRatePercent = (() => {
@@ -557,7 +567,9 @@ function TransactionFormContent({
       }
       if (validated.qtyDecimal.gt(available)) {
         setError(
-          `Quantidade de venda maior que a posição atual (${available.gt(0) ? available.toFixed() : '0'} cotas disponíveis).`,
+          isZenMode
+            ? 'Quantidade de venda maior que a posição disponível (valor oculto no Modo Zen).'
+            : `Quantidade de venda maior que a posição atual (${available.gt(0) ? available.toFixed() : '0'} cotas disponíveis).`,
         );
         return null;
       }
@@ -750,7 +762,9 @@ function TransactionFormContent({
         : balanceWithoutCurrent.plus(amount);
     if (balanceAfter.lt(0)) {
       setError(
-        `Saldo insuficiente na Caixinha. Disponível: ${formatBrlAmountForDisplay(balanceWithoutCurrent)}.`,
+        isZenMode
+          ? 'Saldo insuficiente na Caixinha (valor oculto no Modo Zen).'
+          : `Saldo insuficiente na Caixinha. Disponível: ${formatBrlAmountForDisplay(balanceWithoutCurrent)}.`,
       );
       return null;
     }
@@ -1453,13 +1467,13 @@ function TransactionFormContent({
                 <div>
                   <dt className="text-xs text-muted-foreground">Bruto</dt>
                   <dd>
-                    <MoneyValue value={grossAmount || '0'} />
+                    <MoneyValue value={normalizedGrossForSummary} />
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">IRRF</dt>
                   <dd>
-                    <MoneyValue value={effectiveWithholding || '0'} />
+                    <MoneyValue value={normalizedWithholdingForSummary} />
                   </dd>
                 </div>
                 <div>

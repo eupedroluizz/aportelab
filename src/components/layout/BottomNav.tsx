@@ -51,7 +51,7 @@ export function BottomNav() {
       aria-label="Navegação inferior"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-1">
+      <div className="mx-auto flex h-16 items-center justify-around">
         {leading.map((item) => (
           <BottomNavLink
             key={item.id}

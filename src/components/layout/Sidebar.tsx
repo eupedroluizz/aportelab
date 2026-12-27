@@ -194,7 +194,7 @@ export function Sidebar() {
       <nav
         aria-label="Seções principais"
         className={cn(
-          'flex w-full min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-3',
+          'flex w-full min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden py-3',
           expanded ? 'items-stretch px-2' : 'items-center',
         )}
       >

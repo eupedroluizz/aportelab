@@ -67,6 +67,7 @@ type PendingDelete = {
   target: TransactionEditTarget;
   label: string;
   isManualCash: boolean;
+  linkedTransferId?: string;
 };
 
 function rateToPercentString(rate: string): string {
@@ -159,7 +160,9 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
         ? 'ordem vinculada'
         : entry.dividendId
           ? 'provento vinculado'
-          : 'manual';
+          : entry.linkedTransferId
+            ? 'transferência de cofrinho'
+            : 'manual';
       return {
         key: `cash-${entry.id}`,
         kind: 'cash',
@@ -203,7 +206,11 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
   );
 
   function isManualCashItem(item: Extract<ListItem, { kind: 'cash' }>): boolean {
-    return !item.entry.orderId && !item.entry.dividendId;
+    return (
+      !item.entry.orderId &&
+      !item.entry.dividendId &&
+      !item.entry.linkedTransferId
+    );
   }
 
   async function confirmDelete() {
@@ -211,13 +218,54 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
     setIsDeleting(true);
     try {
       const draft = cloneState(state);
-      const { target } = pendingDelete;
+      const { target, linkedTransferId } = pendingDelete;
       if (target.kind === 'order') {
         draft.orders = draft.orders.filter((order) => order.id !== target.id);
         removeOrderCashEntry(draft, target.id);
       } else if (target.kind === 'dividend') {
         draft.dividends = draft.dividends.filter((dividend) => dividend.id !== target.id);
         removeDividendCashEntry(draft, target.id);
+      } else if (linkedTransferId) {
+        const removedPiggy = draft.piggyBankEntries.filter(
+          (entry) => entry.linkedTransferId === linkedTransferId,
+        );
+        const bankMap = new Map(draft.piggyBanks.map((b) => [b.id, b]));
+        const outEntry = removedPiggy.find((e) => e.type === 'TRANSFER_OUT');
+        const inEntry = removedPiggy.find((e) => e.type === 'TRANSFER_IN');
+        const outPoolId = outEntry
+          ? (outEntry.custodyPoolId ?? bankMap.get(outEntry.piggyBankId)?.custodyPoolId)
+          : undefined;
+        const inPoolId = inEntry
+          ? (inEntry.custodyPoolId ?? bankMap.get(inEntry.piggyBankId)?.custodyPoolId)
+          : undefined;
+        if (outPoolId !== inPoolId) {
+          draft.custodyPools = draft.custodyPools.map((pool) => {
+            if (pool.status !== 'ACTIVE' || pool.lastReportedRealBalance === undefined) {
+              return pool;
+            }
+            let delta = new Decimal(0);
+            if (outPoolId === pool.id && outEntry) {
+              delta = delta.plus(new Decimal(outEntry.amount));
+            }
+            if (inPoolId === pool.id && inEntry) {
+              delta = delta.minus(new Decimal(inEntry.amount));
+            }
+            if (delta.eq(0)) return pool;
+            const nextVal = new Decimal(pool.lastReportedRealBalance).plus(delta);
+            return {
+              ...pool,
+              lastReportedRealBalance: nextVal
+                .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+                .toFixed(2) as typeof pool.lastReportedRealBalance,
+            };
+          });
+        }
+        draft.cashLedger = draft.cashLedger.filter(
+          (entry) => entry.linkedTransferId !== linkedTransferId,
+        );
+        draft.piggyBankEntries = draft.piggyBankEntries.filter(
+          (entry) => entry.linkedTransferId !== linkedTransferId,
+        );
       } else {
         draft.cashLedger = draft.cashLedger.filter((entry) => entry.id !== target.id);
       }
@@ -367,7 +415,7 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                   data-testid={`transaction-item-order-${order.id}`}
                   className="rounded-lg border border-border-subtle bg-background p-3"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge
@@ -455,7 +503,7 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                   data-testid={`transaction-item-dividend-${dividend.id}`}
                   className="rounded-lg border border-border-subtle bg-background p-3"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="positive">
@@ -554,7 +602,7 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                 data-testid={`transaction-item-cash-${entry.id}`}
                 className="rounded-lg border border-border-subtle bg-background p-3"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant={isDebit ? 'negative' : 'positive'}>
@@ -563,7 +611,9 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                       <span className="text-xs text-muted-foreground">
                         {formatCivilDatePtBr(entry.date)}
                       </span>
-                      {!isManual ? (
+                      {entry.linkedTransferId ? (
+                        <Badge variant="neutral">Transferência de Cofrinho</Badge>
+                      ) : !isManual ? (
                         <Badge variant="outline">
                           Automático{linkedTicker ? ` · ${linkedTicker}` : ''}
                         </Badge>
@@ -576,7 +626,12 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                         className={isDebit ? 'font-medium text-negative' : 'font-medium text-positive'}
                       />
                     </p>
-                    {!isManual ? (
+                    {entry.linkedTransferId ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Transferência pareada com um cofrinho pessoal; a edição
+                        isolada está bloqueada e a exclusão remove ambos os lados.
+                      </p>
+                    ) : !isManual ? (
                       <p className="mt-1 text-xs text-muted-foreground">
                         Gerado automaticamente pelo lançamento vinculado; edite ou
                         exclua o item de origem.
@@ -615,6 +670,26 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                       >
                         <Trash2 aria-hidden="true" className="size-3.5" />
                         Excluir
+                      </Button>
+                    </div>
+                  ) : entry.linkedTransferId ? (
+                    <div className="flex shrink-0 gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        onClick={() =>
+                          setPendingDelete({
+                            target: { kind: 'cash', id: entry.id },
+                            label: `Transferência de Cofrinho (${formatCivilDatePtBr(entry.date)})`,
+                            isManualCash: false,
+                            linkedTransferId: entry.linkedTransferId,
+                          })
+                        }
+                        aria-label={`Excluir transferência de cofrinho de ${formatCivilDatePtBr(entry.date)}`}
+                      >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        Excluir par
                       </Button>
                     </div>
                   ) : null}
@@ -659,9 +734,11 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
               Você está prestes a excluir: <strong className="text-foreground">{pendingDelete.label}</strong>.
-              {pendingDelete.isManualCash
-                ? ' O saldo da Caixinha será recalculado.'
-                : ' O movimento automático vinculado na Caixinha também será removido.'}{' '}
+              {pendingDelete.linkedTransferId
+                ? ' Ambos os lados da transferência (Caixinha e cofrinho pessoal) serão removidos de forma atômica.'
+                : pendingDelete.isManualCash
+                  ? ' O saldo da Caixinha será recalculado.'
+                  : ' O movimento automático vinculado na Caixinha também será removido.'}{' '}
               Você poderá desfazer pelo aviso exibido após a exclusão.
             </p>
             <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

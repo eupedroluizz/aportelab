@@ -13,7 +13,6 @@ import {
   type ISeriesMarkersPluginApi,
   type SeriesMarker,
   type Time,
-  type UTCTimestamp,
 } from 'lightweight-charts';
 
 import { MoneyValue } from '@/components/shared/MoneyValue';
@@ -84,7 +83,7 @@ function buildMarkers(
     }
     if (order.side === 'SELL') {
       markers.push({
-        time: toChartTime(order.date) as unknown as UTCTimestamp,
+        time: toChartTime(order.date) as Time,
         position: 'aboveBar',
         color: palette.negative,
         shape: 'arrowDown',
@@ -93,7 +92,7 @@ function buildMarkers(
       });
     } else {
       markers.push({
-        time: toChartTime(order.date) as unknown as UTCTimestamp,
+        time: toChartTime(order.date) as Time,
         position: 'belowBar',
         color: palette.positive,
         shape: 'arrowUp',
@@ -117,7 +116,7 @@ export function LightweightAssetChartImpl({
   const palette = useChartPalette();
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const markersRef = React.useRef<ISeriesMarkersPluginApi<Time> | null>(null);
-  const [hovered, setHovered] = React.useState<NormalizedBar | null>(null);
+  const [hoveredDate, setHoveredDate] = React.useState<string | null>(null);
 
   const prepared = React.useMemo(() => normalizeBars(bars), [bars]);
   const baseClose = prepared[0]?.close ?? null;
@@ -157,7 +156,8 @@ export function LightweightAssetChartImpl({
       localization: {
         locale: 'pt-BR',
         priceFormatter: (price: number) => {
-          if (isZenMode) return price.toFixed(1);
+          const isNarrow = container.clientWidth > 0 && container.clientWidth < 420;
+          if (isZenMode) return price.toFixed(isNarrow ? 0 : 1);
           return formatCompactCurrency(price);
         },
       },
@@ -175,7 +175,7 @@ export function LightweightAssetChartImpl({
 
     areaSeries.setData(
       prepared.map((bar) => ({
-        time: toChartTime(bar.date) as unknown as UTCTimestamp,
+        time: toChartTime(bar.date) as Time,
         value: isZenMode ? (bar.close / base) * 100 : bar.close,
       })),
     );
@@ -205,6 +205,8 @@ export function LightweightAssetChartImpl({
       }
     }
 
+    chart.timeScale().fitContent();
+
     // Lightweight Charts v5 plugin API (never `series.setMarkers`).
     const markers = buildMarkers(orders, prepared, palette);
     const markersPlugin = createSeriesMarkers(areaSeries, markers);
@@ -215,32 +217,17 @@ export function LightweightAssetChartImpl({
       point?: { x: number; y: number } | null;
     }) => {
       if (!param.point || param.time === undefined) {
-        setHovered(null);
+        setHoveredDate(null);
         return;
       }
-      const key = String(param.time);
-      setHovered(prepared.find((item) => item.date === key) ?? null);
+      setHoveredDate(String(param.time));
     };
     chart.subscribeCrosshairMove(handleCrosshair);
-
-    const resize = () => {
-      chart.resize(safeChartWidth(container), height);
-    };
-    let disconnect = () => {};
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => resize());
-      observer.observe(container);
-      disconnect = () => observer.disconnect();
-    } else if (typeof window !== 'undefined') {
-      window.addEventListener('resize', resize);
-      disconnect = () => window.removeEventListener('resize', resize);
-    }
 
     return () => {
       chart.unsubscribeCrosshairMove(handleCrosshair);
       markersRef.current?.detach();
       markersRef.current = null;
-      disconnect();
       chart.remove();
     };
   }, [
@@ -266,6 +253,9 @@ export function LightweightAssetChartImpl({
   }
 
   const latest = prepared[prepared.length - 1]!;
+  const hovered = hoveredDate
+    ? (prepared.find((item) => item.date === hoveredDate) ?? null)
+    : null;
   const shown = hovered ?? latest;
   const shownValue = isZenMode
     ? ((shown.close / (baseClose ?? 1)) * 100).toFixed(2)
