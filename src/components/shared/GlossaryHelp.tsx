@@ -43,9 +43,22 @@ export function GlossaryHelp({
   contentClassName,
 }: GlossaryHelpProps) {
   const entry = getGlossaryEntry(termKey);
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [open]);
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -68,6 +81,7 @@ export function GlossaryHelp({
         align={align}
         className={cn('w-80 max-w-[calc(100vw-2rem)] space-y-2', contentClassName)}
         onClick={(event) => event.stopPropagation()}
+        onEscapeKeyDown={() => setOpen(false)}
       >
         <p className="text-sm font-semibold text-foreground">{entry.term}</p>
         <p className="text-sm leading-relaxed text-muted-foreground">

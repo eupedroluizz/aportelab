@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
@@ -12,6 +12,7 @@ import {
   NAV_ITEMS,
   SECONDARY_NAV_ITEMS,
   type NavItem,
+  type NavSubItem,
 } from './nav-items';
 
 export const SIDEBAR_STORAGE_KEY = 'aportelab:sidebar-expanded';
@@ -70,50 +71,30 @@ export function useSidebarExpanded(): [boolean, () => void] {
   return [expanded, toggle];
 }
 
-function SidebarLink({
-  item,
-  active,
-  expanded,
-}: {
-  item: NavItem;
-  active: boolean;
-  expanded: boolean;
-}) {
-  const Icon = item.icon;
-
-  return (
-    <Link
-      href={item.href}
-      data-testid={item.testId}
-      aria-label={item.label}
-      aria-current={active ? 'page' : undefined}
-      title={item.label}
-      className={cn(
-        'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
-        expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
-        active &&
-          'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
-      )}
-    >
-      <Icon aria-hidden="true" className="size-5 shrink-0" />
-      {expanded ? (
-        <span className="truncate text-sm font-medium">{item.label}</span>
-      ) : (
-        <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
-          {item.label}
-        </span>
-      )}
-    </Link>
-  );
+function getSubItemTab(href: string): string | null {
+  const query = href.split('?')[1];
+  if (!query) return null;
+  return new URLSearchParams(query).get('tab');
 }
 
-/**
- * Desktop navigation sidebar (`hidden md:flex`). Collapsed by default as a
- * 68px icon rail and expandable to 220px with icon + label, persisting the
- * preference in `localStorage`. Owns the canonical `nav-link-*` data-testid
- * contract for browser agents.
- */
-export function Sidebar() {
+function isSubItemActive(
+  pathname: string,
+  activeTab: string | null,
+  subItem: NavSubItem,
+  isFirst: boolean,
+): boolean {
+  const basePath = subItem.href.split('?')[0] || subItem.href;
+  if (pathname !== basePath) return false;
+  const itemTab = getSubItemTab(subItem.href);
+  if (activeTab) return activeTab === itemTab;
+  return isFirst;
+}
+
+interface SidebarContentProps {
+  activeTab: string | null;
+}
+
+function SidebarContent({ activeTab }: SidebarContentProps) {
   const pathname = usePathname();
   const [expanded, toggleExpanded] = useSidebarExpanded();
   const workspace = useOptionalAppWorkspace();
@@ -123,6 +104,24 @@ export function Sidebar() {
     if (item.href === '/' || item.href === '/lancamentos') return true;
     return !hiddenNavIds.includes(item.id) && !hiddenNavIds.includes(item.href);
   });
+
+  // Track user overrides for expanded/collapsed sub-menus; active route expands automatically.
+  const [manualSubExpanded, setManualSubExpanded] = React.useState<Record<string, boolean>>({});
+
+  const toggleSubItem = (id: string, currentlyExpanded: boolean) => {
+    setManualSubExpanded((prev) => ({
+      ...prev,
+      [id]: !currentlyExpanded,
+    }));
+  };
+
+  const isItemExpanded = (item: NavItem): boolean => {
+    if (!item.subItems || item.subItems.length === 0) return false;
+    if (Object.prototype.hasOwnProperty.call(manualSubExpanded, item.id)) {
+      return Boolean(manualSubExpanded[item.id]);
+    }
+    return isNavItemActive(pathname, item.href);
+  };
 
   return (
     <aside
@@ -198,14 +197,88 @@ export function Sidebar() {
           expanded ? 'items-stretch px-2' : 'items-center',
         )}
       >
-        {filteredNavItems.map((item) => (
-          <SidebarLink
-            key={item.id}
-            item={item}
-            active={isNavItemActive(pathname, item.href)}
-            expanded={expanded}
-          />
-        ))}
+        {filteredNavItems.map((item) => {
+          const isActive = isNavItemActive(pathname, item.href);
+          const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
+          const subExpanded = isItemExpanded(item);
+
+          return (
+            <div key={item.id} className="flex flex-col gap-0.5">
+              <div className={cn('flex items-center gap-1', !expanded && 'justify-center')}>
+                <Link
+                  href={item.href}
+                  data-testid={item.testId}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={item.label}
+                  className={cn(
+                    'group relative flex h-11 min-w-0 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+                    expanded
+                      ? 'flex-1 justify-start gap-3 px-3'
+                      : 'size-11 justify-center',
+                    isActive &&
+                      'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
+                  )}
+                >
+                  <item.icon aria-hidden="true" className="size-5 shrink-0" />
+                  {expanded ? (
+                    <span className="truncate text-sm font-medium">{item.label}</span>
+                  ) : (
+                    <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
+                      {item.label}
+                    </span>
+                  )}
+                </Link>
+                {expanded && hasSubItems ? (
+                  <button
+                    type="button"
+                    data-testid={`nav-toggle-${item.id}`}
+                    aria-expanded={subExpanded}
+                    aria-label={
+                      subExpanded
+                        ? `Recolher sub-abas de ${item.label}`
+                        : `Expandir sub-abas de ${item.label}`
+                    }
+                    onClick={() => toggleSubItem(item.id, subExpanded)}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
+                  >
+                    {subExpanded ? (
+                      <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+                    ) : (
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+                    )}
+                  </button>
+                ) : null}
+              </div>
+
+              {expanded && hasSubItems && subExpanded ? (
+                <div
+                  role="group"
+                  aria-label={`Sub-abas de ${item.label}`}
+                  className="ml-4 flex flex-col gap-0.5 border-l border-sidebar-border/80 pl-2"
+                >
+                  {item.subItems!.map((subItem, idx) => {
+                    const subActive = isSubItemActive(pathname, activeTab, subItem, idx === 0);
+                    return (
+                      <Link
+                        key={subItem.id}
+                        href={subItem.href}
+                        data-testid={`nav-sub-${item.id}-${subItem.id}`}
+                        aria-current={subActive ? 'page' : undefined}
+                        className={cn(
+                          'flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+                          subActive && 'bg-sidebar-accent/80 text-sidebar-primary',
+                        )}
+                      >
+                        <span className="truncate">{subItem.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </nav>
 
       <div
@@ -215,12 +288,29 @@ export function Sidebar() {
         )}
       >
         {SECONDARY_NAV_ITEMS.map((item) => (
-          <SidebarLink
+          <Link
             key={item.id}
-            item={item}
-            active={isNavItemActive(pathname, item.href)}
-            expanded={expanded}
-          />
+            href={item.href}
+            data-testid={item.testId}
+            aria-label={item.label}
+            aria-current={isNavItemActive(pathname, item.href) ? 'page' : undefined}
+            title={item.label}
+            className={cn(
+              'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+              expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
+              isNavItemActive(pathname, item.href) &&
+                'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
+            )}
+          >
+            <item.icon aria-hidden="true" className="size-5 shrink-0" />
+            {expanded ? (
+              <span className="truncate text-sm font-medium">{item.label}</span>
+            ) : (
+              <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
+                {item.label}
+              </span>
+            )}
+          </Link>
         ))}
       </div>
 
@@ -236,9 +326,27 @@ export function Sidebar() {
             expanded && 'px-3',
           )}
         >
-          v1.1
+          v1.2
         </span>
       </div>
     </aside>
+  );
+}
+
+function SidebarWithSearchParams() {
+  const searchParams = useSearchParams();
+  return <SidebarContent activeTab={searchParams.get('tab')} />;
+}
+
+/**
+ * Desktop navigation sidebar with expandable sub-items. Collapsed by default as a
+ * 68px icon rail and expandable to 220px with icon + label, persisting the
+ * preference in `localStorage`.
+ */
+export function Sidebar() {
+  return (
+    <React.Suspense fallback={<SidebarContent activeTab={null} />}>
+      <SidebarWithSearchParams />
+    </React.Suspense>
   );
 }

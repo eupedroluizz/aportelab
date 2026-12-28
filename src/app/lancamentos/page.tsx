@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
@@ -19,15 +19,31 @@ import {
 } from '@/components/transactions/TransactionForm';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { cashBalanceOfLedger } from '@/components/transactions/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type PageTab = 'transactions' | 'corporate' | 'settings';
+
+function parseLancamentosTab(value: string | null): PageTab {
+  if (value === 'corporate' || value === 'settings') return value;
+  return 'transactions';
+}
 
 function LancamentosContent() {
   const { portfolio } = useAppWorkspace();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const state = portfolio.state;
 
-  const [tab, setTab] = React.useState<PageTab>('transactions');
+  const tab: PageTab = parseLancamentosTab(searchParams.get('tab'));
+
+  // Handle URL sync when tab changes
+  const handleTabChange = React.useCallback(
+    (newTab: PageTab) => {
+      router.replace(`/lancamentos?tab=${newTab}`, { scroll: false });
+    },
+    [router],
+  );
+
   const [formOpen, setFormOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<TransactionEditTarget | null>(null);
   const [initialKind, setInitialKind] = React.useState<TransactionKind>('order');
@@ -40,7 +56,9 @@ function LancamentosContent() {
     setEditTarget(null);
     setInitialKind('order');
     setFormOpen(true);
-    setTab('transactions');
+    if (tab !== 'transactions') {
+      handleTabChange('transactions');
+    }
   } else if (novoParam !== '1' && handledNovoParam !== null) {
     setHandledNovoParam(null);
   }
@@ -51,10 +69,10 @@ function LancamentosContent() {
     const applyHash = () => {
       const hash = window.location.hash;
       if (hash === '#backup' || hash === '#configuracoes') {
-        setTab('settings');
+        handleTabChange('settings');
       }
       if (hash === '#eventos-corporativos') {
-        setTab('corporate');
+        handleTabChange('corporate');
       }
     };
 
@@ -65,7 +83,7 @@ function LancamentosContent() {
       window.removeEventListener('hashchange', applyHash);
       window.removeEventListener('popstate', applyHash);
     };
-  }, []);
+  }, [handleTabChange]);
 
   const cashBalance = React.useMemo(
     () => (state ? cashBalanceOfLedger(state.cashLedger).toFixed(2) : '0.00'),
@@ -98,6 +116,9 @@ function LancamentosContent() {
   }
 
   function openNewForm() {
+    if (tab !== 'transactions') {
+      handleTabChange('transactions');
+    }
     setEditTarget(null);
     setInitialKind('order');
     setFormOpen(true);
@@ -170,69 +191,29 @@ function LancamentosContent() {
         </div>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Seções da tela de lançamentos"
-        className="flex w-full flex-wrap gap-1 rounded-lg border border-border-subtle bg-surface p-1 sm:inline-flex sm:w-auto sm:flex-nowrap"
+      <Tabs
+        value={tab}
+        onValueChange={(value) => handleTabChange(value as PageTab)}
+        className="w-full"
       >
-        <button
-          type="button"
-          role="tab"
-          id="tab-lancamentos"
-          aria-selected={tab === 'transactions'}
-          aria-controls="panel-lancamentos"
-          data-testid="tab-lancamentos"
-          onClick={() => setTab('transactions')}
-          className={
-            tab === 'transactions'
-              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm'
-              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:flex-none sm:px-3 sm:text-sm'
-          }
-        >
-          <ReceiptText aria-hidden="true" className="size-4 shrink-0" />
-          Lançamentos
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-corporate"
-          aria-selected={tab === 'corporate'}
-          aria-controls="panel-corporate"
-          data-testid="tab-corporate"
-          onClick={() => setTab('corporate')}
-          className={
-            tab === 'corporate'
-              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm'
-              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:flex-none sm:px-3 sm:text-sm'
-          }
-        >
-          <ArrowLeftRight aria-hidden="true" className="size-4 shrink-0" />
-          Eventos Corporativos
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-configuracoes"
-          aria-selected={tab === 'settings'}
-          aria-controls="panel-configuracoes"
-          data-testid="tab-settings"
-          onClick={() => setTab('settings')}
-          className={
-            tab === 'settings'
-              ? 'flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:w-auto sm:flex-none sm:px-3 sm:text-sm'
-              : 'flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:w-auto sm:flex-none sm:px-3 sm:text-sm'
-          }
-        >
-          <Settings2 aria-hidden="true" className="size-4 shrink-0" />
-          Configurações &amp; Backup
-        </button>
-      </div>
+        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 sm:inline-flex sm:w-auto">
+          <TabsTrigger value="transactions" data-testid="tab-lancamentos">
+            <ReceiptText className="mr-1.5 h-4 w-4" />
+            Extrato &amp; Aportes
+          </TabsTrigger>
+          <TabsTrigger value="corporate" data-testid="tab-corporate">
+            <ArrowLeftRight className="mr-1.5 h-4 w-4" />
+            Eventos Corporativos
+          </TabsTrigger>
+          <TabsTrigger value="settings" data-testid="tab-settings">
+            <Settings2 className="mr-1.5 h-4 w-4" />
+            Configurações &amp; Backup
+          </TabsTrigger>
+        </TabsList>
 
-      {tab === 'transactions' ? (
-        <div
-          role="tabpanel"
+        <TabsContent
+          value="transactions"
           id="panel-lancamentos"
-          aria-labelledby="tab-lancamentos"
           data-testid="panel-lancamentos"
           className="space-y-4"
         >
@@ -246,12 +227,11 @@ function LancamentosContent() {
             />
           ) : null}
           <TransactionList onEdit={openEditForm} onNew={openNewForm} />
-        </div>
-      ) : tab === 'corporate' ? (
-        <div
-          role="tabpanel"
+        </TabsContent>
+
+        <TabsContent
+          value="corporate"
           id="panel-corporate"
-          aria-labelledby="tab-corporate"
           data-testid="panel-corporate"
           className="space-y-4"
         >
@@ -271,17 +251,16 @@ function LancamentosContent() {
               <CorporateActionList />
             </div>
           </section>
-        </div>
-      ) : (
-        <div
-          role="tabpanel"
+        </TabsContent>
+
+        <TabsContent
+          value="settings"
           id="panel-configuracoes"
-          aria-labelledby="tab-configuracoes"
           data-testid="panel-configuracoes"
         >
           <SettingsPanel />
-        </div>
-      )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
