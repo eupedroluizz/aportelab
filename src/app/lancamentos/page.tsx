@@ -19,7 +19,7 @@ import {
 } from '@/components/transactions/TransactionForm';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { cashBalanceOfLedger } from '@/components/transactions/utils';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type PageTab = 'transactions' | 'corporate' | 'settings';
 
@@ -56,6 +56,9 @@ function LancamentosContent() {
     setEditTarget(null);
     setInitialKind('order');
     setFormOpen(true);
+    if (tab !== 'transactions') {
+      handleTabChange('transactions');
+    }
   } else if (novoParam !== '1' && handledNovoParam !== null) {
     setHandledNovoParam(null);
   }
@@ -113,6 +116,9 @@ function LancamentosContent() {
   }
 
   function openNewForm() {
+    if (tab !== 'transactions') {
+      handleTabChange('transactions');
+    }
     setEditTarget(null);
     setInitialKind('order');
     setFormOpen(true);
@@ -190,7 +196,7 @@ function LancamentosContent() {
         onValueChange={(value) => handleTabChange(value as PageTab)}
         className="w-full"
       >
-        <TabsList className="mb-4">
+        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 sm:inline-flex sm:w-auto">
           <TabsTrigger value="transactions" data-testid="tab-lancamentos">
             <ReceiptText className="mr-1.5 h-4 w-4" />
             Extrato &amp; Aportes
@@ -205,64 +211,55 @@ function LancamentosContent() {
           </TabsTrigger>
         </TabsList>
 
-        {tab === 'transactions' && (
-          <div
-            role="tabpanel"
-            id="panel-lancamentos"
-            aria-labelledby="tab-transactions"
-            data-testid="panel-lancamentos"
-            className="space-y-4"
-          >
-            {formOpen ? (
-              <TransactionForm
-                key={`${editTarget?.kind ?? initialKind}-${editTarget?.id ?? 'new'}`}
-                open={formOpen}
-                initialTarget={editTarget}
-                initialKind={initialKind}
-                onClose={closeForm}
-              />
-            ) : null}
-            <TransactionList onEdit={openEditForm} onNew={openNewForm} />
-          </div>
-        )}
+        <TabsContent
+          value="transactions"
+          id="panel-lancamentos"
+          data-testid="panel-lancamentos"
+          className="space-y-4"
+        >
+          {formOpen ? (
+            <TransactionForm
+              key={`${editTarget?.kind ?? initialKind}-${editTarget?.id ?? 'new'}`}
+              open={formOpen}
+              initialTarget={editTarget}
+              initialKind={initialKind}
+              onClose={closeForm}
+            />
+          ) : null}
+          <TransactionList onEdit={openEditForm} onNew={openNewForm} />
+        </TabsContent>
 
-        {tab === 'corporate' && (
-          <div
-            role="tabpanel"
-            id="panel-corporate"
-            aria-labelledby="tab-corporate"
-            data-testid="panel-corporate"
-            className="space-y-4"
+        <TabsContent
+          value="corporate"
+          id="panel-corporate"
+          data-testid="panel-corporate"
+          className="space-y-4"
+        >
+          <CorporateActionForm />
+          <section
+            aria-label="Eventos corporativos registrados"
+            className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm sm:p-5"
           >
-            <CorporateActionForm />
-            <section
-              aria-label="Eventos corporativos registrados"
-              className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm sm:p-5"
-            >
-              <h2 className="text-base font-semibold tracking-tight sm:text-lg">
-                Eventos registrados
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Ajustes de posição (split, bônus, amortização e mudança de
-                ticker). Cada exclusão pode ser desfeita pelo aviso exibido.
-              </p>
-              <div className="mt-3">
-                <CorporateActionList />
-              </div>
-            </section>
-          </div>
-        )}
+            <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+              Eventos registrados
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ajustes de posição (split, bônus, amortização e mudança de
+              ticker). Cada exclusão pode ser desfeita pelo aviso exibido.
+            </p>
+            <div className="mt-3">
+              <CorporateActionList />
+            </div>
+          </section>
+        </TabsContent>
 
-        {tab === 'settings' && (
-          <div
-            role="tabpanel"
-            id="panel-configuracoes"
-            aria-labelledby="tab-settings"
-            data-testid="panel-configuracoes"
-          >
-            <SettingsPanel />
-          </div>
-        )}
+        <TabsContent
+          value="settings"
+          id="panel-configuracoes"
+          data-testid="panel-configuracoes"
+        >
+          <SettingsPanel />
+        </TabsContent>
       </Tabs>
     </div>
   );

@@ -357,6 +357,21 @@ export function MonthlyPlanningTab({
       return;
     }
 
+    const remainderIndexes = wfSteps
+      .map((draft, idx) => (draft?.isRemainder ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (remainderIndexes.length > 1) {
+      toast.error('Marque "Recebe o restante" em no máximo uma etapa da cascata.');
+      return;
+    }
+    if (
+      remainderIndexes.length === 1 &&
+      remainderIndexes[0] !== wfSteps.length - 1
+    ) {
+      toast.error('A etapa marcada como "Recebe o restante" deve ficar por último na ordem de prioridade.');
+      return;
+    }
+
     const steps: WaterfallStep[] = [];
     for (let i = 0; i < wfSteps.length; i += 1) {
       const draft = wfSteps[i];
@@ -383,33 +398,39 @@ export function MonthlyPlanningTab({
       });
     }
 
-    const nextWaterfall: IncomeWaterfall = {
-      id: editingWaterfallId ?? makeId('wf'),
-      name: trimmedName,
-      originKind: wfOriginKind,
-      ...(wfIncomeSourceId ? { incomeSourceId: wfIncomeSourceId } : {}),
-      steps,
-      active: true,
-    };
+    const targetId = editingWaterfallId ?? makeId('wf');
 
     await onUpdateState((current) => {
-      const exists = current.monthlyPlanning.waterfalls.some(
-        (wf) => wf.id === nextWaterfall.id,
+      const existing = current.monthlyPlanning.waterfalls.find(
+        (wf) => wf.id === targetId,
       );
+      const nextWaterfall: IncomeWaterfall = {
+        ...(existing ?? {}),
+        id: targetId,
+        name: trimmedName,
+        originKind: wfOriginKind,
+        steps,
+        active: existing ? existing.active : true,
+      };
+      if (wfIncomeSourceId) {
+        nextWaterfall.incomeSourceId = wfIncomeSourceId;
+      } else {
+        delete nextWaterfall.incomeSourceId;
+      }
       return {
         ...current,
         monthlyPlanning: {
           ...current.monthlyPlanning,
-          waterfalls: exists
+          waterfalls: existing
             ? current.monthlyPlanning.waterfalls.map((wf) =>
-                wf.id === nextWaterfall.id ? nextWaterfall : wf,
+                wf.id === targetId ? nextWaterfall : wf,
               )
             : [...current.monthlyPlanning.waterfalls, nextWaterfall],
         },
       };
     });
 
-    setSelectedWaterfallId(nextWaterfall.id);
+    setSelectedWaterfallId(targetId);
     closeWaterfallEditor();
     toast.success(editingWaterfallId ? 'Cascata atualizada.' : 'Cascata criada.');
   };
@@ -671,23 +692,31 @@ export function MonthlyPlanningTab({
     const normalized = sourceAmount.replace(',', '.').trim();
     const hasAmount = /^\d+(?:\.\d{1,2})?$/.test(normalized) && D(normalized).gt(ZERO);
 
-    const source: IncomeSource = {
-      id: editingSourceId ?? makeId('inc'),
-      name,
-      kind: sourceKind,
-      ...(hasAmount ? { expectedAmount: roundMoney(D(normalized)) } : {}),
-      active: true,
-    };
+    const targetId = editingSourceId ?? makeId('inc');
 
     await onUpdateState((current) => {
-      const exists = current.monthlyPlanning.incomeSources.some((item) => item.id === source.id);
+      const existing = current.monthlyPlanning.incomeSources.find(
+        (item) => item.id === targetId,
+      );
+      const source: IncomeSource = {
+        ...(existing ?? {}),
+        id: targetId,
+        name,
+        kind: sourceKind,
+        active: existing ? existing.active : true,
+      };
+      if (hasAmount) {
+        source.expectedAmount = roundMoney(D(normalized));
+      } else {
+        delete source.expectedAmount;
+      }
       return {
         ...current,
         monthlyPlanning: {
           ...current.monthlyPlanning,
-          incomeSources: exists
+          incomeSources: existing
             ? current.monthlyPlanning.incomeSources.map((item) =>
-                item.id === source.id ? source : item,
+                item.id === targetId ? source : item,
               )
             : [...current.monthlyPlanning.incomeSources, source],
         },
@@ -738,25 +767,33 @@ export function MonthlyPlanningTab({
     const sortedMonths = [...ruleActiveMonths].sort((a, b) => a - b);
     const hasCustomMonths = sortedMonths.length > 0 && sortedMonths.length < 12;
 
-    const rule: PlannedExpenseRule = {
-      id: editingRuleId ?? makeId('rule'),
-      name,
-      piggyBankId: ruleBankId,
-      amount: roundMoney(D(normalized)),
-      leadTimeMonths: lead,
-      ...(hasCustomMonths ? { activeMonthsOfYear: sortedMonths } : {}),
-      active: true,
-    };
+    const targetId = editingRuleId ?? makeId('rule');
 
     await onUpdateState((current) => {
-      const exists = current.monthlyPlanning.expenseRules.some((item) => item.id === rule.id);
+      const existing = current.monthlyPlanning.expenseRules.find(
+        (item) => item.id === targetId,
+      );
+      const rule: PlannedExpenseRule = {
+        ...(existing ?? {}),
+        id: targetId,
+        name,
+        piggyBankId: ruleBankId,
+        amount: roundMoney(D(normalized)),
+        leadTimeMonths: lead,
+        active: existing ? existing.active : true,
+      };
+      if (hasCustomMonths) {
+        rule.activeMonthsOfYear = sortedMonths;
+      } else {
+        delete rule.activeMonthsOfYear;
+      }
       return {
         ...current,
         monthlyPlanning: {
           ...current.monthlyPlanning,
-          expenseRules: exists
+          expenseRules: existing
             ? current.monthlyPlanning.expenseRules.map((item) =>
-                item.id === rule.id ? rule : item,
+                item.id === targetId ? rule : item,
               )
             : [...current.monthlyPlanning.expenseRules, rule],
         },

@@ -87,17 +87,16 @@ export function TaxesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [tab, setTab] = React.useState<PageTab>(() => {
-    const urlTab = searchParams.get('tab');
-    return VALID_TABS.includes(urlTab as PageTab) ? (urlTab as PageTab) : 'b3';
-  });
+  const urlTab = searchParams.get('tab');
+  const tab: PageTab = VALID_TABS.includes(urlTab as PageTab)
+    ? (urlTab as PageTab)
+    : 'b3';
 
   function handleTabChange(value: string) {
     const next: PageTab = VALID_TABS.includes(value as PageTab)
       ? (value as PageTab)
       : 'b3';
-    setTab(next);
-    router.replace(`?tab=${next}`, { scroll: false });
+    router.replace(`/impostos?tab=${next}`, { scroll: false });
   }
 
   const report = React.useMemo(() => {
@@ -140,6 +139,7 @@ export function TaxesPage() {
   const jcpRatePct = getJcpTaxRate(`${selectedYear}-06-01`) === '0.175' ? '17,5%' : '15%';
 
   const darfDue = new Decimal(b3Domain?.totalDarfPayable ?? '0');
+  const hasDarfDue = darfDue.gt(0);
   const proventosTotal = new Decimal(report.dividendsSummary.exemptDividendsTotal)
     .plus(report.dividendsSummary.fiiYieldsTotal)
     .plus(report.dividendsSummary.jcpNetTotal)
@@ -217,11 +217,11 @@ export function TaxesPage() {
           <div className="rounded-lg border p-3">
             <p className="text-[11px] text-muted-foreground">DARF 6015 (B3)</p>
             <Badge
-              variant={darfDue.isPositive() ? 'destructive' : 'positive'}
+              variant={hasDarfDue ? 'destructive' : 'positive'}
             >
-              {darfDue.isPositive() ? '⚠ DARF pendente' : '✅ Nada a pagar'}
+              {hasDarfDue ? '⚠ DARF pendente' : '✅ Nada a pagar'}
             </Badge>
-            {darfDue.isPositive() && (
+            {hasDarfDue && (
               <p className="mt-1 text-sm font-semibold tabular-nums">
                 <MoneyValue value={b3Domain?.totalDarfPayable ?? '0'} kind="currency" />
               </p>
@@ -523,7 +523,7 @@ export function TaxesPage() {
                 <p className="text-xs text-muted-foreground">
                   JCP com IRRF de {jcpRatePct} (LC nº 224/2025: 17,5% a partir de 2026)
                   e monitoramento de dividendos acima de R$ 50.000/mês{' '}
-                  <GlossaryHelp termKey="dividendo_50k_alerta" />por empresa pagadora
+                  <GlossaryHelp termKey="dividendo_50k_alerta" /> por empresa pagadora
                   (Lei nº 15.270/2025).
                 </p>
               </div>

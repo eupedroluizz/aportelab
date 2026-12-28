@@ -1033,7 +1033,7 @@ function CofrinhosPageInner() {
         onValueChange={(value) => handleTabChange(value as 'cofrinhos' | 'extrato' | 'planejamento')}
         className="w-full"
       >
-        <TabsList className="mb-4">
+        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 sm:inline-flex sm:w-auto">
           <TabsTrigger value="cofrinhos" data-testid="tab-cofrinhos">
             <PiggyBankIcon className="mr-1.5 h-4 w-4" />
             Meus Cofrinhos
