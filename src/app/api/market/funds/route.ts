@@ -17,6 +17,9 @@ export const dynamic = 'force-dynamic';
 
 const EVENT = 'market.api.funds';
 const MAX_CNPJS = 15;
+const MAX_ZIP_BYTES = 20 * 1024 * 1024; // 20 MiB download cap
+const MAX_INFLATED_CSV_BYTES = 64 * 1024 * 1024; // 64 MiB anti-ZIP-bomb cap
+const MAX_ZIP_ENTRIES = 100;
 const CVM_FUND_DAILY_BASE_URL =
   'https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS';
 const CDN_CACHE_FUNDS =
@@ -55,7 +58,9 @@ function readFirstCsvFromZip(buffer: Buffer): string | null {
   if (eocdOffset < 0) return null;
 
   const entryCount = buffer.readUInt16LE(eocdOffset + 10);
+  if (entryCount === 0 || entryCount > MAX_ZIP_ENTRIES) return null;
   const centralDirectoryOffset = buffer.readUInt32LE(eocdOffset + 16);
+  if (centralDirectoryOffset >= buffer.length) return null;
   let offset = centralDirectoryOffset;
 
   for (let index = 0; index < entryCount; index += 1) {
@@ -68,6 +73,7 @@ function readFirstCsvFromZip(buffer: Buffer): string | null {
     const extraLength = buffer.readUInt16LE(offset + 30);
     const commentLength = buffer.readUInt16LE(offset + 32);
     const localHeaderOffset = buffer.readUInt32LE(offset + 42);
+    if (offset + 46 + nameLength > buffer.length) return null;
     const filename = buffer.toString(
       'utf8',
       offset + 46,
@@ -85,12 +91,18 @@ function readFirstCsvFromZip(buffer: Buffer): string | null {
       const localExtraLength = buffer.readUInt16LE(localHeaderOffset + 28);
       const dataStart =
         localHeaderOffset + 30 + localNameLength + localExtraLength;
+      if (
+        compressedSize > MAX_ZIP_BYTES ||
+        dataStart + compressedSize > buffer.length
+      ) {
+        return null;
+      }
       const compressed = buffer.subarray(dataStart, dataStart + compressedSize);
       const data =
         compressionMethod === 0
           ? Buffer.from(compressed)
           : compressionMethod === 8
-            ? inflateRawSync(compressed)
+            ? inflateRawSync(compressed, { maxOutputLength: MAX_INFLATED_CSV_BYTES })
             : null;
       if (!data) return null;
       return data.toString('latin1');
@@ -224,7 +236,12 @@ export async function GET(request: Request): Promise<Response> {
         headers: { accept: 'application/zip,*/*' },
       });
       if (!response.ok) continue;
+      const contentLength = Number(response.headers.get('content-length') ?? '0');
+      if (Number.isFinite(contentLength) && contentLength > MAX_ZIP_BYTES) {
+        continue;
+      }
       const buffer = Buffer.from(await response.arrayBuffer());
+      if (buffer.length > MAX_ZIP_BYTES) continue;
       const csvText = readFirstCsvFromZip(buffer);
       if (!csvText) continue;
 

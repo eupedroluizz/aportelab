@@ -151,12 +151,14 @@ export function EvolutionPage() {
     range: '1y',
   });
 
+  const hasState = Boolean(state);
+
   React.useEffect(() => {
     if (demoMode) {
       setLiveSeries({ status: 'idle', range: '1y' });
       return;
     }
-    if (!state) {
+    if (!hasState) {
       setLiveSeries({ status: 'idle', range: '1y' });
       return;
     }
@@ -243,7 +245,7 @@ export function EvolutionPage() {
       cancelled = true;
       controller.abort();
     };
-  }, [demoMode, tickerKey, state]);
+  }, [demoMode, tickerKey, hasState]);
 
   const dailyCurve = React.useMemo(
     () =>

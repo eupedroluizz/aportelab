@@ -209,7 +209,7 @@ def _format_fi_rate(spec: Dict[str, Any]) -> str:
     if mode == "PCT_CDI":
         return f"{rate}% CDI"
     if mode == "SPREAD":
-        return f"{rate} p.p. vs CDI"
+        return f"{indexer} + {rate}%"
     if mode == "FIXED":
         return f"{rate}% a.a. ({indexer})" if indexer else f"{rate}% a.a."
     return f"{rate}%"

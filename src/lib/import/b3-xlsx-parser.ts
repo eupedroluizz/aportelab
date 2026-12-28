@@ -24,8 +24,12 @@ import {
   asTickerSymbol,
   type DecimalString,
 } from '@/lib/domain/types';
-import { normalizeB3Ticker } from '@/lib/domain/constants';
-import { getJcpTaxRate } from '@/lib/domain/constants';
+import {
+  B3_TICKER_REGEX,
+  GLOBAL_TICKER_REGEX,
+  getJcpTaxRate,
+  normalizeB3Ticker,
+} from '@/lib/domain/constants';
 import {
   D,
   isValidCivilDate,
@@ -116,7 +120,9 @@ export function parseB3BrazilianNumber(raw: unknown): DecimalString | null {
     }
     return asDecimalString(D(raw).toFixed());
   }
-  let s = sanitizeB3Text(String(raw));
+  let s = String(raw).trim();
+  // Strip formula injection prefixes while preserving a valid leading minus sign.
+  s = s.replace(/^[=+@\t\r\n]+/, '').trim();
   s = s.replace(/R\$/gi, '').replace(/\s/g, '');
   if (s === '') {
     return null;
@@ -124,7 +130,7 @@ export function parseB3BrazilianNumber(raw: unknown): DecimalString | null {
   if (s.includes(',')) {
     // Brazilian decimal comma; dots are thousand separators.
     s = s.replace(/\./g, '').replace(',', '.');
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
     // Dots only as thousand separators (no decimal comma).
     s = s.replace(/\./g, '');
   }
@@ -143,11 +149,14 @@ export function parseB3Date(raw: unknown): CivilDate | null {
     return null;
   }
   if (raw instanceof Date) {
+    if (Number.isNaN(raw.getTime())) {
+      return null;
+    }
     const y = raw.getUTCFullYear();
     const m = raw.getUTCMonth() + 1;
     const d = raw.getUTCDate();
     const civil = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    return asCivilDate(civil);
+    return isValidCivilDateString(civil) ? asCivilDate(civil) : null;
   }
   const s = String(raw).trim();
   if (s === '') {
@@ -354,7 +363,7 @@ function fpOrder(
   qty: DecimalString,
   unitPrice: DecimalString,
 ): string {
-  return `ORDER|${ticker}|${date}|${side}|${roundMoney(D(qty))}|${roundMoney(D(unitPrice))}`;
+  return `ORDER|${ticker}|${date}|${side}|${D(qty).toFixed()}|${D(unitPrice).toFixed()}`;
 }
 function fpDiv(
   ticker: string,
@@ -362,7 +371,7 @@ function fpDiv(
   type: DividendEvent['type'],
   netAmount: DecimalString,
 ): string {
-  return `DIV|${ticker}|${payDate}|${type}|${roundMoney(D(netAmount))}`;
+  return `DIV|${ticker}|${payDate}|${type}|${D(netAmount).toFixed()}`;
 }
 function fpCA(
   ticker: string,
@@ -370,7 +379,7 @@ function fpCA(
   type: CorporateAction['type'],
   factor: DecimalString,
 ): string {
-  return `CA|${ticker}|${date}|${type}|${roundMoney(D(factor))}`;
+  return `CA|${ticker}|${date}|${type}|${D(factor).toFixed()}`;
 }
 
 interface ParsedRow {
@@ -419,8 +428,11 @@ function parseNegociacaoRow(
   }
   const qtyD = D(qty);
   const priceD = D(price);
-  if (qtyD.lte(D(0)) || priceD.isNegative()) {
-    return { items: [], warnings: ['quantidade/preço inválido na negociação'] };
+  if (qtyD.lte(D(0)) || priceD.lte(D(0))) {
+    return { items: [], warnings: ['quantidade/preço inválido na negociação (devem ser positivos)'] };
+  }
+  if (!GLOBAL_TICKER_REGEX.test(ticker)) {
+    return { items: [], warnings: [`ticker inválido na negociação: ${ticker.slice(0, 20)}`] };
   }
 
   const tipoLower = tipo.toLowerCase();
@@ -473,21 +485,106 @@ function parseNegociacaoRow(
   return { items, warnings };
 }
 
-function fixedIncomeSubType(produto: string): 'CDB' | 'LCI' | 'LCA' | 'CRI' | 'CRA' | 'DEBENTURE' | 'TESOURO_PREFIXADO' | null {
-  const p = produto.toLowerCase();
-  if (p.includes('tesouro')) return 'TESOURO_PREFIXADO';
-  if (p.includes('cdb')) return 'CDB';
-  if (p.includes('rdb')) return 'CDB';
-  if (p.includes('lci')) return 'LCI';
-  if (p.includes('lca')) return 'LCA';
-  if (p.includes('cri')) return 'CRI';
-  if (p.includes('cra')) return 'CRA';
-  if (p.includes('debênture') || p.includes('debentura')) return 'DEBENTURE';
+type ParsedFixedIncomeSubType =
+  | 'TESOURO_SELIC'
+  | 'TESOURO_IPCA'
+  | 'TESOURO_PREFIXADO'
+  | 'TESOURO_RENDA_MAIS'
+  | 'TESOURO_EDUCA_MAIS'
+  | 'CDB'
+  | 'RDB'
+  | 'LCI'
+  | 'LCA'
+  | 'CRI'
+  | 'CRA'
+  | 'DEBENTURE'
+  | 'DEBENTURE_INCENTIVADA';
+
+function normalizeAsciiLower(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function fixedIncomeSubType(produto: string): ParsedFixedIncomeSubType | null {
+  const p = normalizeAsciiLower(produto);
+  if (/\btesouro\b/.test(p)) {
+    if (p.includes('selic')) return 'TESOURO_SELIC';
+    if (p.includes('ipca')) return 'TESOURO_IPCA';
+    if (p.includes('renda')) return 'TESOURO_RENDA_MAIS';
+    if (p.includes('educa')) return 'TESOURO_EDUCA_MAIS';
+    return 'TESOURO_PREFIXADO';
+  }
+  if (/\bcdb\b/.test(p)) return 'CDB';
+  if (/\brdb\b/.test(p)) return 'RDB';
+  if (/\blci\b/.test(p)) return 'LCI';
+  if (/\blca\b/.test(p)) return 'LCA';
+  if (/\bcri\b/.test(p)) return 'CRI';
+  if (/\bcra\b/.test(p)) return 'CRA';
+  if (/\bdebentures?\b/.test(p)) {
+    return p.includes('incentivad') ? 'DEBENTURE_INCENTIVADA' : 'DEBENTURE';
+  }
   return null;
 }
 
 function isTaxExemptSubType(subType: string): boolean {
   return ['LCI', 'LCA', 'CRI', 'CRA', 'DEBENTURE_INCENTIVADA'].includes(subType);
+}
+
+/**
+ * Extracts a schema-valid TickerSymbol (matching GLOBAL_TICKER_REGEX, <= 15 chars)
+ * from a B3 "Produto" cell (e.g. "PETR4 - PETROLEO BRASILEIRO S.A." -> "PETR4",
+ * "Tesouro Selic 2029" -> "TESOURO-SELIC29").
+ */
+function extractMovimentacaoTicker(
+  produto: string,
+  isFixedIncome: boolean,
+): string | null {
+  const trimmed = produto.trim();
+  if (!trimmed) return null;
+
+  if (!isFixedIncome) {
+    // B3 Movimentação format: "PETR4 - PETROLEO BRASILEIRO S.A." or bare "MXRF11"
+    const head = (trimmed.split(/\s+-\s+/)[0] ?? trimmed).trim();
+    const firstToken = (head.split(/\s+/)[0] ?? head).trim();
+    const normalized = normalizeB3Ticker(
+      firstToken
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9.-]/g, ''),
+    );
+    if (B3_TICKER_REGEX.test(normalized) || GLOBAL_TICKER_REGEX.test(normalized)) {
+      return normalized.slice(0, 15);
+    }
+    return null;
+  }
+
+  // Fixed Income slug <= 15 chars matching GLOBAL_TICKER_REGEX
+  const ascii = trimmed
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/-+/g, '-');
+  const slug = ascii.slice(0, 15).replace(/-+$/, '');
+  return GLOBAL_TICKER_REGEX.test(slug) ? slug : null;
+}
+
+function deterministicHashHex(input: string): string {
+  // 64-bit FNV-1a (two 32-bit lanes) -> 16 hex chars, pure & deterministic
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
 }
 
 function parseMovimentacaoRow(
@@ -498,7 +595,6 @@ function parseMovimentacaoRow(
   const dateIdx = findHeaderIndex(headers, 'data');
   const movimentoIdx = findHeaderIndex(headers, 'movimentação', 'movimentacao');
   const produtoIdx = findHeaderIndex(headers, 'produto');
-  const instituicaoIdx = findHeaderIndex(headers, 'instituição', 'instituicao');
   const qtdIdx = findHeaderIndex(headers, 'quantidade');
   const precoIdx = findHeaderIndex(headers, 'preço unitário', 'preco unitario');
   const valorIdx = findHeaderIndex(headers, 'valor da operação', 'valor da operacao');
@@ -510,7 +606,6 @@ function parseMovimentacaoRow(
   const movimento = movimentoRaw != null ? sanitizeB3Text(String(movimentoRaw)).toLowerCase() : '';
   const produtoRaw = getCell<string>(row, produtoIdx);
   const produto = produtoRaw != null ? sanitizeB3Text(String(produtoRaw)) : '';
-  const instituicao = getCell<string>(row, instituicaoIdx) != null ? sanitizeB3Text(String(getCell<string>(row, instituicaoIdx)!)) : undefined;
   const qtdRaw = getCell(row, qtdIdx) != null ? parseB3BrazilianNumber(getCell(row, qtdIdx)) : null;
   const precoUnitRaw = getCell(row, precoIdx) != null ? parseB3BrazilianNumber(getCell(row, precoIdx)) : null;
   const valorRaw = getCell(row, valorIdx) != null ? parseB3BrazilianNumber(getCell(row, valorIdx)) : null;
@@ -526,17 +621,37 @@ function parseMovimentacaoRow(
     return { items: [], warnings: ['linha de movimentação com data/movimentação ausentes'] };
   }
 
+  const subType = fixedIncomeSubType(produto);
+  const m = normalizeAsciiLower(movimento);
+  const isFixedIncomeEvent =
+    subType !== null &&
+    !m.includes('dividendo') &&
+    !m.includes('juros sobre capital') &&
+    !m.includes('rendimento') &&
+    !m.includes('bonificacao') &&
+    !m.includes('desdobro') &&
+    !m.includes('desdobramento') &&
+    !m.includes('grupamento') &&
+    !m.includes('subscricao') &&
+    !m.includes('amortizacao');
+
+  const extractedTicker = extractMovimentacaoTicker(produto, isFixedIncomeEvent);
+  if (!extractedTicker) {
+    return {
+      items: [],
+      warnings: [`não foi possível identificar ticker válido para "${produto.slice(0, 40)}"`],
+    };
+  }
+  const ticker = asTickerSymbol(extractedTicker);
+
   const items: B3ImportItem[] = [];
-  const ticker = produto
-    ? asTickerSymbol(produto.replace(/\s+/g, '').toUpperCase())
-    : asTickerSymbol('');
+  const side =
+    normalizeAsciiLower(entradaSaida).includes('saida') ? 'SELL' : 'BUY';
 
-  const side = entradaSaida.toLowerCase().includes('saída') || entradaSaida.toLowerCase().includes('saida')
-    ? 'SELL'
-    : 'BUY';
-
-  const m = movimento;
   if (m.includes('dividendo')) {
+    if (valorD.isNegative()) {
+      return { items: [], warnings: [`valor de dividendo negativo ignorado (${ticker})`] };
+    }
     items.push({
       kind: 'DIVIDEND',
       fingerprint: fpDiv(ticker, date, 'DIVIDEND', toDecimalString(valorD)),
@@ -552,6 +667,9 @@ function parseMovimentacaoRow(
       },
     });
   } else if (m.includes('juros sobre capital')) {
+    if (valorD.isNegative()) {
+      return { items: [], warnings: [`valor de JCP negativo ignorado (${ticker})`] };
+    }
     const gross = valorD;
     const taxRate = D(getJcpTaxRate(date));
     const withholding = gross.times(taxRate);
@@ -571,6 +689,9 @@ function parseMovimentacaoRow(
       },
     });
   } else if (m.includes('rendimento')) {
+    if (valorD.isNegative()) {
+      return { items: [], warnings: [`valor de rendimento negativo ignorado (${ticker})`] };
+    }
     items.push({
       kind: 'DIVIDEND',
       fingerprint: fpDiv(ticker, date, 'FII_YIELD', toDecimalString(valorD)),
@@ -585,45 +706,25 @@ function parseMovimentacaoRow(
         currency: 'BRL',
       },
     });
-  } else if (m.includes('bonificação')) {
-    items.push({
-      kind: 'CORPORATE_ACTION',
-      fingerprint: fpCA(ticker, date, 'BONUS', asDecimalString('1')),
-      ticker,
-      corporateAction: {
-        date,
-        type: 'BONUS',
-        factor: asDecimalString('1'),
-        note: produto ? `Bonificação: ${produto}` : undefined,
-        ...(instituicao ? { note: `${produto} (${instituicao})` } : {}),
-      },
-    });
+  } else if (m.includes('bonificacao')) {
+    warnings.push(
+      `Bonificação detectada para ${ticker} em ${date}: informe o fator e custo atribuído manualmente em Eventos Corporativos.`,
+    );
   } else if (m.includes('desdobro') || m.includes('desdobramento')) {
-    const factor = qtdRaw ?? asDecimalString('1');
-    items.push({
-      kind: 'CORPORATE_ACTION',
-      fingerprint: fpCA(ticker, date, 'SPLIT', factor),
-      ticker,
-      corporateAction: {
-        date,
-        type: 'SPLIT',
-        factor,
-        note: produto ? `Desdobro: ${produto}` : undefined,
-      },
-    });
+    warnings.push(
+      `Desdobramento detectado para ${ticker} em ${date}: informe a razão exata (ex.: 2 para 2:1) manualmente em Eventos Corporativos.`,
+    );
   } else if (m.includes('grupamento')) {
-    items.push({
-      kind: 'CORPORATE_ACTION',
-      fingerprint: fpCA(ticker, date, 'REVERSE_SPLIT', asDecimalString('1')),
-      ticker,
-      corporateAction: {
-        date,
-        type: 'REVERSE_SPLIT',
-        factor: asDecimalString('1'),
-        note: produto ? `Grupamento: ${produto}` : undefined,
-      },
-    });
-  } else if (m.includes('subscrição') || m.includes('subscricao')) {
+    warnings.push(
+      `Grupamento detectado para ${ticker} em ${date}: informe o fator exato (ex.: 0.1 para 1:10) manualmente em Eventos Corporativos.`,
+    );
+  } else if (m.includes('subscricao')) {
+    if (qtdD.lte(D(0)) || precoUnitD.lte(D(0))) {
+      return {
+        items: [],
+        warnings: [`subscrição de ${ticker} em ${date} com quantidade/preço inválidos`],
+      };
+    }
     items.push({
       kind: 'ORDER',
       fingerprint: fpOrder(
@@ -645,7 +746,13 @@ function parseMovimentacaoRow(
         currency: 'BRL',
       },
     });
-  } else if (m.includes('amortização') || m.includes('amortizacao')) {
+  } else if (m.includes('amortizacao')) {
+    if (valorD.lte(D(0))) {
+      return {
+        items: [],
+        warnings: [`amortização de ${ticker} em ${date} com valor inválido`],
+      };
+    }
     items.push({
       kind: 'CORPORATE_ACTION',
       fingerprint: fpCA(ticker, date, 'AMORTIZATION', asDecimalString('1')),
@@ -655,13 +762,24 @@ function parseMovimentacaoRow(
         type: 'AMORTIZATION',
         factor: asDecimalString('1'),
         cashAmount: toDecimalString(valorD),
-        note: produto ? `Amortização: ${produto}` : undefined,
+        note: produto ? `Amortização: ${produto.slice(0, 120)}` : undefined,
       },
     });
-  } else {
-    const subType = fixedIncomeSubType(produto);
-    if (subType) {
-      const isExempt = isTaxExemptSubType(subType);
+  } else if (subType) {
+    const effectiveQtyD = qtdD.gt(D(0)) ? qtdD : valorD.gt(D(0)) ? D(1) : D(0);
+    const effectivePriceD = precoUnitD.gt(D(0))
+      ? precoUnitD
+      : valorD.gt(D(0)) && effectiveQtyD.gt(D(0))
+        ? valorD.div(effectiveQtyD)
+        : D(0);
+    if (effectiveQtyD.lte(D(0)) || effectivePriceD.lte(D(0))) {
+      return {
+        items: [],
+        warnings: [`lançamento de Renda Fixa (${ticker}) em ${date} com quantidade/PU inválidos`],
+      };
+    }
+    const isExempt = isTaxExemptSubType(subType);
+    if (!existingTickers.has(ticker)) {
       items.push({
         kind: 'ASSET_CONFIG',
         fingerprint: `ASSET|${ticker}`,
@@ -669,7 +787,7 @@ function parseMovimentacaoRow(
         assetConfig: {
           ticker: asTickerSymbol(ticker),
           tickerHistory: [],
-          name: produto,
+          name: produto.slice(0, 160),
           assetClass: 'FIXED_INCOME',
           status: 'portfolio',
           valuationProfile: 'GENERIC_DCA',
@@ -677,38 +795,38 @@ function parseMovimentacaoRow(
           targetWeightPct: asDecimalString('0'),
           fixedIncomeSpec: {
             subType,
-            indexer: 'PREFIXADO',
-            rateMode: 'FIXED',
+            indexer: subType === 'TESOURO_SELIC' ? 'SELIC' : subType === 'TESOURO_IPCA' ? 'IPCA' : 'PREFIXADO',
+            rateMode: subType === 'TESOURO_IPCA' ? 'SPREAD' : 'FIXED',
             ratePct: asDecimalString('0'),
             issueDate: date,
             isTaxExempt: isExempt,
           },
         },
       });
-      items.push({
-        kind: 'ORDER',
-        fingerprint: fpOrder(
-          ticker,
-          date,
-          side,
-          toDecimalString(qtdD),
-          toDecimalString(precoUnitD),
-        ),
-        ticker,
-        order: {
-          date,
-          side,
-          qty: toDecimalString(qtdD),
-          unitPrice: toDecimalString(precoUnitD),
-          fees: asDecimalString('0'),
-          isEstimatedPrice: false,
-          fundedBy: 'NEW_CASH',
-          currency: 'BRL',
-        },
-      });
-    } else {
-      return { items: [], warnings: [`movimentação não mapeada: ${movimento}`] };
     }
+    items.push({
+      kind: 'ORDER',
+      fingerprint: fpOrder(
+        ticker,
+        date,
+        side,
+        toDecimalString(effectiveQtyD),
+        toDecimalString(effectivePriceD),
+      ),
+      ticker,
+      order: {
+        date,
+        side,
+        qty: toDecimalString(effectiveQtyD),
+        unitPrice: toDecimalString(effectivePriceD),
+        fees: asDecimalString('0'),
+        isEstimatedPrice: false,
+        fundedBy: 'NEW_CASH',
+        currency: 'BRL',
+      },
+    });
+  } else {
+    return { items: [], warnings: [`movimentação não mapeada: ${movimento}`] };
   }
 
   return { items, warnings };
@@ -769,7 +887,7 @@ export async function parseB3XlsxFiles(
 
   const consider = (item: B3ImportItem, intoDuplicate: boolean) => {
     if (item.kind === 'ASSET_CONFIG') {
-      if (seenAssetTickers.has(item.ticker)) {
+      if (intoDuplicate || seenAssetTickers.has(item.ticker)) {
         duplicateItems.push(item);
         return;
       }
@@ -825,7 +943,8 @@ export function applyB3ImportBatch(state: PortfolioState, preview: B3ImportPrevi
   for (const item of preview.newItems) {
     if (item.kind !== 'ASSET_CONFIG' || !item.assetConfig) continue;
     if (tickerToAssetId.has(item.ticker)) continue;
-    const id = asAssetId(`asset-import-${item.ticker.toLowerCase()}`);
+    const safeSlug = item.ticker.toLowerCase().replace(/[^a-z0-9._-]/g, '-').slice(0, 32);
+    const id = asAssetId(`asset-import-${safeSlug}-${deterministicHashHex(item.ticker).slice(0, 8)}`);
     const asset: AssetConfig = {
       id,
       ...item.assetConfig,
@@ -840,19 +959,35 @@ export function applyB3ImportBatch(state: PortfolioState, preview: B3ImportPrevi
   const dividends = [...state.dividends];
   const corporateActions = [...state.corporateActions];
 
-  const safeId = (fingerprint: string) =>
-    asAssetId(`b3-import-${fingerprint.replace(/[^a-zA-Z0-9_-]/g, '_')}`);
+  const safeId = (prefix: string, fingerprint: string) =>
+    asAssetId(`b3-${prefix}-${deterministicHashHex(fingerprint)}`);
 
   for (const item of preview.newItems) {
-    const assetId = tickerToAssetId.get(item.ticker);
+    if (item.kind === 'ASSET_CONFIG') continue;
+    let assetId = tickerToAssetId.get(item.ticker);
+    if (!assetId && GLOBAL_TICKER_REGEX.test(item.ticker)) {
+      const safeSlug = item.ticker.toLowerCase().replace(/[^a-z0-9._-]/g, '-').slice(0, 32);
+      assetId = asAssetId(`asset-import-${safeSlug}-${deterministicHashHex(item.ticker).slice(0, 8)}`);
+      assets.push({
+        id: assetId,
+        ticker: asTickerSymbol(item.ticker),
+        tickerHistory: [],
+        assetClass: item.ticker.endsWith('11') ? 'FII' : 'STOCK',
+        status: 'portfolio',
+        valuationProfile: 'GENERIC_DCA',
+        valuationRule: { type: 'DCA_ONLY' },
+        targetWeightPct: asDecimalString('0'),
+      });
+      tickerToAssetId.set(item.ticker, assetId);
+    }
     if (!assetId) continue;
 
     if (item.kind === 'ORDER' && item.order) {
-      orders.push({ ...item.order, id: safeId(item.fingerprint), assetId } as Order);
+      orders.push({ ...item.order, id: safeId('ord', item.fingerprint), assetId } as Order);
     } else if (item.kind === 'DIVIDEND' && item.dividend) {
-      dividends.push({ ...item.dividend, id: safeId(item.fingerprint), assetId } as DividendEvent);
+      dividends.push({ ...item.dividend, id: safeId('div', item.fingerprint), assetId } as DividendEvent);
     } else if (item.kind === 'CORPORATE_ACTION' && item.corporateAction) {
-      corporateActions.push({ ...item.corporateAction, id: safeId(item.fingerprint), assetId } as CorporateAction);
+      corporateActions.push({ ...item.corporateAction, id: safeId('ca', item.fingerprint), assetId } as CorporateAction);
     }
   }
 

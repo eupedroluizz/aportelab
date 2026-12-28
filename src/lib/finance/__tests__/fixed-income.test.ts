@@ -396,4 +396,47 @@ describe('evaluateFixedIncomeFromState — startDate resolution', () => {
     expect(r.holdingDays).toBe(0);
     expect(r.priceSource).toBe('COST_BASIS');
   });
-})
+
+  it('audit regression: SPREAD with bd != 252 uses single exponentiation and filters ipcaMonthlySeries by (startDate, valuationDate]', () => {
+    const factor = fixedIncomeGrowthFactor(
+      makeSpec({ indexer: 'CDI', rateMode: 'SPREAD', ratePct: ds('5') }),
+      {
+        asOfDate: cd('2026-07-01'),
+        cdiAnnualPct: ds('10'),
+        selicAnnualPct: null,
+        ipca12mPct: null,
+        ipcaMonthlySeries: null,
+      },
+      126,
+    );
+    expect(factor).not.toBeNull();
+    // ((1 + 0.10) * (1 + 0.05))^(126/252) = 1.155^0.5 = 1.074709...
+    expect(factor!.toFixed(4)).toBe('1.0747');
+
+    const ipcaFactor = fixedIncomeGrowthFactor(
+      makeSpec({
+        subType: 'TESOURO_IPCA',
+        indexer: 'IPCA',
+        rateMode: 'SPREAD',
+        ratePct: ds('6'),
+      }),
+      {
+        asOfDate: cd('2026-03-31'),
+        startDate: cd('2026-02-01'),
+        valuationDate: cd('2026-03-31'),
+        cdiAnnualPct: null,
+        selicAnnualPct: null,
+        ipca12mPct: null,
+        ipcaMonthlySeries: [
+          { date: cd('2025-12-01'), value: ds('1.00') },
+          { date: cd('2026-01-01'), value: ds('1.00') },
+          { date: cd('2026-02-28'), value: ds('0.50') },
+          { date: cd('2026-03-31'), value: ds('0.50') },
+        ],
+      },
+      42,
+    );
+    expect(ipcaFactor).not.toBeNull();
+    expect(ipcaFactor!.toFixed(3)).toBe('1.020');
+  });
+});

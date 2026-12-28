@@ -24,6 +24,7 @@ import {
   toOptionalChartNumber,
 } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { useZenMode } from '@/hooks/useZenMode';
 import {
   ASSET_CLASS_LABELS,
   FIXED_INCOME_INDEXER_LABELS,
@@ -279,6 +280,7 @@ function ManualUnitPriceEditor({
 
 export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
   const { portfolio, market, evaluation } = useAppWorkspace();
+  const { isZenMode } = useZenMode();
   const state = portfolio.state;
   const normalizedTicker = ticker.trim().toUpperCase();
 
@@ -1242,7 +1244,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   Isento de IR
                 </Badge>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Livre de Imposto de Renda sobre provimentos.
+                  Isento de Imposto de Renda sobre rendimentos.
                 </p>
               </div>
             ) : null}
@@ -1289,7 +1291,9 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <p className="text-xs text-muted-foreground">CNPJ</p>
-              <p className="font-medium monospace">{asset.fundSpec.cnpj}</p>
+              <p className="font-medium monospace">
+                {isZenMode ? '••.•••.•••/••••-••' : asset.fundSpec.cnpj}
+              </p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Regime tributário</p>
@@ -1329,7 +1333,15 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
               <p className="text-xs text-muted-foreground">Cota CVM (mais recente)</p>
               {(() => {
                 const cnpjDigits = asset.fundSpec.cnpj.replace(/\D/g, '');
-                const quota = cnpjDigits.length > 0 ? market.context.fundQuotas?.[cnpjDigits] : undefined;
+                const fundQuotas = market.context.fundQuotas;
+                const quota =
+                  fundQuotas && cnpjDigits.length > 0
+                    ? (fundQuotas[cnpjDigits] ??
+                        fundQuotas[asset.fundSpec.cnpj] ??
+                        Object.values(fundQuotas).find(
+                          (item) => item.cnpj.replace(/\D/g, '') === cnpjDigits,
+                        ))
+                    : undefined;
                 if (!quota) {
                   return (
                     <p className="text-xs text-muted-foreground">Indisponível</p>

@@ -256,7 +256,7 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
 
     await page.getByRole('button', { name: 'Editar PU manual' }).click();
     await page.getByLabel('PU manual').fill('1075.50');
-    await page.getByRole('button', { name: 'Salvar' }).click();
+    await page.getByRole('button', { name: /Salvar PU manual/i }).click();
     await expect(fiSection).toContainText('1.075,50');
 
     // Register Fund (CNPJ 14 digits) and check Raio-X + Zen Mode zero leakage

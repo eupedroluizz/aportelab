@@ -52,6 +52,8 @@ export interface FixedIncomeValuationResult {
 /** Macro/series inputs needed for curve marking. */
 export interface FixedIncomeMarketInputs {
   asOfDate: CivilDate;
+  startDate?: CivilDate;
+  valuationDate?: CivilDate;
   cdiAnnualPct: DecimalString | null;
   selicAnnualPct: DecimalString | null;
   ipca12mPct: DecimalString | null;
@@ -123,63 +125,90 @@ export function fixedIncomeGrowthFactor(
   inputs: FixedIncomeMarketInputs,
   bd: number,
 ): Decimal | null {
+  if (bd <= 0) {
+    return ONE;
+  }
   const { indexer, rateMode, ratePct } = spec;
   const r = D(ratePct).div(HUNDRED);
   const bdFactor = D(bd).div(D(BUSINESS_DAYS_PER_YEAR));
 
-  const powAnnual = (annual: Decimal): Decimal =>
-    ONE.plus(annual.div(HUNDRED)).pow(bdFactor);
+  const safePow = (base: Decimal): Decimal | null => {
+    if (base.lte(ZERO)) return null;
+    return base.pow(bdFactor);
+  };
+
+  const powAnnual = (annual: Decimal): Decimal | null =>
+    safePow(ONE.plus(annual.div(HUNDRED)));
 
   switch (indexer) {
     case 'PREFIXADO': {
       if (rateMode === 'FIXED') {
-        return ONE.plus(r).pow(bdFactor);
+        return safePow(ONE.plus(r));
       }
       return null;
     }
     case 'CDI': {
       const cdi = inputs.cdiAnnualPct ? D(inputs.cdiAnnualPct) : null;
       if (cdi === null) return null;
-      const cdiFactor = powAnnual(cdi);
       if (rateMode === 'PCT_CDI') {
+        const cdiFactor = powAnnual(cdi);
+        if (cdiFactor === null) return null;
         return ONE.plus(cdiFactor.minus(ONE).times(r));
       }
       if (rateMode === 'SPREAD') {
-        return cdiFactor.times(ONE.plus(r)).pow(bdFactor);
+        const combinedAnnual = ONE.plus(cdi.div(HUNDRED)).times(ONE.plus(r));
+        return safePow(combinedAnnual);
       }
       if (rateMode === 'FIXED') {
-        return ONE.plus(r).pow(bdFactor);
+        return safePow(ONE.plus(r));
       }
       return null;
     }
     case 'SELIC': {
       const selic = inputs.selicAnnualPct ? D(inputs.selicAnnualPct) : null;
       if (selic === null) return null;
-      const selicFactor = powAnnual(selic);
       if (rateMode === 'PCT_CDI') {
+        const selicFactor = powAnnual(selic);
+        if (selicFactor === null) return null;
         return ONE.plus(selicFactor.minus(ONE).times(r));
       }
       if (rateMode === 'SPREAD') {
-        return selicFactor.times(ONE.plus(r)).pow(bdFactor);
+        const combinedAnnual = ONE.plus(selic.div(HUNDRED)).times(ONE.plus(r));
+        return safePow(combinedAnnual);
       }
       if (rateMode === 'FIXED') {
-        return ONE.plus(r).pow(bdFactor);
+        return safePow(ONE.plus(r));
       }
       return null;
     }
     case 'IPCA': {
       if (rateMode === 'SPREAD') {
-        const ipca12m = inputs.ipca12mPct ? D(inputs.ipca12mPct) : null;
-        if (ipca12m !== null) {
-          return powAnnual(ipca12m).times(ONE.plus(r)).pow(bdFactor);
-        }
         const series = inputs.ipcaMonthlySeries;
         if (series && series.length > 0) {
-          let acc = ONE;
-          for (const point of series) {
-            acc = acc.times(ONE.plus(D(point.value).div(HUNDRED)));
+          const filtered =
+            inputs.startDate && inputs.valuationDate
+              ? series.filter(
+                  (pt) =>
+                    compareCivilDates(pt.date, inputs.startDate!) > 0 &&
+                    compareCivilDates(pt.date, inputs.valuationDate!) <= 0,
+                )
+              : series;
+          if (filtered.length > 0) {
+            let acc = ONE;
+            for (const point of filtered) {
+              const monthFactor = ONE.plus(D(point.value).div(HUNDRED));
+              if (monthFactor.lte(ZERO)) return null;
+              acc = acc.times(monthFactor);
+            }
+            const realFactor = safePow(ONE.plus(r));
+            if (realFactor === null) return null;
+            return acc.times(realFactor);
           }
-          return acc.times(ONE.plus(r).pow(bdFactor));
+        }
+        const ipca12m = inputs.ipca12mPct ? D(inputs.ipca12mPct) : null;
+        if (ipca12m !== null) {
+          const combinedAnnual = ONE.plus(ipca12m.div(HUNDRED)).times(ONE.plus(r));
+          return safePow(combinedAnnual);
         }
       }
       return null;
@@ -247,7 +276,7 @@ export function evaluateFixedIncomeValuation(params: {
   const qty = D(quantity);
   const costBasis = D(averagePrice).times(qty);
   const isTaxExempt = isFixedIncomeTaxExempt(spec);
-  const holdingDays = daysBetweenCivilDates(startDate, asOfDate);
+  const holdingDays = Math.max(0, daysBetweenCivilDates(startDate, asOfDate));
 
   const buildResult = (
     unitPrice: Decimal,
@@ -291,6 +320,8 @@ export function evaluateFixedIncomeValuation(params: {
 
   const inputs: FixedIncomeMarketInputs = {
     asOfDate,
+    startDate,
+    valuationDate,
     cdiAnnualPct: market.macro?.cdi?.value ?? null,
     selicAnnualPct: market.macro?.selic?.value ?? null,
     ipca12mPct: market.macro?.ipca12m?.value ?? null,
@@ -326,14 +357,18 @@ export function evaluateFixedIncomeFromState(
 ): FixedIncomeValuationResult {
   const { spec, asOfDate, orders, market } = params;
 
-  let startDate = spec.issueDate ?? asOfDate;
+  let earliestOrderDate: CivilDate | null = null;
   for (const order of orders) {
     if (order.side === 'BUY' || order.side === 'SUBSCRIPTION') {
-      if (startDate === asOfDate || compareCivilDates(order.date, startDate) < 0) {
-        startDate = order.date;
+      if (
+        earliestOrderDate === null ||
+        compareCivilDates(order.date, earliestOrderDate) < 0
+      ) {
+        earliestOrderDate = order.date;
       }
     }
   }
+  const startDate = spec.issueDate ?? earliestOrderDate ?? asOfDate;
 
   return evaluateFixedIncomeValuation({
     spec,

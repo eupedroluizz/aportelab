@@ -180,7 +180,7 @@ describe('parseB3XlsxRows — Negociação sheet', () => {
     expect(orders.length).toBe(2);
     const petr = orders[0]! as B3ImportItem;
     expect(petr.ticker).toBe('PETR4');
-    expect(petr.fingerprint).toBe('ORDER|PETR4|2026-01-02|BUY|100.00|35.50');
+    expect(petr.fingerprint).toBe('ORDER|PETR4|2026-01-02|BUY|100|35.5');
     const order = petr.order!;
     expect(order.side).toBe('BUY');
     expect(order.qty).toBe('100');
@@ -207,7 +207,7 @@ describe('parseB3XlsxRows — Negociação sheet', () => {
 
     expect(res.newItems.length).toBe(1);
     expect(res.duplicateItems.length).toBe(2);
-    expect(res.newItems[0]!.fingerprint).toBe('ORDER|PETR4|2026-01-03|BUY|100.00|36.00');
+    expect(res.newItems[0]!.fingerprint).toBe('ORDER|PETR4|2026-01-03|BUY|100|36');
   });
 });
 
@@ -261,8 +261,12 @@ describe('parseB3XlsxRows — Movimentação sheet', () => {
     const kinds = res.newItems.map((i) => i.kind);
     expect(kinds).toContain('CORPORATE_ACTION');
     expect(kinds).toContain('ORDER');
-    const bonus = res.newItems.find((i) => i.kind === 'CORPORATE_ACTION' && i.corporateAction!.type === 'BONUS');
-    expect(bonus).toBeDefined();
+    // Bonus/Split/ReverseSplit emit manual-confirmation warnings rather than corrupt hardcoded factors
+    expect(res.warnings.some((w) => w.includes('Bonificação'))).toBe(true);
+    expect(res.warnings.some((w) => w.includes('Desdobramento'))).toBe(true);
+    expect(res.warnings.some((w) => w.includes('Grupamento'))).toBe(true);
+    const amort = res.newItems.find((i) => i.kind === 'CORPORATE_ACTION' && i.corporateAction!.type === 'AMORTIZATION');
+    expect(amort).toBeDefined();
     const sub = res.newItems.find((i) => i.kind === 'ORDER' && i.order!.side === 'SUBSCRIPTION');
     expect(sub).toBeDefined();
     expect(sub!.order!.qty).toBe('10');
@@ -280,9 +284,13 @@ describe('parseB3XlsxRows — Movimentação sheet', () => {
     const res = parseB3XlsxRows(rows, 'mov.xlsx', state);
 
     const assets = res.newItems.filter((i) => i.kind === 'ASSET_CONFIG');
-    // spaces are removed from the ticker symbol
-    expect(assets.map((a) => a.ticker).sort()).toEqual(['CDBBANCOX', 'LCIIMOBILIÁRIA', 'TESOUROSELIC2029']);
-    const lci = assets.find((a) => a.ticker === 'LCIIMOBILIÁRIA')! as B3ImportItem;
+    // Schema-valid ASCII tickers <= 15 chars matching GLOBAL_TICKER_REGEX
+    expect(assets.map((a) => a.ticker).sort()).toEqual([
+      'CDB-BANCO-X',
+      'LCI-IMOBILIARIA',
+      'TESOURO-SELIC-2',
+    ]);
+    const lci = assets.find((a) => a.ticker === 'LCI-IMOBILIARIA')! as B3ImportItem;
     expect(lci.assetConfig!.fixedIncomeSpec!.isTaxExempt).toBe(true);
     expect(lci.assetConfig!.fixedIncomeSpec!.indexer).toBe('PREFIXADO');
 
