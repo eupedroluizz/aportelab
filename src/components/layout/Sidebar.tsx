@@ -3,12 +3,13 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, ChevronRight, ChevronDown } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
 import {
   isNavItemActive,
+  isSubItemActiveByPathname,
   NAV_ITEMS,
   SECONDARY_NAV_ITEMS,
   type NavItem,
@@ -70,48 +71,61 @@ export function useSidebarExpanded(): [boolean, () => void] {
   return [expanded, toggle];
 }
 
-function SidebarLink({
-  item,
-  active,
-  expanded,
-}: {
-  item: NavItem;
-  active: boolean;
-  expanded: boolean;
-}) {
-  const Icon = item.icon;
+interface SubItem {
+  id: string;
+  label: string;
+  href: string;
+}
 
+interface SidebarSubItemLinkProps {
+  subItem: SubItem;
+  isActive: boolean;
+  expanded: boolean;
+}
+
+function SidebarSubItemLink({
+  subItem,
+  isActive,
+  expanded,
+}: SidebarSubItemLinkProps) {
   return (
     <Link
-      href={item.href}
-      data-testid={item.testId}
-      aria-label={item.label}
-      aria-current={active ? 'page' : undefined}
-      title={item.label}
+      href={subItem.href}
+      data-testid={`nav-link-${subItem.id}`}
+      aria-label={subItem.label}
+      aria-current={isActive ? 'page' : undefined}
+      title={subItem.label}
       className={cn(
-        'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
-        expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
-        active &&
+        'group flex h-10 items-center rounded-lg pl-11 text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+        isActive &&
           'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
+        !expanded &&
+          'pointer-events-none opacity-60',
       )}
     >
-      <Icon aria-hidden="true" className="size-5 shrink-0" />
-      {expanded ? (
-        <span className="truncate text-sm font-medium">{item.label}</span>
-      ) : (
-        <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
-          {item.label}
-        </span>
-      )}
+      <span className="truncate text-sm">{subItem.label}</span>
     </Link>
   );
 }
 
 /**
- * Desktop navigation sidebar (`hidden md:flex`). Collapsed by default as a
+ * Extract the search string (query + hash) from a pathname.
+ * usePathname returns the path without search params, but we can
+ * construct the full URL using window.location during client-side rendering.
+ */
+function getFullUrl(pathname: string): string {
+  if (typeof window === 'undefined') {
+    // During SSR, return just the pathname
+    return pathname;
+  }
+  // During client-side, combine pathname with search params
+  return pathname + window.location.search;
+}
+
+/**
+ * Desktop navigation sidebar with expandable sub-items. Collapsed by default as a
  * 68px icon rail and expandable to 220px with icon + label, persisting the
- * preference in `localStorage`. Owns the canonical `nav-link-*` data-testid
- * contract for browser agents.
+ * preference in `localStorage`.
  */
 export function Sidebar() {
   const pathname = usePathname();
@@ -123,6 +137,103 @@ export function Sidebar() {
     if (item.href === '/' || item.href === '/lancamentos') return true;
     return !hiddenNavIds.includes(item.id) && !hiddenNavIds.includes(item.href);
   });
+
+  // Track expanded sub-items locally (persisted in localStorage)
+  const [expandedSubItems, setExpandedSubItems] = React.useState<Record<string, boolean>>(
+    {},
+  );
+
+  // Save expanded state to localStorage
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('aportelab:expanded-subitems', JSON.stringify(expandedSubItems));
+    } catch {
+      // Storage unavailable
+    }
+  }, [expandedSubItems]);
+
+  // Load expanded state from localStorage
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = localStorage.getItem('aportelab:expanded-subitems');
+      if (saved) {
+        setExpandedSubItems(JSON.parse(saved));
+      }
+    } catch {
+      // No saved state
+    }
+  }, []);
+
+  const toggleSubItem = (id: string) => {
+    setExpandedSubItems((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  // Get full URL including search params for active detection
+  const fullUrl = React.useMemo(() => getFullUrl(pathname), [pathname]);
+
+  // Check if main navigation item is active
+  const isMainActive = (item: NavItem): boolean => {
+    // For items with subItems, check if current URL matches the base path
+    // or if a sub-item is active
+    if (item.subItems) {
+      // Check if any sub-item is active by comparing full URL
+      const hasActiveSubItem = item.subItems.some((subItem) => {
+        const basePath = subItem.href.split('?')[0] || subItem.href;
+        return fullUrl.includes(basePath) && 
+          (subItem.href.includes('?') ? fullUrl === subItem.href : fullUrl.startsWith(basePath));
+      });
+      if (hasActiveSubItem) {
+        return true;
+      }
+      // No active sub-item, check if we're on the main route (without sub-tab)
+      return pathname === item.href;
+    }
+    return isNavItemActive(pathname, item.href);
+  };
+
+  // Auto-expand parent when a sub-item is active
+  React.useEffect(() => {
+    filteredNavItems.forEach((item) => {
+      if (item.subItems) {
+        // Check if URL contains a tab param that matches a subItem
+        const tabMatch = fullUrl.match(/[?&]tab=([^&]+)/);
+        if (tabMatch) {
+          const tabValue = tabMatch[1];
+          const isSubItemActive = item.subItems.some(
+            (subItem) => subItem.href.includes(`tab=${tabValue}`),
+          );
+          if (isSubItemActive) {
+            setExpandedSubItems((prev) => ({
+              ...prev,
+              [item.id]: true,
+            }));
+          }
+        }
+      }
+    });
+  }, [fullUrl, filteredNavItems]);
+
+  const activeSubItemMap = React.useMemo(() => {
+    const map = new Map<string, boolean>();
+    filteredNavItems.forEach((item) => {
+      if (item.subItems) {
+        item.subItems.forEach((subItem) => {
+          // Check if the current URL exactly matches the subItem href
+          map.set(subItem.id, fullUrl === subItem.href);
+        });
+      }
+    });
+    return map;
+  }, [fullUrl, filteredNavItems]);
+
+  const isItemExpanded = (item: NavItem): boolean => {
+    if (!item.subItems) return false;
+    return expandedSubItems[item.id] ?? false;
+  };
 
   return (
     <aside
@@ -198,14 +309,84 @@ export function Sidebar() {
           expanded ? 'items-stretch px-2' : 'items-center',
         )}
       >
-        {filteredNavItems.map((item) => (
-          <SidebarLink
-            key={item.id}
-            item={item}
-            active={isNavItemActive(pathname, item.href)}
-            expanded={expanded}
-          />
-        ))}
+        {filteredNavItems.map((item) => {
+          const isActive = isMainActive(item);
+          const hasSubItems = !!item.subItems;
+          const subExpanded = isItemExpanded(item);
+
+          return (
+            <React.Fragment key={item.id}>
+              <div className="flex items-center">
+                <Link
+                  href={item.href}
+                  data-testid={item.testId}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={item.label}
+                  className={cn(
+                    'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+                    expanded
+                      ? 'w-full justify-start gap-3 px-3'
+                      : 'size-11 justify-center',
+                    isActive &&
+                      'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
+                  )}
+                >
+                  <item.icon aria-hidden="true" className="size-5 shrink-0" />
+                  {expanded ? (
+                    <span className="truncate text-sm font-medium">{item.label}</span>
+                  ) : (
+                    <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
+                      {item.label}
+                    </span>
+                  )}
+                </Link>
+                {hasSubItems ? (
+                  <button
+                    type="button"
+                    aria-expanded={subExpanded}
+                    aria-label={
+                      subExpanded
+                        ? `Recolher sub-abas de ${item.label}`
+                        : `Expandir sub-abas de ${item.label}`
+                    }
+                    onClick={() => toggleSubItem(item.id)}
+                    className={cn(
+                      'flex size-9 items-center justify-center rounded-md transition-colors',
+                      expanded
+                        ? 'ml-[-4px] mr-2 hidden size-9 rounded-full hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50'
+                        : 'hidden',
+                    )}
+                  >
+                    {subExpanded ? (
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="size-4 shrink-0"
+                      />
+                    ) : (
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0"
+                      />
+                    )}
+                  </button>
+                ) : null}
+              </div>
+              {hasSubItems && subExpanded && expanded ? (
+                <div className="flex flex-col pl-4">
+                  {item.subItems!.map((subItem) => (
+                    <SidebarSubItemLink
+                      key={subItem.id}
+                      subItem={subItem}
+                      isActive={activeSubItemMap.get(subItem.id) ?? false}
+                      expanded={expanded}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </React.Fragment>
+          );
+        })}
       </nav>
 
       <div
@@ -215,12 +396,29 @@ export function Sidebar() {
         )}
       >
         {SECONDARY_NAV_ITEMS.map((item) => (
-          <SidebarLink
+          <Link
             key={item.id}
-            item={item}
-            active={isNavItemActive(pathname, item.href)}
-            expanded={expanded}
-          />
+            href={item.href}
+            data-testid={item.testId}
+            aria-label={item.label}
+            aria-current={isNavItemActive(pathname, item.href) ? 'page' : undefined}
+            title={item.label}
+            className={cn(
+              'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+              expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
+              isNavItemActive(pathname, item.href) &&
+                'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
+            )}
+          >
+            <item.icon aria-hidden="true" className="size-5 shrink-0" />
+            {expanded ? (
+              <span className="truncate text-sm font-medium">{item.label}</span>
+            ) : (
+              <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block">
+                {item.label}
+              </span>
+            )}
+          </Link>
         ))}
       </div>
 
@@ -236,7 +434,7 @@ export function Sidebar() {
             expanded && 'px-3',
           )}
         >
-          v1.1
+          v1.2
         </span>
       </div>
     </aside>
