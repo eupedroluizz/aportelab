@@ -1,6 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Decimal from 'decimal.js';
 import {
   AlertCircle,
   AlertTriangle,
@@ -48,6 +51,10 @@ const ASSET_CLASS_PT: Record<AssetClass, string> = {
   CRYPTO: 'Cripto',
 };
 
+type PageTab = 'b3' | 'domains' | 'dividends' | 'bens';
+
+const VALID_TABS: readonly PageTab[] = ['b3', 'domains', 'dividends', 'bens'];
+
 function formatYearMonthPt(ym: string): string {
   const parts = ym.split('-');
   if (parts.length !== 2) return ym;
@@ -76,6 +83,22 @@ export function TaxesPage() {
 
   const [selectedYear, setSelectedYear] = React.useState<number>(2026);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [tab, setTab] = React.useState<PageTab>(() => {
+    const urlTab = searchParams.get('tab');
+    return VALID_TABS.includes(urlTab as PageTab) ? (urlTab as PageTab) : 'b3';
+  });
+
+  function handleTabChange(value: string) {
+    const next: PageTab = VALID_TABS.includes(value as PageTab)
+      ? (value as PageTab)
+      : 'b3';
+    setTab(next);
+    router.replace(`?tab=${next}`, { scroll: false });
+  }
 
   const report = React.useMemo(() => {
     if (!state) return null;
@@ -115,6 +138,13 @@ export function TaxesPage() {
   const offshoreDomain = report.domains.find((d) => d.domain === 'OFFSHORE_ANNUAL_15');
   const withheldDomain = report.domains.find((d) => d.domain === 'WITHHELD_SOURCE');
   const jcpRatePct = getJcpTaxRate(`${selectedYear}-06-01`) === '0.175' ? '17,5%' : '15%';
+
+  const darfDue = new Decimal(b3Domain?.totalDarfPayable ?? '0');
+  const proventosTotal = new Decimal(report.dividendsSummary.exemptDividendsTotal)
+    .plus(report.dividendsSummary.fiiYieldsTotal)
+    .plus(report.dividendsSummary.jcpNetTotal)
+    .toFixed(2);
+  const bensCount = report.bensEDireitos.length;
 
   return (
     <div data-testid="impostos-page" className="mx-auto max-w-6xl min-w-0 space-y-5">
@@ -171,7 +201,64 @@ export function TaxesPage() {
         </div>
       </section>
 
-      <Tabs defaultValue="b3" className="w-full space-y-4" data-testid="tax-tabs">
+      {/* Resumo Simples da Situação Fiscal */}
+      <section className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-foreground">
+            Resumo Simples da sua Situação Fiscal ({selectedYear})
+          </h2>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Snapshot educativo dos valores apurados localmente a partir dos seus
+          lançamentos. Não é a declaração oficial do IRPF nem recomendação de
+          investimento.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border p-3">
+            <p className="text-[11px] text-muted-foreground">DARF 6015 (B3)</p>
+            <Badge
+              variant={darfDue.isPositive() ? 'destructive' : 'positive'}
+            >
+              {darfDue.isPositive() ? '⚠ DARF pendente' : '✅ Nada a pagar'}
+            </Badge>
+            {darfDue.isPositive() && (
+              <p className="mt-1 text-sm font-semibold tabular-nums">
+                <MoneyValue value={b3Domain?.totalDarfPayable ?? '0'} kind="currency" />
+              </p>
+            )}
+          </div>
+          <div className="rounded-lg border p-3">
+            <p className="text-[11px] text-muted-foreground">Proventos recebidos</p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">
+              <MoneyValue value={proventosTotal} kind="currency" />
+            </p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">
+              Dividendos isentos + rendimentos de FIIs + JCP líquido
+            </p>
+          </div>
+          <div className="rounded-lg border p-3">
+            <p className="text-[11px] text-muted-foreground">
+              Ativos em Bens e Direitos
+            </p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{bensCount}</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">
+              Posição fiscal em 31/12/{selectedYear}
+            </p>
+          </div>
+          <div className="rounded-lg border p-3 flex flex-col gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => handleTabChange('bens')}
+              data-testid="resumo-ver-bens"
+            >
+              Ver Bens e Direitos
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <Tabs value={tab} onValueChange={handleTabChange} className="w-full space-y-4" data-testid="tax-tabs">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
           <TabsTrigger value="b3" data-testid="tab-tax-b3" className="text-xs sm:text-sm">
             DARF 6015 (B3)
@@ -198,13 +285,19 @@ export function TaxesPage() {
                   <GlossaryHelp termKey="darf_6015" />
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Gavetas estritamente isoladas: Swing Trade comum (15%, isenção R$ 20k/mês só em Ações),
-                  Day Trade (20%) e FIIs (20%). Mínimo de recolhimento R$ 10,00 acumula sem multa.
+                  Gavetas estritamente isoladas: Swing Trade comum (15%), Day Trade
+                  (20%) e FIIs (20%). Mínimo de recolhimento R$ 10,00 acumula sem multa.
                 </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <GlossaryHelp termKey="isencao_20k" />
-                <GlossaryHelp termKey="prejuizo_compensavel" />
+                <div className="flex flex-wrap gap-2 text-xs mt-1">
+                  <span className="font-medium text-muted-foreground">
+                    Isenção R$ 20k/mês:
+                  </span>{' '}
+                  só em Ações (swing trade).<GlossaryHelp termKey="isencao_20k" />
+                  <span className="font-medium text-muted-foreground ml-2">
+                    Prejuízo compensável:
+                  </span>{' '}
+                  só dentro da mesma gaveta.<GlossaryHelp termKey="prejuizo_compensavel" />
+                </div>
               </div>
             </div>
 
@@ -335,6 +428,13 @@ export function TaxesPage() {
                   <dd><MoneyValue value={cryptoDomain?.totalDarfPayable ?? '0.00'} kind="currency" /></dd>
                 </div>
               </dl>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Quando se aplica: vendas de criptoativos acima de R$ 35.000/mês em
+                corretoras brasileiras ou autocustódia; apuração mensal isolada da B3.
+              </p>
+              <Button asChild size="sm">
+                <Link href="/lancamentos?novo=1">Registrar operação em Lançamentos</Link>
+              </Button>
             </section>
 
             {/* Exterior / Offshore (Lei 14.754/2023) */}
@@ -364,6 +464,14 @@ export function TaxesPage() {
                   <dd><MoneyValue value={offshoreDomain?.totalTaxDue ?? '0.00'} kind="currency" /></dd>
                 </div>
               </dl>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Quando se aplica: ativos no exterior e cripto em exchanges
+                estrangeiras; apuração anual fixa de 15% na Declaração de Ajuste
+                Anual.
+              </p>
+              <Button asChild size="sm">
+                <Link href="/lancamentos?novo=1">Registrar operação em Lançamentos</Link>
+              </Button>
             </section>
 
             {/* Renda Fixa & Fundos (IRRF na Fonte) */}
@@ -393,6 +501,13 @@ export function TaxesPage() {
                   <dd className="text-muted-foreground">Não aplicável</dd>
                 </div>
               </dl>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Quando se aplica: resgates, vencimentos e come-cotas de renda fixa
+                e fundos com IRRF retido na fonte; nunca entra no DARF 6015.
+              </p>
+              <Button asChild size="sm">
+                <Link href="/lancamentos?novo=1">Registrar operação em Lançamentos</Link>
+              </Button>
             </section>
           </div>
         </TabsContent>
@@ -406,11 +521,12 @@ export function TaxesPage() {
                   Proventos &amp; Alertas Fiscais ({selectedYear})
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  JCP com IRRF de {jcpRatePct} (LC nº 224/2025: 17,5% a partir de 2026) e monitoramento
-                  de dividendos acima de R$ 50.000/mês por empresa pagadora (Lei nº 15.270/2025).
+                  JCP com IRRF de {jcpRatePct} (LC nº 224/2025: 17,5% a partir de 2026)
+                  e monitoramento de dividendos acima de R$ 50.000/mês{' '}
+                  <GlossaryHelp termKey="dividendo_50k_alerta" />por empresa pagadora
+                  (Lei nº 15.270/2025).
                 </p>
               </div>
-              <GlossaryHelp termKey="dividendo_50k_alerta" />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
