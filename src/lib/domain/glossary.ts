@@ -42,7 +42,12 @@ export type GlossaryTermKey =
   | 'lei_14754_offshore'
   | 'bens_e_direitos'
   | 'dividendo_50k_alerta'
-  | 'irrf_fonte';
+  | 'irrf_fonte'
+  | 'marcacao_na_curva'
+  | 'tesouro_direto'
+  | 'come_cotas'
+  | 'importacao_b3'
+  | 'cnpj_fundo';
 
 export type GlossaryCategory =
   | 'planejamento'
@@ -501,6 +506,66 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
       'Ex.: Resgate de CDB ou recolhimento de come-cotas de fundo já desconta o imposto direto na corretora.',
     category: 'operacoes',
     keywords: ['irrf', 'fonte', 'renda fixa', 'fundos', 'come-cotas', 'cdb'],
+  },
+  marcacao_na_curva: {
+    key: 'marcacao_na_curva',
+    term: 'Marcação na Curva (Renda Fixa)',
+    shortDescription:
+      'Atualizar o valor de um título de renda fixa usando a curva de juros oficial de mercado, em vez de mantê-lo no preço de compra.',
+    detailedDescription:
+      'Em títulos públicos, a marcação na curva significa ajustar o valor do ativo ao preço de mercado indicado pela curva de juros — equivalente ao PU oficial da Receita/Tesouro. No AporteLab essa marcação é informativa e matemática: ela reflete o preço de mercado do papel, sem prever rentabilidade futura nem recomendar compra ou venda.',
+    example:
+      'Ex.: Um título IPCA+ com vencimento em 2035 pode ter valor de mercado diferente do preço médio de compra, refletindo a curva de juros do dia.',
+    category: 'indicadores',
+    keywords: ['curva', 'tesouro', 'renda fixa', 'pu', 'marcacao a mercado'],
+  },
+  tesouro_direto: {
+    key: 'tesouro_direto',
+    term: 'Tesouro Direto (PU Oficial e Marcação a Mercado)',
+    shortDescription:
+      'Programa do Tesouro Nacional para compra direta de títulos públicos; o PU (preço unitário) é a referência oficial de mercado.',
+    detailedDescription:
+      'No Tesouro Direto, cada papel é cotado pelo PU (preço unitário), publicado pela plataforma oficial diariamente. O AporteLab exibe esses dados (PU de compra e venda, taxa de retorno e vencimento) como referência matemática, e marca o título a mercado/na curva quando a fonte está disponível — tudo offline ou com degradação graciosa, sem recomendação.',
+    example:
+      'Ex.: O PU de compra de um Tesouro Selic é o valor de mercado oficial usado como referência de marcação na curva.',
+    category: 'operacoes',
+    keywords: ['tesouro', 'tesouro direto', 'pu', 'renda fixa', 'referencia'],
+  },
+  come_cotas: {
+    key: 'come_cotas',
+    term: 'Come-Cotas',
+    shortDescription:
+      'Antecipação semestral de Imposto de Renda sobre fundos: a corretora desconta o imposto na fonte antes de cair na sua conta.',
+    detailedDescription:
+      'Fundos de investimento tributados (fundos de renda fixa) podem antecipar o imposto de renda na fonte semestralmente — o come-cotas. No AporteLab, essa antecipação é registrada como fato realizado sem contaminar o DARF 6015 ou o cálculo de preço médio; a base fiscal de custo (fiscalCostBasis) é preservada intacta.',
+    example:
+      'Ex.: Um fundo paga come-cotas de IR no meio do ano; o valor já está descontado na fonte antes de ser creditado.',
+    category: 'proventos',
+    keywords: ['come-cotas', 'fundos', 'irrf', 'fonte', 'antecipação'],
+  },
+  importacao_b3: {
+    key: 'importacao_b3',
+    term: 'Importação B3 (.xlsx)',
+    shortDescription:
+      'Leitura de planilhas de Negociação e Movimentação do site da B3, 100% local no seu navegador.',
+    detailedDescription:
+      'Na área do investidor da B3, exporte as planilhas de Negociação e de Movimentação em .xlsx e importe-as na aba Importação do AporteLab (/lancamentos?tab=import). O arquivo é lido no navegador; nenhum dado sai do seu dispositivo.',
+    example:
+      'Ex.: Baixe a planilha de Negociação da B3, abra o AporteLab e importe o .xlsx na aba Importação.',
+    category: 'operacoes',
+    keywords: ['b3', 'xlsx', 'importacao', 'negociação', 'movimentacao'],
+  },
+  cnpj_fundo: {
+    key: 'cnpj_fundo',
+    term: 'CNPJ do Fundo',
+    shortDescription:
+      'Identificador fiscal de um fundo de investimento; usado para consultar suas cotas na CVM.',
+    detailedDescription:
+      'Cada fundo tem um CNPJ próprio (14 dígitos), que serve como chave para consultar suas informações e cotas via CVM. No AporteLab, esse identificador é salvo mascarado e usado para consultas públicas — nunca exibido em texto completo na nota ou nos relatórios sensíveis.',
+    example:
+      'Ex.: O CNPJ do fundo (00.000.000/0001-91) é a chave para a consulta de cota na CVM.',
+    category: 'operacoes',
+    keywords: ['cnpj', 'fundo', 'cvm', 'cotas', 'investimento'],
   },
 };
 

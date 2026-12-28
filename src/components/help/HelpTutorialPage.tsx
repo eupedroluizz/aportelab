@@ -308,6 +308,46 @@ export function HelpTutorialPage() {
               </Link>
             </div>
           </div>
+
+          {/* Step 7 */}
+          <div className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5 shadow-sm transition-all hover:border-primary/40">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  7
+                </span>
+                <Badge variant="secondary" className="text-[11px]">
+                  Importação B3
+                </Badge>
+              </div>
+              <h3 className="text-base font-semibold text-foreground">
+                Importar Planilhas B3 (.xlsx)
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Na <strong>Área do Investidor da B3</strong>, exporte as planilhas de{' '}
+                <strong>Negociação</strong> e de <strong>Movimentação</strong> em{' '}
+                <strong>.xlsx</strong>. Abra o AporteLab e importe o arquivo na aba{' '}
+                <strong>Importação</strong> em{' '}
+                <Link
+                  href="/lancamentos?tab=import"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  /lancamentos?tab=import
+                </Link>{' '}
+                — a leitura acontece <strong>100% local</strong> no seu navegador;
+                nenhum arquivo sai do seu dispositivo.
+              </p>
+            </div>
+            <div className="mt-5 flex items-center justify-between pt-3 border-t border-border-subtle/60 text-xs">
+              <span className="text-muted-foreground">Área relacionada</span>
+              <Link
+                href="/lancamentos?tab=import"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                Ir para Importação <ChevronRight className="size-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -39,7 +39,13 @@ investment decisions taken with this tool.
 - `/carteira` — Carteira (full portfolio view)
 - `/cofrinhos` — Cofrinhos (piggy banks, custody pools and opt-in Monthly Planning & Waterfall)
 - `/impostos` — Impostos (IRPF 2026 multi-class tax estimation: DARF 6015, DARF 4600, Offshore Lei 14.754/2023, IRRF at source, Dividends/JCP alerts, Bens e Direitos 31/12)
-- `/ajuda` — Ajuda (tutorial and glossário)
+- `/ajuda` — Ajuda (tutorial and glossário; v1.2b passou a incluir o passo 7 de Importação B3 `.xlsx`)
+
+Market data routes (v1.2b, all under `/api/market/*`, Edge CDN cached):
+
+- `/api/market/fixed-income` — Tesouro Direto records (CDN `data/tesouro-direto.json` → offline seed of 5 records, `isStale: true`); mark-to-curve / mark-to-market reference only, never buy/sell advice
+- `/api/market/funds` — CVM quota query by CNPJ (`inf_diario_fi_YYYYMM.zip`), graceful degradation with empty records, never a 500
+- `/api/market/macro/[series]` — daily macro series: `cdi` (BCB SGS `12`), `ipca` (BCB SGS `433`, IBGE fallback), `ibov` (Yahoo `^BVSP`)
 
 Stable `data-testid` attributes are provided for browser agents
 (`nav-link-*`, `ai-copy-context-btn`, `ai-patch-textarea`, `ai-patch-diff-modal`,
@@ -203,6 +209,12 @@ Exports use a versioned envelope:
 `payload`. Imports are rejected when the schema or checksum does not match, and
 the raw payload is moved to quarantine so the user can download it before reset.
 
+## B3 Import & Marcação na Curva (v1.2b)
+
+- **B3 `.xlsx` import:** Negociação e Movimentação planils from the B3 Investor Area are imported via the local `/lancamentos?tab=import` flow with `read-excel-file` (0 CVEs, browser + Node), with formula-injection protection and deterministic dedup — the file never leaves the browser (no server upload).
+- **Marcação na Curva / PU manual:** fixed-income assets are marked to the curve/PU reference (official Tesouro PU, never a recommendation).
+- **COME_COTAS:** deterministic fund-withholding model — `qty *= factor` with `fiscalCostBasis` left intact; excluded from DARF 6015.
+
 ## Optional local file bridge (Chromium)
 
 On Chromium browsers, `/ia` can link a local `carteira.aportelab.json` through
@@ -214,6 +226,8 @@ changes and always opens a diff review; it never silently overwrites user data.
 Demo mode uses only fictional tickers: `FIIP11`, `FIIT11`, `BANK4`, `ENER3`,
 `SANE4`, `GROW3`, `TECH11`. All prices, fundamentals and dividends are invented
 fixtures flagged `DEMO_FIXTURE`.
+
+v1.2b adds two offline fixtures: `CDBDEMO` (FIXED_INCOME CDB, 100% CDI, maturity 2028-06-02) and `FIMDEMO` (FUND LONG_TERM, come-cotas enabled, CNPJ `00.000.000/0001-91`). Both are fictional and never call `/api/market/*`.
 
 ## Local MCP Server (stdio)
 
