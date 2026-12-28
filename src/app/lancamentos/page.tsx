@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams } from 'next/navigation';
-import { ArrowLeftRight, Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeftRight, Calendar, Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { MoneyValue } from '@/components/shared/MoneyValue';
@@ -19,15 +19,32 @@ import {
 } from '@/components/transactions/TransactionForm';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { cashBalanceOfLedger } from '@/components/transactions/utils';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type PageTab = 'transactions' | 'corporate' | 'settings';
 
 function LancamentosContent() {
   const { portfolio } = useAppWorkspace();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const state = portfolio.state;
 
   const [tab, setTab] = React.useState<PageTab>('transactions');
+
+  // Sync with URL ?tab=... on mount
+  React.useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['transactions', 'corporate', 'settings'].includes(tabParam)) {
+      setTab(tabParam as PageTab);
+    }
+  }, [searchParams]);
+
+  // Handle URL sync when tab changes
+  const handleTabChange = (newTab: PageTab) => {
+    setTab(newTab);
+    router.replace(`/lancamentos?tab=${newTab}`, { scroll: false });
+  };
+
   const [formOpen, setFormOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<TransactionEditTarget | null>(null);
   const [initialKind, setInitialKind] = React.useState<TransactionKind>('order');
@@ -51,10 +68,10 @@ function LancamentosContent() {
     const applyHash = () => {
       const hash = window.location.hash;
       if (hash === '#backup' || hash === '#configuracoes') {
-        setTab('settings');
+        handleTabChange('settings');
       }
       if (hash === '#eventos-corporativos') {
-        setTab('corporate');
+        handleTabChange('corporate');
       }
     };
 
@@ -65,7 +82,7 @@ function LancamentosContent() {
       window.removeEventListener('hashchange', applyHash);
       window.removeEventListener('popstate', applyHash);
     };
-  }, []);
+  }, [searchParams]);
 
   const cashBalance = React.useMemo(
     () => (state ? cashBalanceOfLedger(state.cashLedger).toFixed(2) : '0.00'),
@@ -170,118 +187,85 @@ function LancamentosContent() {
         </div>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Seções da tela de lançamentos"
-        className="flex w-full flex-wrap gap-1 rounded-lg border border-border-subtle bg-surface p-1 sm:inline-flex sm:w-auto sm:flex-nowrap"
+      <Tabs
+        value={tab}
+        onValueChange={(value) => handleTabChange(value as PageTab)}
+        className="w-full"
       >
-        <button
-          type="button"
-          role="tab"
-          id="tab-lancamentos"
-          aria-selected={tab === 'transactions'}
-          aria-controls="panel-lancamentos"
-          data-testid="tab-lancamentos"
-          onClick={() => setTab('transactions')}
-          className={
-            tab === 'transactions'
-              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm'
-              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:flex-none sm:px-3 sm:text-sm'
-          }
-        >
-          <ReceiptText aria-hidden="true" className="size-4 shrink-0" />
-          Lançamentos
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-corporate"
-          aria-selected={tab === 'corporate'}
-          aria-controls="panel-corporate"
-          data-testid="tab-corporate"
-          onClick={() => setTab('corporate')}
-          className={
-            tab === 'corporate'
-              ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm'
-              : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:flex-none sm:px-3 sm:text-sm'
-          }
-        >
-          <ArrowLeftRight aria-hidden="true" className="size-4 shrink-0" />
-          Eventos Corporativos
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-configuracoes"
-          aria-selected={tab === 'settings'}
-          aria-controls="panel-configuracoes"
-          data-testid="tab-settings"
-          onClick={() => setTab('settings')}
-          className={
-            tab === 'settings'
-              ? 'flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground whitespace-nowrap sm:w-auto sm:flex-none sm:px-3 sm:text-sm'
-              : 'flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap hover:text-foreground sm:w-auto sm:flex-none sm:px-3 sm:text-sm'
-          }
-        >
-          <Settings2 aria-hidden="true" className="size-4 shrink-0" />
-          Configurações &amp; Backup
-        </button>
-      </div>
+        <TabsList className="mb-4">
+          <TabsTrigger value="transactions" data-testid="tab-transactions">
+            <ReceiptText className="mr-1.5 h-4 w-4" />
+            Extrato &amp; Aportes
+          </TabsTrigger>
+          <TabsTrigger value="corporate" data-testid="tab-corporate">
+            <ArrowLeftRight className="mr-1.5 h-4 w-4" />
+            Eventos Corporativos
+          </TabsTrigger>
+          <TabsTrigger value="settings" data-testid="tab-settings">
+            <Settings2 className="mr-1.5 h-4 w-4" />
+            Configurações &amp; Backup
+          </TabsTrigger>
+        </TabsList>
 
-      {tab === 'transactions' ? (
-        <div
-          role="tabpanel"
-          id="panel-lancamentos"
-          aria-labelledby="tab-lancamentos"
-          data-testid="panel-lancamentos"
-          className="space-y-4"
-        >
-          {formOpen ? (
-            <TransactionForm
-              key={`${editTarget?.kind ?? initialKind}-${editTarget?.id ?? 'new'}`}
-              open={formOpen}
-              initialTarget={editTarget}
-              initialKind={initialKind}
-              onClose={closeForm}
-            />
-          ) : null}
-          <TransactionList onEdit={openEditForm} onNew={openNewForm} />
-        </div>
-      ) : tab === 'corporate' ? (
-        <div
-          role="tabpanel"
-          id="panel-corporate"
-          aria-labelledby="tab-corporate"
-          data-testid="panel-corporate"
-          className="space-y-4"
-        >
-          <CorporateActionForm />
-          <section
-            aria-label="Eventos corporativos registrados"
-            className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm sm:p-5"
+        {tab === 'transactions' && (
+          <div
+            role="tabpanel"
+            id="panel-lancamentos"
+            aria-labelledby="tab-transactions"
+            data-testid="panel-lancamentos"
+            className="space-y-4"
           >
-            <h2 className="text-base font-semibold tracking-tight sm:text-lg">
-              Eventos registrados
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Ajustes de posição (split, bônus, amortização e mudança de
-              ticker). Cada exclusão pode ser desfeita pelo aviso exibido.
-            </p>
-            <div className="mt-3">
-              <CorporateActionList />
-            </div>
-          </section>
-        </div>
-      ) : (
-        <div
-          role="tabpanel"
-          id="panel-configuracoes"
-          aria-labelledby="tab-configuracoes"
-          data-testid="panel-configuracoes"
-        >
-          <SettingsPanel />
-        </div>
-      )}
+            {formOpen ? (
+              <TransactionForm
+                key={`${editTarget?.kind ?? initialKind}-${editTarget?.id ?? 'new'}`}
+                open={formOpen}
+                initialTarget={editTarget}
+                initialKind={initialKind}
+                onClose={closeForm}
+              />
+            ) : null}
+            <TransactionList onEdit={openEditForm} onNew={openNewForm} />
+          </div>
+        )}
+
+        {tab === 'corporate' && (
+          <div
+            role="tabpanel"
+            id="panel-corporate"
+            aria-labelledby="tab-corporate"
+            data-testid="panel-corporate"
+            className="space-y-4"
+          >
+            <CorporateActionForm />
+            <section
+              aria-label="Eventos corporativos registrados"
+              className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm sm:p-5"
+            >
+              <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+                Eventos registrados
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Ajustes de posição (split, bônus, amortização e mudança de
+                ticker). Cada exclusão pode ser desfeita pelo aviso exibido.
+              </p>
+              <div className="mt-3">
+                <CorporateActionList />
+              </div>
+            </section>
+          </div>
+        )}
+
+        {tab === 'settings' && (
+          <div
+            role="tabpanel"
+            id="panel-configuracoes"
+            aria-labelledby="tab-settings"
+            data-testid="panel-configuracoes"
+          >
+            <SettingsPanel />
+          </div>
+        )}
+      </Tabs>
     </div>
   );
 }

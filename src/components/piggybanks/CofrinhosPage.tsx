@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowRight, PiggyBank as PiggyBankIcon, Plus, Wallet } from 'lucide-react';
+import { ArrowRight, Calendar, PiggyBank as PiggyBankIcon, Plus, Wallet } from 'lucide-react';
 
 import { formatCivilDateShort } from '@/components/charts/chart-format';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
@@ -14,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
   applyPoolReportedBalanceDelta,
@@ -547,9 +549,30 @@ export function CofrinhosPage() {
   const { portfolio } = useAppWorkspace();
   const state = portfolio.state;
   const today = React.useMemo(() => getTodayCivilDateSaoPaulo(), []);
+  const router = useRouter();
 
   const { mode: experienceMode } = useExperienceMode();
   const isEssential = experienceMode === 'essential';
+
+  // Tab state synchronized with URL ?tab=...
+  // Initialize from URL on first client render (avoids SSR issues with useSearchParams)
+  const [activeTab, setActiveTab] = React.useState<'cofrinhos' | 'extrato' | 'planejamento'>('cofrinhos');
+  const [isMounted, setIsMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsMounted(true);
+    // Read URL on mount
+    const urlParams = new URLSearchParams(window.location.search);
+    const tab = urlParams.get('tab') as 'cofrinhos' | 'extrato' | 'planejamento' | null;
+    if (tab && ['cofrinhos', 'extrato', 'planejamento'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, []);
+
+  const handleTabChange = (tab: 'cofrinhos' | 'extrato' | 'planejamento') => {
+    setActiveTab(tab);
+    router.replace(`/cofrinhos?tab=${tab}`, { scroll: false });
+  };
 
   const [groupBy, setGroupBy] = React.useState<GroupBy>('scope');
   const [bankFormOpen, setBankFormOpen] = React.useState(false);
@@ -1009,177 +1032,207 @@ export function CofrinhosPage() {
         </div>
       ) : null}
 
-      <section aria-label="Cofrinhos" className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Cofrinhos</h2>
-            <p className="text-xs text-muted-foreground">
-              Agrupe por escopo ou categoria e use as ações rápidas para
-              movimentar cada cofrinho.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="cofrinhos-group-by"
-              className="shrink-0 text-xs text-muted-foreground"
-            >
-              Agrupar por
-            </label>
-            <select
-              id="cofrinhos-group-by"
-              data-testid="cofrinhos-group-by"
-              value={groupBy}
-              onChange={(event) => setGroupBy(event.target.value as GroupBy)}
-              className="h-9 self-center rounded-md border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <option value="none">Sem agrupamento</option>
-              <option value="scope">Escopo</option>
-              <option value="category">Categoria</option>
-            </select>
-          </div>
-        </div>
+      {/* Tab navigation at the top */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => handleTabChange(value as 'cofrinhos' | 'extrato' | 'planejamento')}
+        className="w-full"
+      >
+        <TabsList className="mb-4">
+          <TabsTrigger value="cofrinhos" data-testid="tab-cofrinhos">
+            <PiggyBankIcon className="mr-1.5 h-4 w-4" />
+            Meus Cofrinhos
+          </TabsTrigger>
+          <TabsTrigger value="extrato" data-testid="tab-extrato">
+            <Wallet className="mr-1.5 h-4 w-4" />
+            Livro-Caixa
+          </TabsTrigger>
+          <TabsTrigger value="planejamento" data-testid="tab-planejamento">
+            <Calendar className="mr-1.5 h-4 w-4" />
+            Planejamento Mensal
+          </TabsTrigger>
+        </TabsList>
 
-        {evaluation.piggyBanks.length === 0 ? (
-          <EmptyState
-            title="Nenhum cofrinho cadastrado"
-            description="Crie seu primeiro cofrinho para organizar reservas e objetivos."
-            icon={PiggyBankIcon}
-          />
-        ) : (
-          groups.map((group) => (
-            <div key={group.key} className="space-y-3">
-              {group.label ? (
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {group.label}
-                </h3>
-              ) : null}
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {group.items.map((item) => (
-                  <PiggyBankCard
-                    key={item.piggyBank.id}
-                    item={item}
-                    poolsById={poolsById}
-                    onDeposit={() =>
-                      setTxState({ mode: 'deposit', bank: item.piggyBank })
-                    }
-                    onWithdraw={() =>
-                      setTxState({ mode: 'withdraw', bank: item.piggyBank })
-                    }
-                    onTransfer={() => {
-                      setTransferSourceId(item.piggyBank.id);
-                      setTransferOpen(true);
-                    }}
-                    onEdit={() => {
-                      setEditingBank(item.piggyBank);
-                      setBankFormOpen(true);
-                    }}
-                  />
-                ))}
+        {/* Tab Content: Meus Cofrinhos */}
+        <TabsContent value="cofrinhos" className="space-y-4">
+          <section aria-label="Cofrinhos" className="space-y-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Cofrinhos</h2>
+                <p className="text-xs text-muted-foreground">
+                  Agrupe por escopo ou categoria e use as ações rápidas para
+                  movimentar cada cofrinho.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="cofrinhos-group-by"
+                  className="shrink-0 text-xs text-muted-foreground"
+                >
+                  Agrupar por
+                </label>
+                <select
+                  id="cofrinhos-group-by"
+                  data-testid="cofrinhos-group-by"
+                  value={groupBy}
+                  onChange={(event) => setGroupBy(event.target.value as GroupBy)}
+                  className="h-9 self-center rounded-md border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="none">Sem agrupamento</option>
+                  <option value="scope">Escopo</option>
+                  <option value="category">Categoria</option>
+                </select>
               </div>
             </div>
-          ))
-        )}
-      </section>
 
-      <section
-        aria-label="Evolução dos cofrinhos"
-        className="rounded-xl border border-border bg-surface p-4"
-      >
-        <div className="mb-3">
-          <h2 className="text-sm font-semibold text-foreground">
-            Evolução diária dos cofrinhos
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Saldos consolidados, pessoais, caixa de investimentos e rendimento
-            livre em pools ao longo do tempo. No Modo Zen a série é exibida em
-            Base 100 relativa, sem valores monetários reais.
-          </p>
-        </div>
-        <CofrinhosEvolutionChart points={evolutionPoints} />
-      </section>
+            {evaluation.piggyBanks.length === 0 ? (
+              <EmptyState
+                title="Nenhum cofrinho cadastrado"
+                description="Crie seu primeiro cofrinho para organizar reservas e objetivos."
+                icon={PiggyBankIcon}
+              />
+            ) : (
+              groups.map((group) => (
+                <div key={group.key} className="space-y-3">
+                  {group.label ? (
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {group.label}
+                    </h3>
+                  ) : null}
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {group.items.map((item) => (
+                      <PiggyBankCard
+                        key={item.piggyBank.id}
+                        item={item}
+                        poolsById={poolsById}
+                        onDeposit={() =>
+                          setTxState({ mode: 'deposit', bank: item.piggyBank })
+                        }
+                        onWithdraw={() =>
+                          setTxState({ mode: 'withdraw', bank: item.piggyBank })
+                        }
+                        onTransfer={() => {
+                          setTransferSourceId(item.piggyBank.id);
+                          setTransferOpen(true);
+                        }}
+                        onEdit={() => {
+                          setEditingBank(item.piggyBank);
+                          setBankFormOpen(true);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
 
-      <CofrinhosLedger
-        state={state}
-        today={today}
-        onDeleteEntry={deleteLedgerEntry}
-      />
+          <section
+            aria-label="Evolução dos cofrinhos"
+            className="rounded-xl border border-border bg-surface p-4"
+          >
+            <div className="mb-3">
+              <h2 className="text-sm font-semibold text-foreground">
+                Evolução diária dos cofrinhos
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Saldos consolidados, pessoais, caixa de investimentos e rendimento
+                livre em pools ao longo do tempo. No Modo Zen a série é exibida em
+                Base 100 relativa, sem valores monetários reais.
+              </p>
+            </div>
+            <CofrinhosEvolutionChart points={evolutionPoints} />
+          </section>
+        </TabsContent>
 
-      {/* Monthly Planning Section (opt-in) */}
-      {state.monthlyPlanning.enabled ? (
-        <section
-          aria-label="Planejamento Mensal e Cascata"
-          data-testid="cofrinhos-monthly-section"
-          className="space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              data-testid="tab-monthly-planning"
-              className="text-base font-semibold text-foreground"
-            >
-              Planejamento Mensal &amp; Cascata
-            </h2>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                void portfolio.updatePortfolio((current) => ({
-                  ...current,
-                  monthlyPlanning: {
-                    ...current.monthlyPlanning,
-                    enabled: false,
-                  },
-                }));
-              }}
-            >
-              Ocultar módulo
-            </Button>
-          </div>
-          <MonthlyPlanningTab
+        {/* Tab Content: Livro-Caixa */}
+        <TabsContent value="extrato">
+          <CofrinhosLedger
             state={state}
             today={today}
-            canUndo={portfolio.canUndo}
-            onUndo={async () => {
-              await portfolio.undo();
-            }}
-            onUpdateState={async (updater) => {
-              await portfolio.updatePortfolio(updater);
-            }}
+            onDeleteEntry={deleteLedgerEntry}
           />
-        </section>
-      ) : (
-        <section
-          data-testid="enable-monthly-planning-cta"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface/60 p-4"
-        >
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-foreground">
-              Planejamento Mensal &amp; Cascata (opcional)
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Ative para distribuir receitas por prioridade entre cofrinhos, acompanhar saques
-              sazonais e auditar a blindagem dos próximos 12 meses.
-            </p>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            data-testid="enable-monthly-planning-btn"
-            onClick={() => {
-              void portfolio.updatePortfolio((current) => ({
-                ...current,
-                monthlyPlanning: {
-                  ...current.monthlyPlanning,
-                  enabled: true,
-                },
-              }));
-            }}
-          >
-            Ativar Planejamento Mensal
-          </Button>
-        </section>
-      )}
+        </TabsContent>
+
+        {/* Tab Content: Planejamento Mensal */}
+        <TabsContent value="planejamento">
+          {state.monthlyPlanning.enabled ? (
+            <section
+              aria-label="Planejamento Mensal e Cascata"
+              data-testid="cofrinhos-monthly-section"
+              className="space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  data-testid="tab-monthly-planning"
+                  className="text-base font-semibold text-foreground"
+                >
+                  Planejamento Mensal &amp; Cascata
+                </h2>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    void portfolio.updatePortfolio((current) => ({
+                      ...current,
+                      monthlyPlanning: {
+                        ...current.monthlyPlanning,
+                        enabled: false,
+                      },
+                    }));
+                  }}
+                >
+                  Ocultar módulo
+                </Button>
+              </div>
+              <MonthlyPlanningTab
+                state={state}
+                today={today}
+                canUndo={portfolio.canUndo}
+                onUndo={async () => {
+                  await portfolio.undo();
+                }}
+                onUpdateState={async (updater) => {
+                  await portfolio.updatePortfolio(updater);
+                }}
+              />
+            </section>
+          ) : (
+            <section
+              data-testid="enable-monthly-planning-cta"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface/60 p-4"
+            >
+              <div className="space-y-0.5">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Planejamento Mensal &amp; Cascata (opcional)
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Ative para distribuir receitas por prioridade entre cofrinhos, acompanhar saques
+                  sazonais e auditar a blindagem dos próximos 12 meses.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                data-testid="enable-monthly-planning-btn"
+                onClick={() => {
+                  void portfolio.updatePortfolio((current) => ({
+                    ...current,
+                    monthlyPlanning: {
+                      ...current.monthlyPlanning,
+                      enabled: true,
+                    },
+                  }));
+                }}
+              >
+                Ativar Planejamento Mensal
+              </Button>
+            </section>
+          )}
+        </TabsContent>
+      </Tabs>
 
       <footer className="rounded-xl border border-border bg-muted/20 px-4 py-3 text-[11px] text-muted-foreground">
         Ferramenta de organização pessoal e simulação matemática neutra. Não
