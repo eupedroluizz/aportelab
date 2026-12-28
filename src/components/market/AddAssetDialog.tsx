@@ -924,7 +924,7 @@ export function AddAssetDialog({
                     onChange={(event) =>
                       setFixedIncomeState(prev => ({ ...prev, tesouroCode: event.target.value }))
                     }
-                    placeholder="Ex.: Tesouro Selíc 2029"
+                    placeholder="Ex.: TESOURO_SELIC_2029"
                     maxLength={64}
                   />
                 </div>
@@ -989,7 +989,7 @@ export function AddAssetDialog({
                       onChange={(event) => setFundHasComeCotas(event.target.checked)}
                       className="rounded border-border"
                     />
-                    <span>Posui come-cotas (pelo menos uma vez por semestre)</span>
+                    <span>Possui come-cotas (antecipação semestral)</span>
                   </label>
                 </div>
               </div>

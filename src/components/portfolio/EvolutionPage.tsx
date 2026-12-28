@@ -156,8 +156,7 @@ export function EvolutionPage() {
       setLiveSeries({ status: 'idle', range: '1y' });
       return;
     }
-    if (!state || !tickerKey) {
-      // Ainda cargando — mantém o fallback desligado até os dados chegarem.
+    if (!state) {
       setLiveSeries({ status: 'idle', range: '1y' });
       return;
     }
@@ -165,7 +164,7 @@ export function EvolutionPage() {
     const controller = new AbortController();
     let cancelled = false;
 
-    const tickers = tickerKey.split(',').filter(Boolean);
+    const tickers = tickerKey ? tickerKey.split(',').filter(Boolean) : [];
 
     async function run() {
       setLiveSeries({ status: 'loading', range: '1y' });

@@ -1,0 +1,312 @@
+import { expect, test } from '@playwright/test';
+
+import { waitForAppReady } from './fixtures/market-mocks';
+
+// Minimal pure-Node stored-ZIP + OOXML builder for a valid .xlsx file (0 external deps).
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc ^= buf[i]!;
+    for (let j = 0; j < 8; j += 1) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildStoredZip(files: Array<{ name: string; content: string }>): Buffer {
+  const localParts: Buffer[] = [];
+  const centralParts: Buffer[] = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const nameBuf = Buffer.from(file.name, 'utf8');
+    const dataBuf = Buffer.from(file.content, 'utf8');
+    const crc = crc32(dataBuf);
+
+    const local = Buffer.alloc(30 + nameBuf.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(dataBuf.length, 18);
+    local.writeUInt32LE(dataBuf.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    nameBuf.copy(local, 30);
+
+    localParts.push(local, dataBuf);
+
+    const central = Buffer.alloc(46 + nameBuf.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(dataBuf.length, 20);
+    central.writeUInt32LE(dataBuf.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(0, 38);
+    central.writeUInt32LE(offset, 42);
+    nameBuf.copy(central, 46);
+    centralParts.push(central);
+
+    offset += local.length + dataBuf.length;
+  }
+
+  const centralDir = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralDir.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localParts, centralDir, eocd]);
+}
+
+function xmlEscape(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildSyntheticB3XlsxBuffer(rows: string[][]): Buffer {
+  const sheetRowsXml = rows
+    .map((cols, rIdx) => {
+      const cells = cols
+        .map((val, cIdx) => {
+          const colLetter = String.fromCharCode(65 + cIdx);
+          return `<c r="${colLetter}${rIdx + 1}" t="inlineStr"><is><t>${xmlEscape(val)}</t></is></c>`;
+        })
+        .join('');
+      return `<row r="${rIdx + 1}">${cells}</row>`;
+    })
+    .join('');
+
+  return buildStoredZip([
+    {
+      name: '[Content_Types].xml',
+      content:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '</Types>',
+    },
+    {
+      name: '_rels/.rels',
+      content:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '</Relationships>',
+    },
+    {
+      name: 'xl/workbook.xml',
+      content:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets><sheet name="Negociacao" sheetId="1" r:id="rId1"/></sheets>' +
+        '</workbook>',
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      content:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '</Relationships>',
+    },
+    {
+      name: 'xl/worksheets/sheet1.xml',
+      content:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        `<sheetData>${sheetRowsXml}</sheetData>` +
+        '</worksheet>',
+    },
+  ]);
+}
+
+test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', () => {
+  test('desktop 1440x900: B3 .xlsx import + dedup + Undo, RF & Fund CRUD + Zen zero-leak, and /evolucao Demo zero external requests', async ({
+    page,
+  }) => {
+    const marketApiRequests: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('/api/market/')) {
+        marketApiRequests.push(req.url());
+      }
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. B3 .xlsx Import in Demo Mode -> /lancamentos?tab=import
+    await page.goto('/lancamentos?tab=import&demo=1');
+    await waitForAppReady(page);
+    await expect(page.getByTestId('b3-import-dropzone')).toBeVisible();
+    await expect(
+      page.getByText(
+        'Processamento 100% local no seu navegador — seus arquivos nunca são enviados a servidores.',
+      ),
+    ).toBeVisible();
+
+    const b3Xlsx = buildSyntheticB3XlsxBuffer([
+      [
+        'Data do Negócio',
+        'Tipo de Movimentação',
+        'Código de Negociação',
+        'Quantidade',
+        'Preço',
+        'Valor',
+      ],
+      ['15/06/2026', 'Compra', 'BANK4F', '10', '9,25', '92,50'],
+      ['18/06/2026', 'Compra', 'ENER3', '5', '15,00', '75,00'],
+    ]);
+
+    const fileInput = page.getByTestId('b3-xlsx-file-input');
+    await fileInput.setInputFiles({
+      name: 'negociacao-b3-teste.xlsx',
+      mimeType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: b3Xlsx,
+    });
+
+    await expect(page.getByTestId('b3-summary-new')).toContainText('2');
+    await expect(page.getByTestId('b3-summary-duplicates')).toContainText('0');
+
+    // Confirm import
+    await page.getByTestId('b3-import-confirm-btn').click();
+    await expect(page.getByText(/2 registros da B3 importados/i)).toBeVisible();
+
+    // 2nd upload of the exact same file -> 2 duplicates detected, 0 new
+    await fileInput.setInputFiles({
+      name: 'negociacao-b3-teste.xlsx',
+      mimeType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: b3Xlsx,
+    });
+    await expect(page.getByTestId('b3-summary-new')).toContainText('0');
+    await expect(page.getByTestId('b3-summary-duplicates')).toContainText('2');
+
+    // Undo via toast (re-import a fresh file with 1 new row and undo it)
+    const b3UndoXlsx = buildSyntheticB3XlsxBuffer([
+      [
+        'Data do Negócio',
+        'Tipo de Movimentação',
+        'Código de Negociação',
+        'Quantidade',
+        'Preço',
+        'Valor',
+      ],
+      ['22/06/2026', 'Compra', 'SANE4', '3', '12,10', '36,30'],
+    ]);
+    await fileInput.setInputFiles({
+      name: 'negociacao-undo.xlsx',
+      mimeType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: b3UndoXlsx,
+    });
+    await expect(page.getByTestId('b3-summary-new')).toContainText('1');
+    await page.getByTestId('b3-import-confirm-btn').click();
+    const undoBtn = page.getByRole('button', { name: 'Desfazer' }).last();
+    await expect(undoBtn).toBeVisible();
+    await undoBtn.click();
+    await expect(page.getByText(/Importação da B3 desfeita/i)).toBeVisible();
+
+    // 2. Register Fixed Income (CDB 110% CDI) + Fund (CNPJ 14 digits) via AddAssetDialog
+    await page.goto('/?demo=1');
+    await waitForAppReady(page);
+    await page.getByTestId('add-asset-trigger').first().click();
+
+    await page.getByTestId('add-asset-class').selectOption('FIXED_INCOME');
+    await page.getByTestId('add-asset-ticker').fill('CDB110E2E');
+    await page.getByTestId('add-fi-subtype').selectOption('CDB');
+    await page.getByTestId('add-fi-indexer').selectOption('CDI');
+    await page.getByTestId('add-fi-rate-mode').selectOption('PCT_CDI');
+    await page.getByTestId('add-fi-rate-pct').fill('110');
+    await page.getByTestId('add-fi-manual-pu').fill('1050.00');
+    await page.getByTestId('add-asset-submit').click();
+
+    // Navigate to CDB110E2E Raio-X and edit manual PU inline
+    await page.goto('/ativo/CDB110E2E?demo=1');
+    await waitForAppReady(page);
+    const fiSection = page.getByTestId('fixed-income-detail-section');
+    await expect(fiSection).toBeVisible();
+    await expect(fiSection).toContainText('110');
+    await expect(fiSection).toContainText('1.050,00');
+
+    await page.getByRole('button', { name: 'Editar PU manual' }).click();
+    await page.getByLabel('PU manual').fill('1075.50');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(fiSection).toContainText('1.075,50');
+
+    // Register Fund (CNPJ 14 digits) and check Raio-X + Zen Mode zero leakage
+    await page.goto('/?demo=1');
+    await waitForAppReady(page);
+    await page.getByTestId('add-asset-trigger').first().click();
+    await page.getByTestId('add-asset-class').selectOption('FUND');
+    await page.getByTestId('add-asset-ticker').fill('FUNDE2E');
+    await page.getByTestId('add-fund-cnpj').fill('12.345.678/0001-90');
+    await page.getByTestId('add-fund-tax-regime').selectOption('LONG_TERM');
+    await page.getByTestId('add-asset-submit').click();
+
+    await page.goto('/ativo/FIMDEMO?demo=1');
+    await waitForAppReady(page);
+    const fundSection = page.getByTestId('fund-detail-section');
+    await expect(fundSection).toBeVisible();
+    await expect(fundSection).toContainText('00.000.000/0001-91');
+
+    // Enable Zen Mode and verify ZERO R$ leakage in Fund detail section
+    await page.getByTestId('zen-mode-toggle').click();
+    const fundTextInZen = (await fundSection.textContent()) ?? '';
+    expect(fundTextInZen).not.toContain('R$');
+    // Disable Zen Mode
+    await page.getByTestId('zen-mode-toggle').click();
+
+    // 3. /evolucao with daily curve + benchmark source badge + 0 external requests in Demo Mode
+    await page.goto('/evolucao?demo=1');
+    await waitForAppReady(page);
+    await expect(page.getByText(/Estimativa offline\/Demo/i)).toBeVisible();
+    expect(marketApiRequests).toEqual([]);
+  });
+
+  test('mobile 375x812: /lancamentos?tab=import and /evolucao render without horizontal overflow', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+
+    await page.goto('/lancamentos?tab=import&demo=1');
+    await waitForAppReady(page);
+    await expect(page.getByTestId('b3-import-dropzone')).toBeVisible();
+    const importOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(importOverflow).toBe(false);
+
+    await page.goto('/evolucao?demo=1');
+    await waitForAppReady(page);
+    const evoOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(evoOverflow).toBe(false);
+  });
+});

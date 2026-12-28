@@ -161,7 +161,7 @@ describe('evaluator — FIXED_INCOME pricing', () => {
 
     const market: MarketContext = {
       quotes: {},
-      macro: { cdi: { value: ds('13.65') } } as any,
+      macro: { cdi: { value: ds('13.65') } } as unknown as MarketContext['macro'],
     };
 
     const result = evaluatePortfolio(state, market, AS_OF);
@@ -202,7 +202,7 @@ describe('evaluator — FIXED_INCOME pricing', () => {
 
     const market: MarketContext = {
       quotes: {},
-      macro: { ipca12m: { value: ds('4.50') } } as any,
+      macro: { ipca12m: { value: ds('4.50') } } as unknown as MarketContext['macro'],
     };
     const result = evaluatePortfolio(state, market, AS_OF);
     const pos = result.positions.find((p) => p.ticker === 'IPCA5')!;

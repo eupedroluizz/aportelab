@@ -257,7 +257,7 @@ describe('evaluateFixedIncomeValuation — hierarchy', () => {
   it('CURVE marks from averagePrice using CDI indexer', () => {
     const r = evaluate(
       { indexer: 'CDI', rateMode: 'PCT_CDI', ratePct: ds('100') },
-      { macro: { cdi: { value: ds('13.65') } } as any },
+      { macro: { cdi: { value: ds('13.65') } } as unknown as MarketContext['macro'] },
     );
     expect(r.priceSource).toBe('CURVE');
     expect(D(r.unitPrice).gt(D(100))).toBe(true);

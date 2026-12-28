@@ -174,7 +174,7 @@ function ManualUnitPriceEditor({
   };
 
   const saveEdit = async () => {
-    const trimmed = draft.trim();
+    const trimmed = draft.trim().replace(',', '.');
     if (trimmed.length === 0) {
       await clearManualPrice();
       return;
@@ -219,7 +219,7 @@ function ManualUnitPriceEditor({
       <div className="flex items-center gap-2">
         <p className="font-medium">
           {currentValue ? (
-            <MoneyValue value={currentValue} kind="currency" sensitive={false} />
+            <MoneyValue value={currentValue} kind="currency" />
           ) : (
             <span className="text-xs text-muted-foreground">Não informado</span>
           )}
@@ -1168,11 +1168,20 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
       {/* Fixed Income Detail Section */}
       {asset.assetClass === 'FIXED_INCOME' && asset.fixedIncomeSpec ? (
         <section
+          data-testid="fixed-income-detail-section"
           aria-label={`Especificação de Renda Fixa de ${asset.ticker}`}
           className="rounded-xl border border-border bg-surface p-4"
         >
-          <h2 className="mb-3 text-sm font-semibold text-foreground">
+          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
             Especificação de Renda Fixa
+            <GlossaryHelp
+              termKey={
+                asset.fixedIncomeSpec.subType.startsWith('TESOURO_')
+                  ? 'tesouro_direto'
+                  : 'marcacao_na_curva'
+              }
+              ariaLabel="Explicação sobre marcação na curva e Tesouro Direto"
+            />
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
@@ -1266,11 +1275,16 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
       {/* Fund Detail Section */}
       {asset.assetClass === 'FUND' && asset.fundSpec ? (
         <section
+          data-testid="fund-detail-section"
           aria-label={`Dados do Fundo de ${asset.ticker}`}
           className="rounded-xl border border-border bg-surface p-4"
         >
-          <h2 className="mb-3 text-sm font-semibold text-foreground">
+          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
             Dados do Fundo
+            <GlossaryHelp
+              termKey="cnpj_fundo"
+              ariaLabel="Explicação sobre consulta de cota CVM por CNPJ"
+            />
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
@@ -1288,8 +1302,8 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 <span className="flex items-center gap-1.5">
                   Come-cotas
                   <GlossaryHelp
-                    termKey="irrf_fonte"
-                    ariaLabel="Explicação sobre come-cotas e retenção de IR na fonte"
+                    termKey="come_cotas"
+                    ariaLabel="Explicação sobre come-cotas e antecipação de IR"
                   />
                 </span>
               </p>
@@ -1298,14 +1312,14 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   <>
                     <Badge variant="positive">Sim</Badge>
                     <span className="text-xs text-muted-foreground">
-                      Possui pelo menos uma vez por semestre
+                      Antecipação semestral em maio e novembro
                     </span>
                   </>
                 ) : (
                   <>
                     <Badge variant="neutral">Não</Badge>
                     <span className="text-xs text-muted-foreground">
-                      Não registrou come-cotas
+                      Sem come-cotas semestral
                     </span>
                   </>
                 )}
@@ -1323,14 +1337,14 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 }
                 return (
                   <div>
-                    <MoneyValue value={quota.quotaValue} kind="currency" sensitive={false} className="font-medium" />
+                    <MoneyValue value={quota.quotaValue} kind="currency" className="font-medium" />
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Referência: {formatCivilDateShort(quota.referenceDate)}
                     </p>
                     {quota.netEquity ? (
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         Patrimônio líquido:{' '}
-                        <MoneyValue value={quota.netEquity} kind="currency" sensitive={false} />
+                        <MoneyValue value={quota.netEquity} kind="currency" />
                       </p>
                     ) : null}
                   </div>
