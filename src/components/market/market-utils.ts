@@ -18,6 +18,65 @@ export const VALUATION_RULE_LABELS: Record<ValuationRuleType, string> = {
   DCA_ONLY: 'Modo DCA / Sem teto',
 };
 
+export const FIXED_INCOME_SUBTYPE_LABELS: Record<
+  import('@/lib/domain/types').FixedIncomeSubType,
+  string
+> = {
+  TESOURO_SELIC: 'Tesouro Selic',
+  TESOURO_IPCA: 'Tesouro IPCA+',
+  TESOURO_PREFIXADO: 'Tesouro Prefixado',
+  TESOURO_RENDA_MAIS: 'Tesouro RendA+',
+  TESOURO_EDUCA_MAIS: 'Tesouro Educa+',
+  CDB: 'CDB',
+  RDB: 'RDB',
+  LCI: 'LCI',
+  LCA: 'LCA',
+  CRI: 'CRI',
+  CRA: 'CRA',
+  DEBENTURE: 'Debênture',
+  DEBENTURE_INCENTIVADA: 'Debênture Incentivada',
+};
+
+export const FIXED_INCOME_INDEXER_LABELS: Record<
+  import('@/lib/domain/types').FixedIncomeIndexer,
+  string
+> = {
+  CDI: 'CDI',
+  SELIC: 'SELIC',
+  IPCA: 'IPCA',
+  PREFIXADO: 'Prefixado',
+  IGPM: 'IGPM',
+};
+
+export const FIXED_INCOME_RATE_MODE_LABELS: Record<
+  import('@/lib/domain/types').FixedIncomeRateMode,
+  string
+> = {
+  PCT_CDI: '% do CDI',
+  SPREAD: 'Indexador + %',
+  FIXED: 'Taxa fixa % a.a.',
+};
+
+export const FIXED_INCOME_LIQUIDITY_LABELS: Record<
+  import('@/lib/domain/types').FixedIncomeLiquidity,
+  string
+> = {
+  DAILY: 'Diária',
+  MATURITY: 'No vencimento',
+  GRACE_PERIOD: 'Período de carência',
+};
+
+export const FUND_TAX_REGIME_LABELS: Record<
+  import('@/lib/domain/types').FundTaxRegime,
+  string
+> = {
+  LONG_TERM: 'Longo Prazo',
+  SHORT_TERM: 'Curto Prazo',
+  EQUITY_FUND: 'Fundo de Ações',
+  PGBL: 'PGBL',
+  VGBL: 'VGBL',
+};
+
 export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
   STOCK: 'Ação',
   FII: 'FII',

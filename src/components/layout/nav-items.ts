@@ -107,6 +107,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     testId: 'nav-link-lancamentos',
     subItems: [
       { id: 'transactions', label: 'Extrato & Aportes', href: '/lancamentos?tab=transactions' },
+      { id: 'import', label: 'Importar B3', href: '/lancamentos?tab=import' },
       { id: 'corporate', label: 'Eventos Corporativos', href: '/lancamentos?tab=corporate' },
       { id: 'settings', label: 'Configurações & Backup', href: '/lancamentos?tab=settings' },
     ],
