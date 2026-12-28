@@ -78,9 +78,19 @@ describe('Glossary domain contract', () => {
     'retorno_real_ipca',
     'drip',
     'run_rate_renda_passiva',
+    'cascata_prioridade',
+    'blindagem_antecedencia',
+    'darf_6015',
+    'darf_4600',
+    'isencao_20k',
+    'prejuizo_compensavel',
+    'lei_14754_offshore',
+    'bens_e_direitos',
+    'dividendo_50k_alerta',
+    'irrf_fonte',
   ];
 
-  it('defines all 26 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 36 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 

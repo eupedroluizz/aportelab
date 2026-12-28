@@ -28,10 +28,13 @@ Enforceable engineering rules for all code touching `src/lib/domain/**`, `src/li
 - **Split Sanity Check:** Flag `splitDistortionWarning` when `|(price / lpa) / trailingPE - 1| > 0.15`.
 - **XIRR Guard:** Use bracketing in `[-0.9999, 100.0]` + Brent's method (`tolerance 1e-7`, `maxIterations 100`). Suppress annualized rate when `horizonDays < 30`.
 
-## 5. Rebalance Simulator & Savings Challenge Invariant
+## 5. Rebalance Simulator, Savings Challenge, PiggyBanks & Monthly Planning (`v3`/`v4`)
 - **Zero empty suggestions:** Never emit a suggested order with `qty === 0`.
 - **Budget ceiling:** `sum(qty * price) + feeBuffer <= effectiveBudget`.
-- **Anti-duplication invariant:** `sum(markedChallengeCells) <= newCashInjected` when `enforceFloorRule` is enabled. Existing Caixinha cash balance or reinvested dividends can fund asset purchases, but **cannot** unlock new challenge cells beyond fresh external cash injected in that session.
+- **Anti-duplication invariant:** `sum(markedChallengeCells) <= newCashInjected` when `enforceFloorRule` is enabled.
+- **PiggyBank isolation (`PERSONAL_GOAL` vs `INVESTMENT_CASH`):** `PERSONAL_GOAL` entries live in `piggyBankEntries` and must NEVER affect `evaluator.ts` (`totalEquity`, `TWR`/`MWR`, Simulator, Challenge). Cross-scope transfers pair atomically via `linkedTransferId`. `CustodyPool` real balance deltas must clamp to `>= 0` via `applyPoolReportedBalanceDelta`.
+- **Monthly Planning (`monthly-planner.ts`):** Waterfall allocation must satisfy `totalAllocated + unallocatedRemainder === receivedAmount` (`decimal.js`); audit messages must never embed raw `R$` amounts (Zen Mode safe).
+- **IRPF 2026 Multi-Class Segregation (`tax.ts`):** Segregate `B3_DARF_6015`, `WITHHELD_SOURCE` (`FIXED_INCOME`/`FUND`), `CRYPTO_BR_4600` (R$ 35k/mo exemption), and `OFFSHORE_ANNUAL_15` (Law 14.754/2023) without cross-contaminating loss pools. `COME_COTAS` reduces quota count without realizing taxable B3 RV gain.
 
 ## 6. CVM Res. 19/20 Compliance & Testing Gate
 - Keep all copy mathematically neutral (*"Abaixo do seu teto"*, *"Acima do seu limite"*, *"Modo DCA"*). **NEVER** output *"COMPRE"*, *"VENDA"*, *"Barato"*, *"Caro"*, or return guarantees.

@@ -51,6 +51,7 @@ import {
   TransferModal,
   type BuiltEntries,
 } from './CofrinhosModals';
+import { MonthlyPlanningTab } from './MonthlyPlanningTab';
 
 type GroupBy = 'none' | 'scope' | 'category';
 
@@ -853,6 +854,12 @@ export function CofrinhosPage() {
             Evolução detalhada
             <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
+          <Link
+            href="/impostos"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Impostos
+          </Link>
           <Button
             type="button"
             size="sm"
@@ -1096,6 +1103,83 @@ export function CofrinhosPage() {
         today={today}
         onDeleteEntry={deleteLedgerEntry}
       />
+
+      {/* Monthly Planning Section (opt-in) */}
+      {state.monthlyPlanning.enabled ? (
+        <section
+          aria-label="Planejamento Mensal e Cascata"
+          data-testid="cofrinhos-monthly-section"
+          className="space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              data-testid="tab-monthly-planning"
+              className="text-base font-semibold text-foreground"
+            >
+              Planejamento Mensal &amp; Cascata
+            </h2>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void portfolio.updatePortfolio((current) => ({
+                  ...current,
+                  monthlyPlanning: {
+                    ...current.monthlyPlanning,
+                    enabled: false,
+                  },
+                }));
+              }}
+            >
+              Ocultar módulo
+            </Button>
+          </div>
+          <MonthlyPlanningTab
+            state={state}
+            today={today}
+            canUndo={portfolio.canUndo}
+            onUndo={async () => {
+              await portfolio.undo();
+            }}
+            onUpdateState={async (updater) => {
+              await portfolio.updatePortfolio(updater);
+            }}
+          />
+        </section>
+      ) : (
+        <section
+          data-testid="enable-monthly-planning-cta"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface/60 p-4"
+        >
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-foreground">
+              Planejamento Mensal &amp; Cascata (opcional)
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Ative para distribuir receitas por prioridade entre cofrinhos, acompanhar saques
+              sazonais e auditar a blindagem dos próximos 12 meses.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="enable-monthly-planning-btn"
+            onClick={() => {
+              void portfolio.updatePortfolio((current) => ({
+                ...current,
+                monthlyPlanning: {
+                  ...current.monthlyPlanning,
+                  enabled: true,
+                },
+              }));
+            }}
+          >
+            Ativar Planejamento Mensal
+          </Button>
+        </section>
+      )}
 
       <footer className="rounded-xl border border-border bg-muted/20 px-4 py-3 text-[11px] text-muted-foreground">
         Ferramenta de organização pessoal e simulação matemática neutra. Não

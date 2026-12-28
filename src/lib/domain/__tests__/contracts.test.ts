@@ -106,9 +106,9 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
     }
   });
 
-  it('validates a complete BackupEnvelope v3 and rejects unknown fields', () => {
+  it('validates a complete BackupEnvelope v4 and rejects unknown fields', () => {
     const validEnvelope = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       app: 'aportelab',
       exportedAt: '2026-12-23T21:30:00Z',
       checksumSha256: 'a'.repeat(64),
@@ -173,6 +173,15 @@ describe('Wave 0 Frozen Contracts & Vitest Setup', () => {
         piggyBanks: [],
         custodyPools: [],
         piggyBankEntries: [],
+        monthlyPlanning: {
+          enabled: false,
+          defaultWithdrawalDay: 1,
+          incomeSources: [],
+          waterfalls: [],
+          expenseRules: [],
+          planTemplates: [],
+          executions: [],
+        },
         appliedPatches: [],
       },
     };

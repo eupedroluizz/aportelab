@@ -40,6 +40,7 @@ export const CORPORATE_ACTION_LABELS: Record<CorporateActionType, string> = {
   BONUS: 'Ações Bônus',
   AMORTIZATION: 'Amortização',
   TICKER_CHANGE: 'Mudança de Ticker',
+  COME_COTAS: 'Come-Cotas (Fundos)',
 };
 
 const CORPORATE_ACTION_TYPES: readonly CorporateActionType[] = [
@@ -56,6 +57,7 @@ const FACTOR_HINTS: Record<CorporateActionType, string> = {
   BONUS: 'Proporção de novas ações (ex.: 0,1 para 10%).',
   AMORTIZATION: 'Use 1 e informe o valor amortizado abaixo.',
   TICKER_CHANGE: 'Use 1 (proporção de conversão 1:1).',
+  COME_COTAS: 'Proporção de cotas mantidas após o recolhimento (ex.: 0,985).',
 };
 
 const selectClass =

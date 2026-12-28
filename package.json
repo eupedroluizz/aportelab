@@ -12,6 +12,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "check:invariants": "vitest run src/lib/__tests__/architecture-invariants.test.ts --reporter=dot",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

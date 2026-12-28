@@ -23,6 +23,7 @@ import { CURRENT_DEMO_FIXTURE_VERSION } from './storage-keys';
 import {
   STORAGE_SCHEMA_VERSION,
   createDefaultInvestmentCashPiggyBank,
+  createDefaultMonthlyPlanningState,
   loadAndRecoverState,
   recordSchemaVersion,
   validatePortfolioState,
@@ -84,6 +85,7 @@ export function createEmptyPortfolioState(
     piggyBanks: [createDefaultInvestmentCashPiggyBank()],
     custodyPools: [],
     piggyBankEntries: [],
+    monthlyPlanning: createDefaultMonthlyPlanningState(),
     appliedPatches: [],
   };
 }

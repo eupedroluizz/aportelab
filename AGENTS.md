@@ -1,49 +1,34 @@
 # AGENTS.md — AporteLab Engineering Context
 
-Open-source (MIT), Local-First, AI-Agent-Native Brazilian portfolio tracker and valuation criteria comparator built for zero-cost serverless deployment (Vercel Hobby + GitHub Actions ETL).
+Open-source (MIT), Local-First, AI-Agent-Native Brazilian portfolio tracker (`schemaVersion: 4`, zero-cost Vercel Hobby + GitHub Actions ETL).
 
-## Stack & Runtime
-- **Runtime:** Node.js `>=22.0.0` (LTS — required by `yahoo-finance2` v4).
-- **Framework:** Next.js 16 (App Router), React 19, TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`).
-- **UI:** Tailwind CSS v4 (`@theme inline`), shadcn/ui (Radix), `next-themes` (Dark default + Light WCAG 2.1 AA), Recharts v3.
-- **Data & Precision:** `decimal.js` (precision `20`, `ROUND_HALF_UP`), `dexie` (IndexedDB), `zod` v4 (`z.strictObject`, native `z.toJSONSchema()`).
-- **Tests:** Vitest + `fast-check` (>= 90% coverage in `src/lib/finance/**`), Playwright (4 mocked E2E suites).
+## Stack & Toolchain
+- **Runtime:** Node.js `>=22.0.0` (required by `yahoo-finance2` v4).
+- **App:** Next.js 16 (App Router), React 19, TypeScript (`strict`, `noUncheckedIndexedAccess`), Tailwind CSS v4, shadcn/ui, Recharts v3, **TradingView Lightweight Charts v5** (`addSeries(AreaSeries/LineSeries)`, `createSeriesMarkers`, `next/dynamic({ ssr: false })`).
+- **Domain & Storage:** `decimal.js` (precision `20`, `ROUND_HALF_UP`), `dexie` (IndexedDB), `zod` v4 (`z.strictObject`, native `z.toJSONSchema()`).
+- **Ecosystem:** Local `stdio` MCP server (`packages/aportelab-mcp`, isolated `tsconfig.json`, bundled via `esbuild`, **never `console.log`**) + Obsidian sync CLI (`scripts/sync_obsidian.py`, `v1–v4`).
 
-## Commands
+## Exact Commands
 ```bash
-npm ci                     # Install exact lockfile dependencies
-npm run dev                # Local dev server (http://localhost:3000)
+npm run check:invariants   # Fast (<2s) architectural & zero-gap guardrails
 npm run typecheck          # tsc --noEmit
-npm run lint               # eslint . (includes jsx-a11y)
-npm run test               # vitest run
-npm run test:coverage      # vitest run --coverage (>=90% finance gate)
-npm run e2e                # playwright test
-npm run schemas:generate   # Regenerate public/schemas/*.json via Zod v4
+npm run lint               # eslint . (jsx-a11y + finance domain boundaries)
+npm run test               # vitest run (workers: pass target file + --reporter=dot)
+npm run test:coverage      # vitest run --coverage (>=90% gate in src/lib/finance/**)
+npm run e2e                # playwright test (desktop 1440x900 + mobile 375x812)
+npm run schemas:generate   # Regenerate public/schemas/aportelab*-v4.schema.json
 npm run build              # next build
 ```
 
-## Architecture Boundaries
-- `src/lib/domain/`: Frozen contracts (`constants.ts`, `types.ts`, `schemas.ts`). All monetary fields are branded `DecimalString`; all business dates are `CivilDate` (`YYYY-MM-DD`).
-- `src/lib/finance/`: Pure calculation engine (no React, no Dexie, no `fetch`, no `float64` money).
-- `src/lib/storage/`: Local-First Dexie DBs (`aportelab_user_db` and isolated `aportelab_demo_db`), versioned migrations (`pre_migration_vN`), SHA-256 backup envelope, corruption quarantine, optional Chromium File System Access API sync.
-- `src/lib/market/` & `src/app/api/market/`: Plan A/B/C cascade (`ETL snapshot -> live providers -> stale cache`), canonical routes, `AbortSignal.timeout(5000)`, `Vercel-CDN-Cache-Control`.
-- `src/lib/ai/`: `AI Context Pack` (`full` vs `relative_only`/Zen, `<user_data_untrusted>` wrapping) and `Action Patch` (`aportelab.patch.v1.json`, 13 closed ops, max 100 ops, dry-run diff + Undo).
-- `scripts/etl/`: Offline GitHub Actions ETL publishing `macro-br.json`, `fii-cvm.json`, `market-snapshot.json` to branch `data`.
+## Non-Negotiable Invariants (Landmines)
+1. **Frozen Schemas:** NEVER edit `public/schemas/aportelab-v{1,2,3}.schema.json` or `aportelab-patch-v{1,2,3}.schema.json`. Validate backup SHA-256 on the **original** payload before running `applyMigrationPipeline` (`v1/v2/v3 -> v4`).
+2. **Pure Finance Engine (`src/lib/finance/**`):** Enforced by ESLint — zero React/Dexie/Next imports, zero `float64` money, zero `new Date(arg)` (use `CivilDate` helpers in `decimal.ts`).
+3. **PiggyBank Isolation:** `PERSONAL_GOAL` entries live exclusively in `piggyBankEntries` and must NEVER alter `evaluator.ts` (`totalEquity`, `TWR`/`MWR`, Simulator, Challenge). Cross-scope transfers pair via `linkedTransferId`. Clamp `CustodyPool` real balance via `applyPoolReportedBalanceDelta`.
+4. **IRPF 2026 Multi-Class Segregation (`tax.ts`):** Keep 4 domains strictly isolated — `B3_DARF_6015` (Swing 15% / Day Trade 20% / FII 20%), `WITHHELD_SOURCE` (Fixed Income & Funds, never in 6015), `CRYPTO_BR_4600` (R$ 35k/mo exemption), `OFFSHORE_ANNUAL_15` (Law 14.754/2023). JCP IRRF: `15%` <= 2025, `17.5%` >= 2026 (`getJcpTaxRate`).
+5. **Valuation Guards:** Check `lpa <= 0 || vpa <= 0` *before* Graham multiplication; return `null` on `vp <= 0`; Magic Number never returns `Infinity`/`NaN`; Challenge invariant `sum(markedCells) <= newCashInjected`.
+6. **Zen Mode & CVM Res. 19/20:** Render all `R$` figures and quantities via `<MoneyValue />` (no DOM leak, no `R$` in toasts when Zen is active, disable Bens e Direitos copy in Zen). Neutral mathematical copy only — never *"COMPRE/VENDA"* or return guarantees.
+7. **Security, Demo & Privacy:** Zero scraping (ADR-002), `BRAPI_TOKEN` server-only, `z.strictObject` everywhere, `<user_data_untrusted>` wrapping in `AI Context Pack` (`24` closed `Action Patch` ops). Demo mode (`/?demo=1`) makes **zero** `/api/market/*` calls. Never commit local paths, secrets, or personal data.
 
-## Non-Negotiable Invariants
-1. **Exact Decimal & Civil Dates:** Never use IEEE 754 `number` for monetary calculations in `src/lib/finance/**`. Never use `new Date("YYYY-MM-DD")` for business date grouping (use `src/lib/finance/decimal.ts` helpers).
-2. **Brazilian Fiscal & Valuation Rules:**
-   - JCP IRRF (LC 224/2025): `15%` up to `2025-12-31`, `17.5%` from `2026-01-01` (`getJcpTaxRate`).
-   - Graham double-negative guard: check `lpa <= 0 || vpa <= 0` *before* multiplying.
-   - P/VP guard: return `null` if `vp <= 0`. Magic Number: never return `Infinity` or `NaN`.
-   - Challenge anti-duplication invariant: `sum(markedCells) <= newCashInjected`.
-3. **Zero Scraping Policy (ADR-002):** Never scrape brokers or protected portals. Use only official/public APIs, BCB/IBGE/CVM open data, or manual overrides.
-4. **CVM Res. 19/20 Compliance:** Neutral mathematical copy only (*"Abaixo do seu teto"*, *"Modo DCA"*). Never output buy/sell advice, *"COMPRE/VENDA"*, or return guarantees.
-5. **Security & Privacy:** Never commit personal data, local paths, real portfolios, or secrets. Keep `BRAPI_TOKEN` strictly server-side. Validate all external inputs with `z.strictObject` and closed allowlists. Demo mode (`/?demo=1`) must make zero `/api/market/*` calls and use only fictional tickers (`FIIP11`, `FIIT11`, `BANK4`, `ENER3`, `SANE4`, `GROW3`, `TECH11`).
-6. **Zen Mode:** Render sensitive `R$` values and owned quantities through `<MoneyValue />` so Zen Mode removes real figures from the DOM (never CSS blur).
-
-## Reference Specs, Rules & ADRs
+## On-Demand Reference
 - Rules: `.agents/rules/finance-domain.md`, `.agents/rules/security.md`
-- Specs: `.agents/specs/finance-domain.md`, `.agents/specs/ai-protocol.md`, `.agents/specs/market-apis.md`, `.agents/specs/ux-compliance.md`
-- ADRs: `docs/adr/ADR-001..007.md`
-- Agent discovery: `public/llms.txt` and `public/schemas/*.json`
+- Specs & ADRs: `.agents/specs/*.md`, `docs/adr/ADR-001..010.md`, `public/llms.txt`

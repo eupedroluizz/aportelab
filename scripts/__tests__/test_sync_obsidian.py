@@ -221,8 +221,8 @@ class TestSyncObsidian(unittest.TestCase):
 
     # --- Tests for load_backup & extractors ---
 
-    def test_load_backup_envelope_v1_v2_v3(self):
-        for version in (1, 2, 3):
+    def test_load_backup_envelope_v1_v2_v3_v4(self):
+        for version in (1, 2, 3, 4):
             backup = write_envelope_backup(
                 self.tmp_dir,
                 version,

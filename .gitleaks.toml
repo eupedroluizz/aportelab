@@ -1,0 +1,10 @@
+title = "AporteLab Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist non-secret glossary identifier for Brazilian Law 14.754/2023"
+stopwords = [
+  "lei_14754_offshore",
+]

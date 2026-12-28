@@ -8,13 +8,14 @@ import {
   TrendingUp,
   LineChart,
   PiggyBank,
-  Target,
+  Receipt,
   ReceiptText,
   Sparkles,
   BookOpen,
   Plus,
   Eye,
   Sun,
+  Target,
 } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
@@ -82,6 +83,7 @@ export function CommandPalette() {
     { id: 'evolucao', label: 'Evolução Patrimonial', href: '/evolucao', icon: LineChart },
     { id: 'metas', label: 'Metas & Alocações', href: '/metas', icon: Target },
     { id: 'cofrinhos', label: 'Cofrinhos & Pools CDI', href: '/cofrinhos', icon: PiggyBank },
+    { id: 'impostos', label: 'Impostos', href: '/impostos', icon: Receipt },
     { id: 'lancamentos', label: 'Lançamentos & Aportes', href: '/lancamentos', icon: ReceiptText },
     { id: 'ia', label: 'Central de IA', href: '/ia', icon: Sparkles },
     { id: 'configuracoes', label: 'Configurações', href: '/lancamentos#configuracoes', icon: BookOpen },

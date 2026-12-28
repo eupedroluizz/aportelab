@@ -41,8 +41,64 @@ export type AssetClass =
   | 'ETF'
   | 'BDR'
   | 'FIXED_INCOME'
+  | 'FUND'
   | 'INTERNATIONAL'
   | 'CRYPTO';
+
+export type AssetCurrency = 'BRL' | 'USD';
+
+export type CustodyJurisdiction =
+  | 'BR_EXCHANGE'
+  | 'FOREIGN_EXCHANGE'
+  | 'SELF_CUSTODY';
+
+export type FixedIncomeSubType =
+  | 'TESOURO_SELIC'
+  | 'TESOURO_IPCA'
+  | 'TESOURO_PREFIXADO'
+  | 'TESOURO_RENDA_MAIS'
+  | 'TESOURO_EDUCA_MAIS'
+  | 'CDB'
+  | 'RDB'
+  | 'LCI'
+  | 'LCA'
+  | 'CRI'
+  | 'CRA'
+  | 'DEBENTURE'
+  | 'DEBENTURE_INCENTIVADA';
+
+export type FixedIncomeIndexer = 'CDI' | 'SELIC' | 'IPCA' | 'PREFIXADO' | 'IGPM';
+
+export type FixedIncomeRateMode = 'PCT_CDI' | 'SPREAD' | 'FIXED';
+
+export type FixedIncomeLiquidity = 'DAILY' | 'MATURITY' | 'GRACE_PERIOD';
+
+export interface FixedIncomeSpec {
+  subType: FixedIncomeSubType;
+  indexer: FixedIncomeIndexer;
+  rateMode: FixedIncomeRateMode;
+  ratePct: DecimalString;
+  maturityDate?: CivilDate;
+  issueDate?: CivilDate;
+  issuer?: string;
+  liquidity?: FixedIncomeLiquidity;
+  isTaxExempt?: boolean;
+  tesouroCode?: string;
+  manualUnitPrice?: DecimalString;
+}
+
+export type FundTaxRegime =
+  | 'LONG_TERM'
+  | 'SHORT_TERM'
+  | 'EQUITY_FUND'
+  | 'PGBL'
+  | 'VGBL';
+
+export interface FundSpec {
+  cnpj: string;
+  fundTaxRegime: FundTaxRegime;
+  hasComeCotas: boolean;
+}
 
 export type AssetStatus = 'portfolio' | 'watchlist';
 
@@ -80,7 +136,8 @@ export type CorporateActionType =
   | 'REVERSE_SPLIT'
   | 'BONUS'
   | 'AMORTIZATION'
-  | 'TICKER_CHANGE';
+  | 'TICKER_CHANGE'
+  | 'COME_COTAS';
 
 export type DividendType = 'DIVIDEND' | 'JCP' | 'FII_YIELD';
 
@@ -172,6 +229,111 @@ export interface PiggyBankEntry {
   note?: string;
 }
 
+export type IncomeSourceKind = 'FIXED_RECURRING' | 'EXTRA_VARIABLE';
+
+export interface IncomeSource {
+  id: string;
+  name: string;
+  kind: IncomeSourceKind;
+  expectedAmount?: DecimalString;
+  expectedDayOfMonth?: number;
+  active: boolean;
+  note?: string;
+}
+
+export interface WaterfallStep {
+  id: string;
+  priority: number;
+  label: string;
+  targetPiggyBankId: string;
+  targetAmount?: DecimalString;
+  isRemainder?: boolean;
+  note?: string;
+}
+
+export interface IncomeWaterfall {
+  id: string;
+  name: string;
+  incomeSourceId?: string;
+  originKind: IncomeOriginKind;
+  steps: WaterfallStep[];
+  active: boolean;
+  note?: string;
+}
+
+export interface ScheduledAmountChange {
+  /** YYYY-MM */
+  effectiveFromYearMonth: string;
+  amount: DecimalString;
+  note?: string;
+}
+
+export interface PlannedExpenseRule {
+  id: string;
+  name: string;
+  piggyBankId: string;
+  amount: DecimalString;
+  dueDayOfMonth?: number;
+  leadTimeMonths: number;
+  /** 1..12; when omitted, active every month */
+  activeMonthsOfYear?: number[];
+  /** YYYY-MM values explicitly skipped */
+  excludedYearMonths?: string[];
+  scheduledChanges?: ScheduledAmountChange[];
+  active: boolean;
+  note?: string;
+}
+
+export interface MonthlyDistributionSlice {
+  id: string;
+  piggyBankId: string;
+  amount: DecimalString;
+  originKind?: IncomeOriginKind;
+  note?: string;
+}
+
+export interface MonthlyPlanTemplate {
+  id: string;
+  name: string;
+  incomeSourceId?: string;
+  slices: MonthlyDistributionSlice[];
+  active: boolean;
+  note?: string;
+}
+
+export type MonthlyExecutionKind =
+  | 'WATERFALL'
+  | 'DISTRIBUTION'
+  | 'EXPENSE_CHECKLIST';
+
+export interface MonthlyExecutionRecord {
+  id: string;
+  /** YYYY-MM */
+  yearMonth: string;
+  date: CivilDate;
+  kind: MonthlyExecutionKind;
+  waterfallId?: string;
+  templateId?: string;
+  ruleId?: string;
+  incomeSourceId?: string;
+  plannedAmount?: DecimalString;
+  actualAmount: DecimalString;
+  savingsAmount?: DecimalString;
+  savingsRedirectPiggyBankId?: string;
+  generatedEntryIds: string[];
+  note?: string;
+}
+
+export interface MonthlyPlanningState {
+  enabled: boolean;
+  defaultWithdrawalDay: number;
+  incomeSources: IncomeSource[];
+  waterfalls: IncomeWaterfall[];
+  expenseRules: PlannedExpenseRule[];
+  planTemplates: MonthlyPlanTemplate[];
+  executions: MonthlyExecutionRecord[];
+}
+
 export interface UiPreferences {
   goalsLayout?: GoalsLayout;
   walletLayout?: WalletLayout;
@@ -250,6 +412,10 @@ export interface AssetConfig {
   targetDate?: CivilDate;
   priorityOrder?: number;
   phaseGroup?: number;
+  fixedIncomeSpec?: FixedIncomeSpec;
+  fundSpec?: FundSpec;
+  currency?: AssetCurrency;
+  custodyJurisdiction?: CustodyJurisdiction;
   manualOverrides?: AssetManualOverrides;
   thesisNotes?: string;
 }
@@ -289,6 +455,9 @@ export interface Order {
   fees: DecimalString;
   isEstimatedPrice: boolean;
   fundedBy: OrderFundingSource;
+  currency?: AssetCurrency;
+  fxRateToBrl?: DecimalString;
+  foreignWithholdingTax?: DecimalString;
   sequence?: number;
   note?: string;
 }
@@ -327,6 +496,9 @@ export interface DividendEvent {
   taxRate: DecimalString;
   qtyAtExDate?: DecimalString;
   perUnitGross?: DecimalString;
+  currency?: AssetCurrency;
+  fxRateToBrl?: DecimalString;
+  foreignWithholdingTax?: DecimalString;
   note?: string;
 }
 
@@ -369,11 +541,12 @@ export interface PortfolioState {
   piggyBanks: PiggyBank[];
   custodyPools: CustodyPool[];
   piggyBankEntries: PiggyBankEntry[];
+  monthlyPlanning: MonthlyPlanningState;
   appliedPatches: AppliedPatchRecord[];
 }
 
 export interface BackupEnvelope {
-  schemaVersion: 3;
+  schemaVersion: 4;
   app: 'aportelab';
   exportedAt: string;
   checksumSha256: string;

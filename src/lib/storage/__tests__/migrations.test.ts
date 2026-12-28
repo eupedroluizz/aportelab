@@ -143,6 +143,62 @@ describe('migration and quarantine pipeline', () => {
     }
   });
 
+  it('migrates v3 snapshots idempotently to v4 with opt-in monthlyPlanning disabled by default', async () => {
+    const db = getDatabase('user');
+    const v3State = JSON.parse(JSON.stringify(createDemoPortfolioState())) as Record<
+      string,
+      unknown
+    >;
+    delete v3State.monthlyPlanning;
+
+    await db.stateSnapshots.put({
+      key: CURRENT_SNAPSHOT_KEY,
+      label: CURRENT_SNAPSHOT_KEY,
+      mode: 'user',
+      schemaVersion: 3,
+      state: v3State,
+      createdAt: '2026-10-01T00:00:00Z',
+    });
+
+    const result = await loadAndRecoverState(db, 'user');
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.migrated).toBe(true);
+      expect(result.fromVersion).toBe(3);
+      expect(result.state.monthlyPlanning).toEqual({
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      });
+    }
+
+    const preMigration = await db.stateSnapshots.get('pre_migration_v3');
+    expect(preMigration).toBeDefined();
+    expect(preMigration?.schemaVersion).toBe(3);
+
+    // Running migration step again on an already-migrated state is idempotent.
+    const idempotent = applyMigrationPipeline(
+      result.status === 'ok'
+        ? (result.state as unknown as Record<string, unknown>)
+        : {},
+      3,
+      4,
+    );
+    expect((idempotent.raw as { monthlyPlanning: unknown }).monthlyPlanning).toEqual({
+      enabled: false,
+      defaultWithdrawalDay: 1,
+      incomeSources: [],
+      waterfalls: [],
+      expenseRules: [],
+      planTemplates: [],
+      executions: [],
+    });
+  });
+
   it('quarantines payloads from a future schema version', async () => {
     const db = getDatabase('demo');
     await db.stateSnapshots.put({

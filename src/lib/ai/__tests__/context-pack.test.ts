@@ -298,4 +298,78 @@ describe('AI Context Pack', () => {
     expect(md.content).toContain(`pool: <user_data_untrusted>${firstPb!.custodyPoolId}</user_data_untrusted>`);
     expect(md.content).toContain(`[<user_data_untrusted>${firstPool!.id}</user_data_untrusted>]`);
   });
+
+  it('includes monthlyPlanning in piggy_banks_only and full scopes with <user_data_untrusted> and zero R$ in relative_only', () => {
+    const zenPiggyMd = generateContextPack(state, {
+      format: 'markdown',
+      privacyMode: 'relative_only',
+      packScope: 'piggy_banks_only',
+      market,
+      asOfDate: '2026-12-20',
+    });
+    expect(zenPiggyMd.content).toContain('## Monthly planning & waterfall');
+    expect(zenPiggyMd.content).toContain('<user_data_untrusted>Salário Mensal Demo</user_data_untrusted>');
+    expect(zenPiggyMd.content).toContain('<user_data_untrusted>Cascata Mensal Demo</user_data_untrusted>');
+    expect(zenPiggyMd.content).toContain('<user_data_untrusted>Provisão de manutenção</user_data_untrusted>');
+    expect(zenPiggyMd.content).toContain('<user_data_untrusted>Manutenção periódica Demo</user_data_untrusted>');
+    expect(zenPiggyMd.content).not.toContain('R$');
+    expect(zenPiggyMd.content).not.toContain('2500');
+    expect(zenPiggyMd.content).not.toContain('2.500');
+
+    const zenPiggyJson = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'relative_only',
+      packScope: 'piggy_banks_only',
+      market,
+      asOfDate: '2026-12-20',
+    });
+    expect(zenPiggyJson.content).not.toContain('R$');
+    const parsed = JSON.parse(zenPiggyJson.content) as {
+      schemaVersion: number;
+      monthlyPlanning: Record<string, unknown>;
+      taxSummary?: Record<string, unknown>;
+      patchProtocol: { operations: string[] };
+    };
+    expect(parsed.schemaVersion).toBe(4);
+    expect(parsed.monthlyPlanning).toBeDefined();
+    expect(parsed.taxSummary).toBeUndefined();
+    expect(parsed.patchProtocol.operations).toHaveLength(24);
+    expect(hasKeyDeep(parsed.monthlyPlanning, 'expectedAmount')).toBe(false);
+    expect(hasKeyDeep(parsed.monthlyPlanning, 'targetAmount')).toBe(false);
+    expect(hasKeyDeep(parsed.monthlyPlanning, 'amount')).toBe(false);
+    expect(hasKeyDeep(parsed.monthlyPlanning, 'shortfallAmount')).toBe(false);
+
+    const zenFullJson = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'relative_only',
+      packScope: 'full',
+      market,
+      asOfDate: '2026-12-20',
+    });
+    expect(zenFullJson.content).not.toContain('R$');
+    const parsedFull = JSON.parse(zenFullJson.content) as {
+      monthlyPlanning?: Record<string, unknown>;
+      taxSummary?: Record<string, unknown>;
+    };
+    expect(parsedFull.monthlyPlanning).toBeDefined();
+    expect(parsedFull.taxSummary).toBeDefined();
+    expect(hasKeyDeep(parsedFull.taxSummary, 'totalTaxDue')).toBe(false);
+    expect(hasKeyDeep(parsedFull.taxSummary, 'totalDarfPayable')).toBe(false);
+
+    const invOnlyJson = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'full',
+      packScope: 'investments_only',
+      market,
+      asOfDate: '2026-12-20',
+    });
+    const parsedInv = JSON.parse(invOnlyJson.content) as {
+      monthlyPlanning?: Record<string, unknown>;
+      taxSummary?: { domains: unknown[]; bensEDireitosCount: number };
+    };
+    expect(parsedInv.monthlyPlanning).toBeUndefined();
+    expect(parsedInv.taxSummary).toBeDefined();
+    expect(parsedInv.taxSummary?.domains).toHaveLength(4);
+    expect(parsedInv.taxSummary?.bensEDireitosCount).toBeGreaterThan(0);
+  });
 });

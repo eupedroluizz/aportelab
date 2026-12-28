@@ -97,6 +97,15 @@ function makeBaseState(overrides: Partial<PortfolioState> = {}): PortfolioState 
     piggyBanks: [],
     custodyPools: [],
     piggyBankEntries: [],
+    monthlyPlanning: {
+      enabled: false,
+      defaultWithdrawalDay: 1,
+      incomeSources: [],
+      waterfalls: [],
+      expenseRules: [],
+      planTemplates: [],
+      executions: [],
+    },
     appliedPatches: [],
     ...overrides,
   };

@@ -1,0 +1,1668 @@
+{
+  "$id": "https://aportelab.vercel.app/schemas/aportelab-patch-v4.schema.json",
+  "title": "AporteLab AI Action Patch Protocol v4",
+  "description": "Strict Action Patch envelope schema (24 closed operations, max 100 ops, schemaVersion 1, 2, 3 or 4) for Human-in-the-Loop AI agent interoperability.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "anyOf": [
+        {
+          "type": "number",
+          "const": 1
+        },
+        {
+          "type": "number",
+          "const": 2
+        },
+        {
+          "type": "number",
+          "const": 3
+        },
+        {
+          "type": "number",
+          "const": 4
+        }
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "const": "aportelab.patch"
+    },
+    "patchId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "authorAgent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "operations": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPSERT_ASSET"
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "ticker": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "sector": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "assetClass": {
+                "type": "string",
+                "enum": [
+                  "STOCK",
+                  "FII",
+                  "ETF",
+                  "BDR",
+                  "FIXED_INCOME",
+                  "FUND",
+                  "INTERNATIONAL",
+                  "CRYPTO"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "portfolio",
+                  "watchlist"
+                ]
+              },
+              "valuationProfile": {
+                "type": "string",
+                "enum": [
+                  "STOCK_DIVIDEND",
+                  "STOCK_GROWTH",
+                  "FII_PAPER",
+                  "FII_BRICK",
+                  "ETF_ACCUMULATION",
+                  "GENERIC_DCA"
+                ]
+              },
+              "valuationRule": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "MANUAL_CEILING",
+                      "BAZIN",
+                      "GRAHAM",
+                      "PVP_CAP",
+                      "PL_CAP",
+                      "DCA_ONLY"
+                    ]
+                  },
+                  "targetDyPct": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "manualCeiling": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "pvpCap": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "plCap": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "bazinBasis": {
+                    "type": "string",
+                    "enum": [
+                      "AVG_5Y",
+                      "TTM_12M"
+                    ]
+                  },
+                  "proximityBandPct": {
+                    "type": "string",
+                    "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              "targetWeightPct": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "targetFixedAmount": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "goalBasis": {
+                "type": "string",
+                "enum": [
+                  "WEIGHT",
+                  "VALUE",
+                  "SHARES",
+                  "NONE"
+                ]
+              },
+              "targetShares": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "targetDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "priorityOrder": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "phaseGroup": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "manualOverrides": {
+                "type": "object",
+                "properties": {
+                  "vpReference": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "vpReferenceDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+                  },
+                  "lpa": {
+                    "type": "string",
+                    "pattern": "^-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                  },
+                  "vpa": {
+                    "type": "string",
+                    "pattern": "^-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                  },
+                  "dpaBase": {
+                    "type": "string",
+                    "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                  },
+                  "manualCeiling": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "pvpCap": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "thesisNotes": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "op",
+              "ticker",
+              "assetClass",
+              "status",
+              "valuationProfile",
+              "valuationRule",
+              "targetWeightPct"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "SET_ASSET_STATUS"
+              },
+              "ticker": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "portfolio",
+                  "watchlist"
+                ]
+              },
+              "forceIfHasPosition": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "op",
+              "ticker",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "ADD_CONTRIBUTION_SESSION"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "newCashInjected": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "sourceLabel": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "orders": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ticker": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+                    },
+                    "assetId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "side": {
+                      "type": "string",
+                      "enum": [
+                        "BUY",
+                        "SELL",
+                        "SUBSCRIPTION"
+                      ]
+                    },
+                    "qty": {
+                      "type": "string",
+                      "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                    },
+                    "unitPrice": {
+                      "type": "string",
+                      "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                    },
+                    "fees": {
+                      "type": "string",
+                      "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                    },
+                    "isEstimatedPrice": {
+                      "type": "boolean"
+                    },
+                    "fundedBy": {
+                      "type": "string",
+                      "enum": [
+                        "NEW_CASH",
+                        "CASH_BALANCE",
+                        "MIXED"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "ticker",
+                    "side",
+                    "qty",
+                    "unitPrice",
+                    "fees",
+                    "isEstimatedPrice",
+                    "fundedBy"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "challengeCellIds": {
+                "maxItems": 60,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "date",
+              "newCashInjected",
+              "orders",
+              "challengeCellIds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "ADD_ORDER"
+              },
+              "ticker": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "sessionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL",
+                  "SUBSCRIPTION"
+                ]
+              },
+              "qty": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "unitPrice": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "fees": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "isEstimatedPrice": {
+                "type": "boolean"
+              },
+              "fundedBy": {
+                "type": "string",
+                "enum": [
+                  "NEW_CASH",
+                  "CASH_BALANCE",
+                  "MIXED"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "ticker",
+              "date",
+              "side",
+              "qty",
+              "unitPrice",
+              "fees",
+              "isEstimatedPrice",
+              "fundedBy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPDATE_ORDER"
+              },
+              "orderId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "qty": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "unitPrice": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "fees": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "isEstimatedPrice": {
+                "type": "boolean"
+              },
+              "fundedBy": {
+                "type": "string",
+                "enum": [
+                  "NEW_CASH",
+                  "CASH_BALANCE",
+                  "MIXED"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "orderId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "DELETE_ORDER"
+              },
+              "orderId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "op",
+              "orderId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "ADD_DIVIDEND"
+              },
+              "ticker": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "exDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "payDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "DIVIDEND",
+                  "JCP",
+                  "FII_YIELD"
+                ]
+              },
+              "grossAmount": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "withholdingTax": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "netAmount": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "taxRate": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "qtyAtExDate": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "perUnitGross": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "ticker",
+              "payDate",
+              "type",
+              "grossAmount",
+              "withholdingTax",
+              "netAmount",
+              "taxRate"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "ADD_CASH_ENTRY"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "DEPOSIT",
+                  "DIVIDEND_CREDIT",
+                  "BUY_DEBIT",
+                  "SELL_CREDIT",
+                  "WITHDRAWAL"
+                ]
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "sessionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "piggyBankId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "date",
+              "type",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "ADD_CORPORATE_ACTION"
+              },
+              "ticker": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "SPLIT",
+                  "REVERSE_SPLIT",
+                  "BONUS",
+                  "AMORTIZATION",
+                  "TICKER_CHANGE",
+                  "COME_COTAS"
+                ]
+              },
+              "factor": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "attributedUnitCost": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "cashAmount": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "unitCashAmount": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "newTicker": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "ticker",
+              "date",
+              "type",
+              "factor"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPDATE_PORTFOLIO_GOALS"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "goalMode": {
+                "type": "string",
+                "enum": [
+                  "fixed_cycle",
+                  "percentage"
+                ]
+              },
+              "cycleTargetAmount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "toleranceBandPct": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "CONFIGURE_CHALLENGE"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "60_aportes",
+                  "52_semanas",
+                  "custom"
+                ]
+              },
+              "cycleNumber": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "enforceFloorRule": {
+                "type": "boolean"
+              },
+              "customNominalValues": {
+                "maxItems": 366,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                }
+              },
+              "preserveCompletedCells": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "op",
+              "enabled"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "TOGGLE_CHALLENGE_CELL"
+              },
+              "cellId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "OPEN",
+                  "COMPLETED"
+                ]
+              },
+              "actualAmount": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "completedDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "sessionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "allowManualOverride": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "op",
+              "cellId",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "SET_MANUAL_OVERRIDES"
+              },
+              "ticker": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9.-]{0,14}$"
+              },
+              "assetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "overrides": {
+                "type": "object",
+                "properties": {
+                  "vpReference": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "vpReferenceDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+                  },
+                  "lpa": {
+                    "type": "string",
+                    "pattern": "^-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                  },
+                  "vpa": {
+                    "type": "string",
+                    "pattern": "^-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                  },
+                  "dpaBase": {
+                    "type": "string",
+                    "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+                  },
+                  "manualCeiling": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "pvpCap": {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "op",
+              "ticker",
+              "overrides"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPSERT_CUSTOM_GOAL"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "TOTAL_EQUITY",
+                  "CLASS_EQUITY",
+                  "MONTHLY_PASSIVE_INCOME"
+                ]
+              },
+              "targetAmount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "targetDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "assetClass": {
+                "type": "string",
+                "enum": [
+                  "STOCK",
+                  "FII",
+                  "ETF",
+                  "BDR",
+                  "FIXED_INCOME",
+                  "FUND",
+                  "INTERNATIONAL",
+                  "CRYPTO"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "title",
+              "type",
+              "targetAmount"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "DELETE_CUSTOM_GOAL"
+              },
+              "goalId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "op",
+              "goalId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPSERT_PIGGY_BANK"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9._-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "INVESTMENT_CASH",
+                  "PERSONAL_GOAL"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "INVESTMENT_RESERVE",
+                  "DEBT_OBLIGATION",
+                  "RECURRING_EXPENSE",
+                  "LIVING_PERIOD",
+                  "EMERGENCY_BUFFER",
+                  "PERSONAL_OBJECTIVE",
+                  "EXTRA_RESERVE"
+                ]
+              },
+              "isDefaultInvestmentCash": {
+                "type": "boolean"
+              },
+              "custodyPoolId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "targetAmount": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "targetDate": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "allowTemporaryOverdraft": {
+                "type": "boolean"
+              },
+              "allowedIncomeKinds": {
+                "anyOf": [
+                  {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "FIXED_RECURRING",
+                        "EXTRA_VARIABLE",
+                        "YIELD",
+                        "TRANSFER"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "yieldRateCdiPct": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "colorToken": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "iconName": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "priorityOrder": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "archived": {
+                "type": "boolean"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "name",
+              "scope",
+              "category"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPSERT_CUSTODY_POOL"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9._-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "institution": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "yieldRateCdiPct": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "promoEndDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "lastReportedRealBalance": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "lastReconciledAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ACTIVE",
+                  "DISBANDED"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "ADD_PIGGY_BANK_ENTRY"
+              },
+              "piggyBankId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "DEPOSIT",
+                  "WITHDRAWAL",
+                  "TRANSFER_IN",
+                  "TRANSFER_OUT",
+                  "YIELD_CREDIT",
+                  "REIMBURSEMENT"
+                ]
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "originKind": {
+                "type": "string",
+                "enum": [
+                  "FIXED_RECURRING",
+                  "EXTRA_VARIABLE",
+                  "YIELD",
+                  "TRANSFER"
+                ]
+              },
+              "custodyPoolId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "piggyBankId",
+              "date",
+              "type",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "TRANSFER_PIGGY_BANK"
+              },
+              "fromPiggyBankId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "toPiggyBankId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "fromPiggyBankId",
+              "toPiggyBankId",
+              "date",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "RECONCILE_CUSTODY_POOL"
+              },
+              "custodyPoolId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "reportedRealBalance": {
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$"
+              },
+              "allocateToPiggyBankId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "allocateAmount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "custodyPoolId",
+              "date",
+              "reportedRealBalance"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPSERT_INCOME_SOURCE"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9._-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "FIXED_RECURRING",
+                  "EXTRA_VARIABLE"
+                ]
+              },
+              "expectedAmount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "expectedDayOfMonth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "name",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPSERT_INCOME_WATERFALL"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9._-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "incomeSourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "originKind": {
+                "type": "string",
+                "enum": [
+                  "FIXED_RECURRING",
+                  "EXTRA_VARIABLE",
+                  "YIELD",
+                  "TRANSFER"
+                ]
+              },
+              "steps": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[a-zA-Z0-9._-]+$"
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "targetPiggyBankId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "targetAmount": {
+                      "type": "string",
+                      "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                    },
+                    "isRemainder": {
+                      "type": "boolean"
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "priority",
+                    "label",
+                    "targetPiggyBankId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "name",
+              "originKind",
+              "steps"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "UPSERT_MONTHLY_RULE"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9._-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "piggyBankId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "dueDayOfMonth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              "leadTimeMonths": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "activeMonthsOfYear": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                }
+              },
+              "excludedYearMonths": {
+                "maxItems": 60,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                }
+              },
+              "scheduledChanges": {
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "effectiveFromYearMonth": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                    },
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "effectiveFromYearMonth",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "name",
+              "piggyBankId",
+              "amount",
+              "leadTimeMonths"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "EXECUTE_MONTHLY_DISTRIBUTION"
+              },
+              "yearMonth": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              },
+              "waterfallId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "templateId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "incomeSourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "receivedAmount": {
+                "type": "string",
+                "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+              },
+              "slices": {
+                "minItems": 1,
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[a-zA-Z0-9._-]+$"
+                    },
+                    "piggyBankId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^(?:0*[1-9]\\d*(?:\\.\\d+)?|0*\\.0*[1-9]\\d*)$"
+                    },
+                    "originKind": {
+                      "type": "string",
+                      "enum": [
+                        "FIXED_RECURRING",
+                        "EXTRA_VARIABLE",
+                        "YIELD",
+                        "TRANSFER"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "piggyBankId",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "originKind": {
+                "type": "string",
+                "enum": [
+                  "FIXED_RECURRING",
+                  "EXTRA_VARIABLE",
+                  "YIELD",
+                  "TRANSFER"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "op",
+              "yearMonth",
+              "date"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "patchId",
+    "createdAt",
+    "authorAgent",
+    "summary",
+    "operations"
+  ],
+  "additionalProperties": false
+}

@@ -49,6 +49,10 @@ const OPERATION_LABELS: Record<PatchOperation['op'], string> = {
   ADD_PIGGY_BANK_ENTRY: 'Lançar movimento em cofrinho',
   TRANSFER_PIGGY_BANK: 'Transferir entre cofrinhos',
   RECONCILE_CUSTODY_POOL: 'Reconciliar saldo real de pool',
+  UPSERT_INCOME_SOURCE: 'Criar ou atualizar fonte de receita',
+  UPSERT_INCOME_WATERFALL: 'Criar ou atualizar cascata de prioridades',
+  UPSERT_MONTHLY_RULE: 'Criar ou atualizar regra mensal',
+  EXECUTE_MONTHLY_DISTRIBUTION: 'Executar distribuição mensal',
 };
 
 export interface PatchDiffModalProps {

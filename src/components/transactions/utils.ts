@@ -292,6 +292,7 @@ export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
   ETF: 'ETF',
   BDR: 'BDR',
   FIXED_INCOME: 'Renda fixa',
+  FUND: 'Fundo',
   INTERNATIONAL: 'Internacional',
   CRYPTO: 'Cripto',
 };
