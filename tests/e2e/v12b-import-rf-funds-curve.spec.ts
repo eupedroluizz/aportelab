@@ -249,6 +249,7 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await page.getByTestId('add-fi-rate-pct').fill('110');
     await page.getByTestId('add-fi-manual-pu').fill('1050.00');
     await page.getByTestId('add-asset-submit').click();
+    await expect(page.getByTestId('add-asset-submit')).toBeHidden();
 
     // Navigate to CDB110E2E Raio-X and edit manual PU inline
     await page.goto('/ativos/CDB110E2E?demo=1');
@@ -272,6 +273,7 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await page.getByTestId('add-fund-cnpj').fill('12.345.678/0001-90');
     await page.getByTestId('add-fund-tax-regime').selectOption('LONG_TERM');
     await page.getByTestId('add-asset-submit').click();
+    await expect(page.getByTestId('add-asset-submit')).toBeHidden();
 
     await page.goto('/ativos/FIMDEMO?demo=1');
     await waitForAppReady(page);
