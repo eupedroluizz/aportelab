@@ -90,6 +90,8 @@ O AporteLab segue uma **política estrita de zero scraping** ([ADR-002](./docs/a
 | **IFIX** | Proxy explícito **`XFIX11.SA`** via `yahoo-finance2` v4 / snapshot ETL | Cache anterior | Indicador degradado | Rotulado explicitamente como *"IFIX (via ETF XFIX11)"*; `^IFIX` e `IFIX.SA` são evitados por histórico quebrado no upstream. |
 | **Cotações B3, IBOV, S&P 500 e Histórico `1d`** | **`yahoo-finance2` v4** (`new YahooFinance()` + `chart()`) atrás de Edge CDN | **`brapi.dev`** com fila serializada (`concurrency=1`) e *circuit breaker* (429/5xx) | `market-snapshot.json` (ETL) ou cache degradado | Usa **`close`** (split-adjusted) e **nunca `adjClose`** para PM/histórico; DY 12m calculado sobre `events.dividends` reais em vez do campo distorcido `dividendYield`. |
 | **VP / P/VP de FIIs** | **CVM Dados Abertos** (`inf_mensal_fii_YYYY.zip`) processado no ETL → `fii-cvm.json` | `bookValue` (> 0) da cotação | Campo `vpReference` editável (override manual) com `vpReferenceDate` | Leitor ZIP puro em `node:zlib` (zero dependência extra), fallback automático de virada de ano (`ano atual -> ano anterior`), CSV `latin-1` (`;`) e mapa versionado `CNPJ -> Ticker` (`scripts/etl/fii-cnpj-map.json`). |
+| **Renda Fixa (Tesouro) & Curva Diária** | `/api/market/fixed-income` via CDN (`data/tesouro-direto.json`) + `/api/market/macro/[series]` (BCB SGS `12`/`433` + Yahoo `^BVSP`) | Seed offline estático de 5 registros (`isStale: true`) | Lista degradada com selos `stale` | ETL `scripts/etl/fetch-tesouro-direto.ts` (dedup por `(Tipo Título, Data Vencimento)`) + BCB SGS/Yahoo com cache Edge `stale-while-revalidate`. |
+| **Fundos CVM / Cotas por CNPJ** | `/api/market/funds` — CVM Dados Abertos (`inf_diario_fi_YYYYMM.zip`) | Degradação graciosa (`{ records: {}, freshness: { isStale: true } }`) | Nunca responde 500 | Regex de CNPJ (`14` dígitos), parser CSV `latin1` `;` em memória via `node:zlib`, candidatos mês corrente e anterior. |
 
 ---
 
@@ -120,7 +122,7 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
 - **Testes Unitários & *Property-Based*:** **233 testes unitários** em **29 suítes** na raiz (**99,32% de cobertura de linhas** em `src/lib/finance/**`, gate obrigatório `>= 90%`) + **26 testes** no servidor MCP (`packages/aportelab-mcp`) + **16 testes Python `unittest`** (`scripts/__tests__/test_sync_obsidian.py`), cobrindo regras B3/fiscais, isolamento de cofrinhos, reconciliação `CustodyPool`, curva diária/TWR/MWR/IPCA Real e invariantes via **`fast-check`**.
 - **Testes E2E (Playwright):** **8 suítes Playwright** (**47 testes aprovados + 1 desktop-only**, desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import `v1/v2 → v3`, fluxo `Action Patch` com Diff Modal, jornada exploratória pré-lançamento, UX `v1.1a`, `v1.1b` / `v1.1b-polish` e `v1.1c` — Cofrinhos isolados, `CustodyPool`, transferência ACID, `packScope` e TradingView Lightweight Charts v5).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
-- **9 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
+- **10 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
   - [ADR-002](./docs/adr/ADR-002-no-scraping-policy.md) — Política Estrita Anti-Scraping
   - [ADR-003](./docs/adr/ADR-003-twr-mwr-ipca-cvm-compliance.md) — TWR vs. MWR (XIRR Brent), IPCA Fisher e Compliance CVM Res. 19/20
@@ -130,6 +132,8 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
   - [ADR-007](./docs/adr/ADR-007-ai-agent-interoperability.md) — Protocolo Aberto de Interoperabilidade para Agentes de IA
   - [ADR-008](./docs/adr/ADR-008-schema-v2-personalization.md) — Retrocompatibilidade de Schemas (`v1 → v2 → v3`) e Personalização
   - [ADR-009](./docs/adr/ADR-009-mcp-local-stdio.md) — Servidor MCP Local `stdio` (`packages/aportelab-mcp`)
+  - [ADR-010](./docs/adr/ADR-010-schema-v4-monthly-tax.md) — Schema v4, Planejamento Mensal e Blindagem Fiscal IRPF 2026
+  - [ADR-011](./docs/adr/ADR-011-b3-xlsx-fixed-income-funds.md) — Importação B3 `.xlsx`, Renda Fixa com Marcação na Curva e Fundos CVM
 
 ---
 
@@ -190,6 +194,12 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
   - **Personalização completa de `/carteira`:** layouts (`Cards Detalhados` | `Tabela Compacta` | `Grade Resumida`) + seletor persistido de colunas visíveis.
   - **Renda Clara de FIIs & Lançamentos práticos:** bloco *"Quanto recebo e quando?"* com mediana 12m × cotas e **Calendário de Proventos (`DOM–SÁB`)** (`Confirmado` vs. `Projetado`), `<AssetAutocomplete />` em `/lancamentos` (0 chamadas `/api/market/*` em Demo), fontes de recurso personalizadas e aba de **Eventos Corporativos** com Undo.
   - **Navegação & Produtividade:** botão expandir no topo da Sidebar, botão global `+ Adicionar Ativo` no Header, **Paleta de Comandos (`Ctrl+K` / `Cmd+K`)** e seção **Personalização do App** em Configurações (menu, widgets da Home, layouts padrão e perfil/PIN local).
+- **`v1.2b` (Implementado na branch `feat/v1.2b-fixed-income-funds-macro`):**
+  - **Importação B3 `.xlsx` (`read-excel-file`):** leitura de planilhas de Negociação e Movimentação 100% local no navegador, com proteção contra Formula Injection e deduplicação determinística (`/lancamentos?tab=import` — docs antecipados).
+  - **Renda Fixa com Marcação na Curva & Tesouro:** rota `/api/market/fixed-income` (CDN → seed offline de 5 registros Tesouro) + ETL `scripts/etl/fetch-tesouro-direto.ts` (CSV oficial `precotaxatesourodireto.csv` → `data/tesouro-direto.json`) + página de ajuda `/ajuda` reforçando importação local.
+  - **Fundos CVM / Come-Cotas:** rota `/api/market/funds` (consulta de cotas por CNPJ via `inf_diario_fi_YYYYMM.zip`, degradação graciosa sem 500) + motor determinístico de `COME_COTAS` que preserva `fiscalCostBasis` intacto e exclui `COME_COTAS` do DARF 6015.
+  - **Curva Diária Real:** `/api/market/macro/[series]` (BCB SGS `12` CDI, `433` IPCA com fallback IBGE, Yahoo `^BVSP` ibov) para TWR/curva real.
+  - **Glossário & Docs:** 5 novos termos (`marcacao_na_curva`, `tesouro_direto`, `come_cotas`, `importacao_b3`, `cnpj_fundo`) + novo passo 7 da guia `/ajuda` + ADR-011 + Obsidian sync cobrindo `FIXED_INCOME`/`FUND`.
 - **`v1.2+` (Em planejamento):** importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
 - **`v1.1c` (Implementado na branch `feat/v1.1c-piggybanks-terminal-mcp`):**
   - **Schema v3 com isolamento de Cofrinhos & `CustodyPool`:** `SCHEMA_VERSION = 3` com migração ACID `v2 → v3` (preservando `v1`/`v2` congelados em `public/schemas/`), 5 novas operações no Action Patch (total 20 ops), aba `/cofrinhos` com reconciliação CDI ao centavo, transferência ACID entre escopos e Zen Mode 100% `<MoneyValue />`.
