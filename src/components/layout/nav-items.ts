@@ -12,6 +12,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+export interface NavSubItem {
+  id: string;
+  label: string;
+  href: string;
+}
+
 export interface NavItem {
   id: string;
   href: string;
@@ -21,7 +27,7 @@ export interface NavItem {
   /** Stable agent-facing attribute from the DOM contract. */
   testId: string;
   /** Optional sub-items for dropdown navigation. */
-  subItems?: Array<{ id: string; label: string; href: string }>;
+  subItems?: NavSubItem[];
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [

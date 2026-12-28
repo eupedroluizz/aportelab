@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeftRight, Calendar, Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Plus, ReceiptText, Settings2, Wallet } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { MoneyValue } from '@/components/shared/MoneyValue';
@@ -23,27 +23,26 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type PageTab = 'transactions' | 'corporate' | 'settings';
 
+function parseLancamentosTab(value: string | null): PageTab {
+  if (value === 'corporate' || value === 'settings') return value;
+  return 'transactions';
+}
+
 function LancamentosContent() {
   const { portfolio } = useAppWorkspace();
   const searchParams = useSearchParams();
   const router = useRouter();
   const state = portfolio.state;
 
-  const [tab, setTab] = React.useState<PageTab>('transactions');
-
-  // Sync with URL ?tab=... on mount
-  React.useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    if (tabParam && ['transactions', 'corporate', 'settings'].includes(tabParam)) {
-      setTab(tabParam as PageTab);
-    }
-  }, [searchParams]);
+  const tab: PageTab = parseLancamentosTab(searchParams.get('tab'));
 
   // Handle URL sync when tab changes
-  const handleTabChange = (newTab: PageTab) => {
-    setTab(newTab);
-    router.replace(`/lancamentos?tab=${newTab}`, { scroll: false });
-  };
+  const handleTabChange = React.useCallback(
+    (newTab: PageTab) => {
+      router.replace(`/lancamentos?tab=${newTab}`, { scroll: false });
+    },
+    [router],
+  );
 
   const [formOpen, setFormOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<TransactionEditTarget | null>(null);
@@ -57,7 +56,6 @@ function LancamentosContent() {
     setEditTarget(null);
     setInitialKind('order');
     setFormOpen(true);
-    setTab('transactions');
   } else if (novoParam !== '1' && handledNovoParam !== null) {
     setHandledNovoParam(null);
   }
@@ -82,7 +80,7 @@ function LancamentosContent() {
       window.removeEventListener('hashchange', applyHash);
       window.removeEventListener('popstate', applyHash);
     };
-  }, [searchParams]);
+  }, [handleTabChange]);
 
   const cashBalance = React.useMemo(
     () => (state ? cashBalanceOfLedger(state.cashLedger).toFixed(2) : '0.00'),
@@ -193,7 +191,7 @@ function LancamentosContent() {
         className="w-full"
       >
         <TabsList className="mb-4">
-          <TabsTrigger value="transactions" data-testid="tab-transactions">
+          <TabsTrigger value="transactions" data-testid="tab-lancamentos">
             <ReceiptText className="mr-1.5 h-4 w-4" />
             Extrato &amp; Aportes
           </TabsTrigger>

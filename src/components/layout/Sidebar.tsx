@@ -2,17 +2,17 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { PanelLeftClose, PanelLeftOpen, ChevronRight, ChevronDown } from 'lucide-react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useOptionalAppWorkspace } from './AppWorkspaceProvider';
 import {
   isNavItemActive,
-  isSubItemActiveByPathname,
   NAV_ITEMS,
   SECONDARY_NAV_ITEMS,
   type NavItem,
+  type NavSubItem,
 } from './nav-items';
 
 export const SIDEBAR_STORAGE_KEY = 'aportelab:sidebar-expanded';
@@ -71,63 +71,30 @@ export function useSidebarExpanded(): [boolean, () => void] {
   return [expanded, toggle];
 }
 
-interface SubItem {
-  id: string;
-  label: string;
-  href: string;
+function getSubItemTab(href: string): string | null {
+  const query = href.split('?')[1];
+  if (!query) return null;
+  return new URLSearchParams(query).get('tab');
 }
 
-interface SidebarSubItemLinkProps {
-  subItem: SubItem;
-  isActive: boolean;
-  expanded: boolean;
+function isSubItemActive(
+  pathname: string,
+  activeTab: string | null,
+  subItem: NavSubItem,
+  isFirst: boolean,
+): boolean {
+  const basePath = subItem.href.split('?')[0] || subItem.href;
+  if (pathname !== basePath) return false;
+  const itemTab = getSubItemTab(subItem.href);
+  if (activeTab) return activeTab === itemTab;
+  return isFirst;
 }
 
-function SidebarSubItemLink({
-  subItem,
-  isActive,
-  expanded,
-}: SidebarSubItemLinkProps) {
-  return (
-    <Link
-      href={subItem.href}
-      data-testid={`nav-link-${subItem.id}`}
-      aria-label={subItem.label}
-      aria-current={isActive ? 'page' : undefined}
-      title={subItem.label}
-      className={cn(
-        'group flex h-10 items-center rounded-lg pl-11 text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
-        isActive &&
-          'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
-        !expanded &&
-          'pointer-events-none opacity-60',
-      )}
-    >
-      <span className="truncate text-sm">{subItem.label}</span>
-    </Link>
-  );
+interface SidebarContentProps {
+  activeTab: string | null;
 }
 
-/**
- * Extract the search string (query + hash) from a pathname.
- * usePathname returns the path without search params, but we can
- * construct the full URL using window.location during client-side rendering.
- */
-function getFullUrl(pathname: string): string {
-  if (typeof window === 'undefined') {
-    // During SSR, return just the pathname
-    return pathname;
-  }
-  // During client-side, combine pathname with search params
-  return pathname + window.location.search;
-}
-
-/**
- * Desktop navigation sidebar with expandable sub-items. Collapsed by default as a
- * 68px icon rail and expandable to 220px with icon + label, persisting the
- * preference in `localStorage`.
- */
-export function Sidebar() {
+function SidebarContent({ activeTab }: SidebarContentProps) {
   const pathname = usePathname();
   const [expanded, toggleExpanded] = useSidebarExpanded();
   const workspace = useOptionalAppWorkspace();
@@ -138,101 +105,22 @@ export function Sidebar() {
     return !hiddenNavIds.includes(item.id) && !hiddenNavIds.includes(item.href);
   });
 
-  // Track expanded sub-items locally (persisted in localStorage)
-  const [expandedSubItems, setExpandedSubItems] = React.useState<Record<string, boolean>>(
-    {},
-  );
+  // Track user overrides for expanded/collapsed sub-menus; active route expands automatically.
+  const [manualSubExpanded, setManualSubExpanded] = React.useState<Record<string, boolean>>({});
 
-  // Save expanded state to localStorage
-  React.useEffect(() => {
-    try {
-      localStorage.setItem('aportelab:expanded-subitems', JSON.stringify(expandedSubItems));
-    } catch {
-      // Storage unavailable
-    }
-  }, [expandedSubItems]);
-
-  // Load expanded state from localStorage
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const saved = localStorage.getItem('aportelab:expanded-subitems');
-      if (saved) {
-        setExpandedSubItems(JSON.parse(saved));
-      }
-    } catch {
-      // No saved state
-    }
-  }, []);
-
-  const toggleSubItem = (id: string) => {
-    setExpandedSubItems((prev) => ({
+  const toggleSubItem = (id: string, currentlyExpanded: boolean) => {
+    setManualSubExpanded((prev) => ({
       ...prev,
-      [id]: !prev[id],
+      [id]: !currentlyExpanded,
     }));
   };
 
-  // Get full URL including search params for active detection
-  const fullUrl = React.useMemo(() => getFullUrl(pathname), [pathname]);
-
-  // Check if main navigation item is active
-  const isMainActive = (item: NavItem): boolean => {
-    // For items with subItems, check if current URL matches the base path
-    // or if a sub-item is active
-    if (item.subItems) {
-      // Check if any sub-item is active by comparing full URL
-      const hasActiveSubItem = item.subItems.some((subItem) => {
-        const basePath = subItem.href.split('?')[0] || subItem.href;
-        return fullUrl.includes(basePath) && 
-          (subItem.href.includes('?') ? fullUrl === subItem.href : fullUrl.startsWith(basePath));
-      });
-      if (hasActiveSubItem) {
-        return true;
-      }
-      // No active sub-item, check if we're on the main route (without sub-tab)
-      return pathname === item.href;
+  const isItemExpanded = (item: NavItem): boolean => {
+    if (!item.subItems || item.subItems.length === 0) return false;
+    if (Object.prototype.hasOwnProperty.call(manualSubExpanded, item.id)) {
+      return Boolean(manualSubExpanded[item.id]);
     }
     return isNavItemActive(pathname, item.href);
-  };
-
-  // Auto-expand parent when a sub-item is active
-  React.useEffect(() => {
-    filteredNavItems.forEach((item) => {
-      if (item.subItems) {
-        // Check if URL contains a tab param that matches a subItem
-        const tabMatch = fullUrl.match(/[?&]tab=([^&]+)/);
-        if (tabMatch) {
-          const tabValue = tabMatch[1];
-          const isSubItemActive = item.subItems.some(
-            (subItem) => subItem.href.includes(`tab=${tabValue}`),
-          );
-          if (isSubItemActive) {
-            setExpandedSubItems((prev) => ({
-              ...prev,
-              [item.id]: true,
-            }));
-          }
-        }
-      }
-    });
-  }, [fullUrl, filteredNavItems]);
-
-  const activeSubItemMap = React.useMemo(() => {
-    const map = new Map<string, boolean>();
-    filteredNavItems.forEach((item) => {
-      if (item.subItems) {
-        item.subItems.forEach((subItem) => {
-          // Check if the current URL exactly matches the subItem href
-          map.set(subItem.id, fullUrl === subItem.href);
-        });
-      }
-    });
-    return map;
-  }, [fullUrl, filteredNavItems]);
-
-  const isItemExpanded = (item: NavItem): boolean => {
-    if (!item.subItems) return false;
-    return expandedSubItems[item.id] ?? false;
   };
 
   return (
@@ -310,13 +198,13 @@ export function Sidebar() {
         )}
       >
         {filteredNavItems.map((item) => {
-          const isActive = isMainActive(item);
-          const hasSubItems = !!item.subItems;
+          const isActive = isNavItemActive(pathname, item.href);
+          const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
           const subExpanded = isItemExpanded(item);
 
           return (
-            <React.Fragment key={item.id}>
-              <div className="flex items-center">
+            <div key={item.id} className="flex flex-col gap-0.5">
+              <div className={cn('flex items-center gap-1', !expanded && 'justify-center')}>
                 <Link
                   href={item.href}
                   data-testid={item.testId}
@@ -324,9 +212,9 @@ export function Sidebar() {
                   aria-current={isActive ? 'page' : undefined}
                   title={item.label}
                   className={cn(
-                    'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+                    'group relative flex h-11 min-w-0 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
                     expanded
-                      ? 'w-full justify-start gap-3 px-3'
+                      ? 'flex-1 justify-start gap-3 px-3'
                       : 'size-11 justify-center',
                     isActive &&
                       'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
@@ -341,50 +229,54 @@ export function Sidebar() {
                     </span>
                   )}
                 </Link>
-                {hasSubItems ? (
+                {expanded && hasSubItems ? (
                   <button
                     type="button"
+                    data-testid={`nav-toggle-${item.id}`}
                     aria-expanded={subExpanded}
                     aria-label={
                       subExpanded
                         ? `Recolher sub-abas de ${item.label}`
                         : `Expandir sub-abas de ${item.label}`
                     }
-                    onClick={() => toggleSubItem(item.id)}
-                    className={cn(
-                      'flex size-9 items-center justify-center rounded-md transition-colors',
-                      expanded
-                        ? 'ml-[-4px] mr-2 hidden size-9 rounded-full hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50'
-                        : 'hidden',
-                    )}
+                    onClick={() => toggleSubItem(item.id, subExpanded)}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
                   >
                     {subExpanded ? (
-                      <ChevronDown
-                        aria-hidden="true"
-                        className="size-4 shrink-0"
-                      />
+                      <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
                     ) : (
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-4 shrink-0"
-                      />
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
                     )}
                   </button>
                 ) : null}
               </div>
-              {hasSubItems && subExpanded && expanded ? (
-                <div className="flex flex-col pl-4">
-                  {item.subItems!.map((subItem) => (
-                    <SidebarSubItemLink
-                      key={subItem.id}
-                      subItem={subItem}
-                      isActive={activeSubItemMap.get(subItem.id) ?? false}
-                      expanded={expanded}
-                    />
-                  ))}
+
+              {expanded && hasSubItems && subExpanded ? (
+                <div
+                  role="group"
+                  aria-label={`Sub-abas de ${item.label}`}
+                  className="ml-4 flex flex-col gap-0.5 border-l border-sidebar-border/80 pl-2"
+                >
+                  {item.subItems!.map((subItem, idx) => {
+                    const subActive = isSubItemActive(pathname, activeTab, subItem, idx === 0);
+                    return (
+                      <Link
+                        key={subItem.id}
+                        href={subItem.href}
+                        data-testid={`nav-sub-${item.id}-${subItem.id}`}
+                        aria-current={subActive ? 'page' : undefined}
+                        className={cn(
+                          'flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+                          subActive && 'bg-sidebar-accent/80 text-sidebar-primary',
+                        )}
+                      >
+                        <span className="truncate">{subItem.label}</span>
+                      </Link>
+                    );
+                  })}
                 </div>
               ) : null}
-            </React.Fragment>
+            </div>
           );
         })}
       </nav>
@@ -438,5 +330,23 @@ export function Sidebar() {
         </span>
       </div>
     </aside>
+  );
+}
+
+function SidebarWithSearchParams() {
+  const searchParams = useSearchParams();
+  return <SidebarContent activeTab={searchParams.get('tab')} />;
+}
+
+/**
+ * Desktop navigation sidebar with expandable sub-items. Collapsed by default as a
+ * 68px icon rail and expandable to 220px with icon + label, persisting the
+ * preference in `localStorage`.
+ */
+export function Sidebar() {
+  return (
+    <React.Suspense fallback={<SidebarContent activeTab={null} />}>
+      <SidebarWithSearchParams />
+    </React.Suspense>
   );
 }

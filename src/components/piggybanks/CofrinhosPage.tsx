@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowRight, Calendar, PiggyBank as PiggyBankIcon, Plus, Wallet } from 'lucide-react';
 
@@ -545,32 +545,27 @@ function applyPoolBalanceDeltas(
   });
 }
 
-export function CofrinhosPage() {
+type CofrinhosTabId = 'cofrinhos' | 'extrato' | 'planejamento';
+
+function parseCofrinhosTab(value: string | null): CofrinhosTabId {
+  if (value === 'extrato' || value === 'planejamento') return value;
+  return 'cofrinhos';
+}
+
+function CofrinhosPageInner() {
   const { portfolio } = useAppWorkspace();
   const state = portfolio.state;
   const today = React.useMemo(() => getTodayCivilDateSaoPaulo(), []);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const { mode: experienceMode } = useExperienceMode();
   const isEssential = experienceMode === 'essential';
 
   // Tab state synchronized with URL ?tab=...
-  // Initialize from URL on first client render (avoids SSR issues with useSearchParams)
-  const [activeTab, setActiveTab] = React.useState<'cofrinhos' | 'extrato' | 'planejamento'>('cofrinhos');
-  const [isMounted, setIsMounted] = React.useState(false);
+  const activeTab: CofrinhosTabId = parseCofrinhosTab(searchParams.get('tab'));
 
-  React.useEffect(() => {
-    setIsMounted(true);
-    // Read URL on mount
-    const urlParams = new URLSearchParams(window.location.search);
-    const tab = urlParams.get('tab') as 'cofrinhos' | 'extrato' | 'planejamento' | null;
-    if (tab && ['cofrinhos', 'extrato', 'planejamento'].includes(tab)) {
-      setActiveTab(tab);
-    }
-  }, []);
-
-  const handleTabChange = (tab: 'cofrinhos' | 'extrato' | 'planejamento') => {
-    setActiveTab(tab);
+  const handleTabChange = (tab: CofrinhosTabId) => {
     router.replace(`/cofrinhos?tab=${tab}`, { scroll: false });
   };
 
@@ -1310,5 +1305,13 @@ export function CofrinhosPage() {
         onSubmit={applyDisband}
       />
     </div>
+  );
+}
+
+export function CofrinhosPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <CofrinhosPageInner />
+    </React.Suspense>
   );
 }
