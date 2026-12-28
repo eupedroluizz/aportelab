@@ -3,12 +3,8 @@ title = "AporteLab Gitleaks Config"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Glossary term identifier for Brazilian Law 14.754/2023 (false positive on generic-api-key due to 'Key' + digits)"
-paths = [
-  '''^src/lib/domain/glossary\.ts$''',
-  '''^src/components/tax/TaxesPage\.tsx$''',
-]
-regexes = [
-  '''lei_14754_offshore''',
+[allowlist]
+description = "Allowlist non-secret glossary identifier for Brazilian Law 14.754/2023"
+stopwords = [
+  "lei_14754_offshore",
 ]
