@@ -197,6 +197,10 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await page.getByTestId('b3-import-confirm-btn').click();
     await expect(page.getByText(/2 registros da B3 importados/i)).toBeVisible();
 
+    // Return to Importar B3 tab (panel switches to transactions after confirming)
+    await page.getByRole('tab', { name: /Importar B3/i }).click();
+    await expect(page.getByTestId('b3-import-dropzone')).toBeVisible();
+
     // 2nd upload of the exact same file -> 2 duplicates detected, 0 new
     await fileInput.setInputFiles({
       name: 'negociacao-b3-teste.xlsx',
@@ -235,7 +239,7 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     // 2. Register Fixed Income (CDB 110% CDI) + Fund (CNPJ 14 digits) via AddAssetDialog
     await page.goto('/?demo=1');
     await waitForAppReady(page);
-    await page.getByTestId('add-asset-trigger').first().click();
+    await page.getByTestId('header-add-asset-btn').first().click();
 
     await page.getByTestId('add-asset-class').selectOption('FIXED_INCOME');
     await page.getByTestId('add-asset-ticker').fill('CDB110E2E');
@@ -247,7 +251,7 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await page.getByTestId('add-asset-submit').click();
 
     // Navigate to CDB110E2E Raio-X and edit manual PU inline
-    await page.goto('/ativo/CDB110E2E?demo=1');
+    await page.goto('/ativos/CDB110E2E?demo=1');
     await waitForAppReady(page);
     const fiSection = page.getByTestId('fixed-income-detail-section');
     await expect(fiSection).toBeVisible();
@@ -255,30 +259,33 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await expect(fiSection).toContainText('1.050,00');
 
     await page.getByRole('button', { name: 'Editar PU manual' }).click();
-    await page.getByLabel('PU manual').fill('1075.50');
+    await page.getByRole('textbox', { name: 'PU manual' }).fill('1075.50');
     await page.getByRole('button', { name: /Salvar PU manual/i }).click();
     await expect(fiSection).toContainText('1.075,50');
 
     // Register Fund (CNPJ 14 digits) and check Raio-X + Zen Mode zero leakage
     await page.goto('/?demo=1');
     await waitForAppReady(page);
-    await page.getByTestId('add-asset-trigger').first().click();
+    await page.getByTestId('header-add-asset-btn').first().click();
     await page.getByTestId('add-asset-class').selectOption('FUND');
     await page.getByTestId('add-asset-ticker').fill('FUNDE2E');
     await page.getByTestId('add-fund-cnpj').fill('12.345.678/0001-90');
     await page.getByTestId('add-fund-tax-regime').selectOption('LONG_TERM');
     await page.getByTestId('add-asset-submit').click();
 
-    await page.goto('/ativo/FIMDEMO?demo=1');
+    await page.goto('/ativos/FIMDEMO?demo=1');
     await waitForAppReady(page);
     const fundSection = page.getByTestId('fund-detail-section');
     await expect(fundSection).toBeVisible();
     await expect(fundSection).toContainText('00.000.000/0001-91');
 
-    // Enable Zen Mode and verify ZERO R$ leakage in Fund detail section
+    // Enable Zen Mode and verify ZERO monetary/CNPJ digit leakage in Fund detail section
     await page.getByTestId('zen-mode-toggle').click();
     const fundTextInZen = (await fundSection.textContent()) ?? '';
-    expect(fundTextInZen).not.toContain('R$');
+    expect(fundTextInZen).not.toContain('11,45');
+    expect(fundTextInZen).not.toContain('85.000.000');
+    expect(fundTextInZen).not.toContain('00.000.000/0001-91');
+    expect(fundTextInZen).toContain('•••••');
     // Disable Zen Mode
     await page.getByTestId('zen-mode-toggle').click();
 
