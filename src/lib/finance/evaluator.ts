@@ -22,7 +22,11 @@ import type {
   SimulationInput,
   SimulationPlan,
 } from '@/lib/finance/contracts';
-import type { MarketContext } from '@/lib/market/contracts';
+import type {
+  FiiCvmRecord,
+  MarketContext,
+  MarketQuote,
+} from '@/lib/market/contracts';
 import {
   D,
   HUNDRED,
@@ -39,6 +43,10 @@ import {
   type Decimal,
 } from './decimal';
 import { computeAssetPosition } from './position';
+import {
+  evaluateFixedIncomeFromState,
+  type FixedIncomeValuationResult,
+} from './fixed-income';
 import {
   computeAssetGoalMetrics,
   computeAssetTotalReturn,
@@ -221,6 +229,55 @@ function computeChallengeSummary(
   };
 }
 
+/**
+ * Resolves a fund unit price from market.fundQuotas keyed by CNPJ.
+ * Tries the 14-digit CNPJ, then the formatted CNPJ (XX.XXX.XXX/0001-XX), then
+ * any fundQuotas key normalized to digits. Falls back to market.quotes[ticker].
+ * Returns null when no price is available (caller uses fiscal cost basis).
+ */
+function resolveFundPrice(
+  asset: AssetConfig,
+  market: MarketContext | undefined,
+): Decimal | null {
+  const fundSpec = asset.fundSpec;
+  if (!fundSpec) {
+    return null;
+  }
+  const digits = fundSpec.cnpj.replace(/\D/g, '');
+  if (digits.length !== 14) {
+    return null;
+  }
+  const fundQuotas = market?.fundQuotas;
+  if (fundQuotas) {
+    const byDigits = fundQuotas[digits];
+    if (byDigits) {
+      return D(byDigits.quotaValue);
+    }
+    const formatted = formatCnpj(digits);
+    const byFormatted = fundQuotas[formatted];
+    if (byFormatted) {
+      return D(byFormatted.quotaValue);
+    }
+    for (const key of Object.keys(fundQuotas)) {
+      if (key.replace(/\D/g, '') === digits) {
+        const record = fundQuotas[key];
+        if (record) {
+          return D(record.quotaValue);
+        }
+      }
+    }
+  }
+  const quote = market?.quotes[asset.ticker];
+  if (quote?.price !== undefined && D(quote.price).gt(ZERO)) {
+    return D(quote.price);
+  }
+  return null;
+}
+
+function formatCnpj(digits: string): string {
+  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12, 14)}`;
+}
+
 export function evaluatePortfolio(
   state: PortfolioState,
   market?: MarketContext,
@@ -237,6 +294,8 @@ export function evaluatePortfolio(
   );
 
   // Pass 1: replay position state & compute market values for all assets.
+  // FIXED_INCOME and FUND are priced through dedicated paths (fixed-income.ts
+  // and fund quotas), keeping Ações/FIIs/ETFs/BDRs rules untouched.
   const evaluatedAssets = state.assets.map((asset: AssetConfig) => {
     const pos = computeAssetPosition({
       asset,
@@ -245,17 +304,46 @@ export function evaluatePortfolio(
       dividends: state.dividends,
       asOfDate: effectiveAsOfDate,
     });
-    const quote =
-      market?.quotes[asset.ticker] ?? market?.quotes[pos.activeTicker];
-    const fiiCvm =
-      market?.fiiCvm?.[asset.ticker] ?? market?.fiiCvm?.[pos.activeTicker];
 
-    const currentPrice =
-      quote?.price !== undefined && D(quote.price).gt(ZERO)
-        ? D(quote.price)
-        : null;
-    const marketValue =
-      currentPrice !== null ? pos.qty.times(currentPrice) : pos.fiscalCostBasis;
+    let quote: MarketQuote | undefined;
+    let fiiCvm: FiiCvmRecord | undefined;
+    let currentPrice: Decimal | null = null;
+    let marketValue: Decimal;
+
+    if (asset.assetClass === 'FIXED_INCOME' && asset.fixedIncomeSpec) {
+      const fi: FixedIncomeValuationResult = evaluateFixedIncomeFromState({
+        spec: asset.fixedIncomeSpec,
+        averagePrice: toDecimalString(pos.averagePrice),
+        quantity: toDecimalString(pos.qty),
+        asOfDate: effectiveAsOfDate,
+        orders: state.orders.filter((o) => o.assetId === asset.id),
+        market: market ?? { quotes: {} },
+      });
+      currentPrice = D(fi.unitPrice);
+      marketValue = D(fi.grossValue);
+      // Neutral valuation (CVM Res. 19/20): no market quote for fixed income.
+    } else if (asset.assetClass === 'FUND') {
+      const fundPrice = resolveFundPrice(asset, market);
+      if (fundPrice !== null) {
+        currentPrice = fundPrice;
+        marketValue = pos.qty.times(fundPrice);
+      } else {
+        currentPrice = null;
+        marketValue = pos.fiscalCostBasis;
+      }
+    } else {
+      quote =
+        market?.quotes[asset.ticker] ?? market?.quotes[pos.activeTicker];
+      fiiCvm =
+        market?.fiiCvm?.[asset.ticker] ?? market?.fiiCvm?.[pos.activeTicker];
+
+      currentPrice =
+        quote?.price !== undefined && D(quote.price).gt(ZERO)
+          ? D(quote.price)
+          : null;
+      marketValue =
+        currentPrice !== null ? pos.qty.times(currentPrice) : pos.fiscalCostBasis;
+    }
 
     const valuation = evaluateAssetValuation({
       asset,
