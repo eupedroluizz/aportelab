@@ -3,6 +3,7 @@
 import * as React from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CalendarClock,
   CheckCircle2,
@@ -80,6 +81,28 @@ export function MonthlyPlanningTab({
     () => auditMonthlyPlan(state, today, 12),
     [state, today],
   );
+
+  // Alerts "view all" state
+  const [showAllAlerts, setShowAllAlerts] = React.useState(false);
+  const totalAlerts = evaluation.issues.length;
+
+  // Checklist year-month state (separate from evaluation for navigation)
+  const [checklistYearMonth, setChecklistYearMonth] = React.useState(
+    evaluation.currentYearMonth,
+  );
+
+  // Helper: add/subtract months to year-month string
+  const addMonths = (ym: string, delta: number): string => {
+    const year = Number(ym.slice(0, 4));
+    const month = Number(ym.slice(5, 7));
+    const totalMonths = year * 12 + (month - 1) + delta;
+    const targetYear = Math.floor(totalMonths / 12);
+    const targetMonth = totalMonths - targetYear * 12 + 1;
+    return `${String(targetYear).padStart(4, '0')}-${String(targetMonth).padStart(2, '0')}`;
+  };
+
+  const prevYearMonth = addMonths(evaluation.currentYearMonth, -1);
+  const nextYearMonth = addMonths(evaluation.currentYearMonth, 1);
 
   const piggyBankNameById = React.useMemo(() => {
     const map = new Map<string, string>();
@@ -431,7 +454,24 @@ export function MonthlyPlanningTab({
             ) : (
               <Badge variant="warning" data-testid="monthly-shield-badge">
                 <AlertTriangle aria-hidden="true" className="size-3.5" />
-                ⚠ {evaluation.issues.length} alerta(s) de blindagem
+                {totalAlerts > 0 ? (
+                  <>
+                    {showAllAlerts ? (
+                      `${totalAlerts} alerta(s) de blindagem`
+                    ) : '8 alertas mostradas de blindagem'}
+                    {totalAlerts > 8 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-xs"
+                        onClick={() => setShowAllAlerts((prev) => !prev)}
+                      >
+                        {showAllAlerts ? ('Mostrar menos') : ('Ver todos os alertas')}
+                      </Button>
+                    )}
+                  </>
+                ) : null}
               </Badge>
             )}
             <GlossaryHelp termKey="blindagem_antecedencia" />
@@ -466,6 +506,32 @@ export function MonthlyPlanningTab({
           >
             <Sparkles aria-hidden="true" className="size-3.5" />
             Recebi receita — Distribuir
+          </Button>
+
+          {/* Checklist month navigation arrows */}
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            data-testid="month-nav-prev"
+            onClick={() => setChecklistYearMonth(prevYearMonth)}
+            disabled={prevYearMonth === '0000-00'}
+            className="h-8 w-8"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+          </Button>
+          <span className="text-xs text-muted-foreground mx-2">
+            {formatYearMonth(checklistYearMonth)}
+          </span>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            data-testid="month-nav-next"
+            onClick={() => setChecklistYearMonth(nextYearMonth)}
+            className="h-8 w-8"
+          >
+            <ArrowRight aria-hidden="true" className="size-4" />
           </Button>
         </div>
       </section>
