@@ -189,7 +189,7 @@ export function Header({
           <span
             data-testid="portfolio-name-badge"
             title={displayPortfolioName}
-            className="inline-flex max-w-[140px] min-w-0 items-center rounded-full border border-border-subtle bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground sm:max-w-[200px] md:max-w-[260px]"
+            className="inline-flex min-w-[96px] max-w-[140px] items-center rounded-full border border-border-subtle bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground sm:max-w-[200px] md:max-w-[260px] overflow-hidden"
           >
             <span className="truncate">{displayPortfolioName}</span>
           </span>

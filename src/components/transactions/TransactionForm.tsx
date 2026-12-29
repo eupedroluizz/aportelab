@@ -33,6 +33,7 @@ import {
   asCivilDate,
   asDecimalString,
   type AssetClass,
+  type AssetCurrency,
   type CashLedgerEntryType,
   type DividendType,
   type OrderFundingSource,
@@ -138,6 +139,7 @@ interface InitialFormValues {
   unitPrice: string;
   closePrice: string;
   fees: string;
+  fxRateToBrl: string;
   fundedBy: OrderFundingSource;
   isEstimatedPrice: boolean;
   orderNote: string;
@@ -172,6 +174,7 @@ function buildInitialFormValues(
     unitPrice: '',
     closePrice: '',
     fees: '0',
+    fxRateToBrl: '',
     fundedBy: 'NEW_CASH',
     isEstimatedPrice: false,
     orderNote: '',
@@ -204,6 +207,7 @@ function buildInitialFormValues(
       values.unitPrice = order.unitPrice;
       values.closePrice = '';
       values.fees = order.fees;
+      values.fxRateToBrl = order.fxRateToBrl ?? '';
       values.fundedBy = order.fundedBy;
       values.isEstimatedPrice = order.isEstimatedPrice;
       values.orderNote = order.note ?? '';
@@ -257,7 +261,7 @@ function TransactionFormContent({
   onClose,
   onSaved,
 }: TransactionFormProps) {
-  const { portfolio } = useAppWorkspace();
+  const { portfolio, market } = useAppWorkspace();
   const { isZenMode } = useZenMode();
   const state = portfolio.state;
   const isDemoMode = portfolio.isDemoMode || portfolio.mode === 'demo';
@@ -279,6 +283,7 @@ function TransactionFormContent({
   const [unitPrice, setUnitPrice] = React.useState(initial.unitPrice);
   const [closePrice, setClosePrice] = React.useState(initial.closePrice);
   const [fees, setFees] = React.useState(initial.fees);
+  const [fxRateToBrl, setFxRateToBrl] = React.useState(initial.fxRateToBrl);
   const [fundedBy, setFundedBy] = React.useState<OrderFundingSource>(initial.fundedBy);
   const [fundingCategory, setFundingCategory] = React.useState<string>(
     initial.fundedBy,
@@ -373,6 +378,24 @@ function TransactionFormContent({
     orderAssetId !== '__new__'
       ? assets.find((asset) => asset.id === orderAssetId)
       : undefined;
+  const selectedDividendAsset =
+    dividendAssetId && dividendAssetId !== '__new__'
+      ? assets.find((asset) => asset.id === dividendAssetId)
+      : undefined;
+  const orderAssetClass = selectedOrderAsset?.assetClass ?? newAssetClass;
+  const orderAssetCurrency =
+    (selectedOrderAsset?.currency as AssetCurrency | undefined) ??
+    (orderAssetClass === 'INTERNATIONAL' ? 'USD' : 'BRL');
+  const isOrderUsdOrInternational =
+    orderAssetCurrency === 'USD' || orderAssetClass === 'INTERNATIONAL';
+  const isOrderCrypto = orderAssetClass === 'CRYPTO';
+
+  const dividendAssetClass = selectedDividendAsset?.assetClass;
+  const dividendAssetCurrency =
+    (selectedDividendAsset?.currency as AssetCurrency | undefined) ??
+    (dividendAssetClass === 'INTERNATIONAL' ? 'USD' : 'BRL');
+  const isDividendUsdOrInternational =
+    dividendAssetCurrency === 'USD' || dividendAssetClass === 'INTERNATIONAL';
   const customFundingCategories = state?.portfolio.customFundingCategories ?? [];
 
   function resolveFundingSource(): OrderFundingSource {
@@ -587,6 +610,16 @@ function TransactionFormContent({
       );
       existingOrder.isEstimatedPrice = isEstimatedPrice;
       existingOrder.fundedBy = resolveFundingSource();
+      if (isOrderUsdOrInternational) {
+        existingOrder.currency = orderAssetCurrency;
+        existingOrder.fxRateToBrl =
+          fxRateToBrl.trim().length > 0
+            ? asDecimalString(fxRateToBrl)
+            : undefined;
+      } else {
+        delete existingOrder.currency;
+        delete existingOrder.fxRateToBrl;
+      }
       if (note) {
         existingOrder.note = note.slice(0, 500);
       } else {
@@ -603,6 +636,15 @@ function TransactionFormContent({
         fees: asDecimalString(moneyToInput(validated.feesDecimal)),
         isEstimatedPrice,
         fundedBy: resolveFundingSource(),
+        ...(isOrderUsdOrInternational
+          ? {
+              currency: orderAssetCurrency,
+              fxRateToBrl:
+                fxRateToBrl.trim().length > 0
+                  ? asDecimalString(fxRateToBrl)
+                  : undefined,
+            }
+          : {}),
         sequence: draft.orders.length + 1,
         ...(note ? { note: note.slice(0, 500) } : {}),
       });
@@ -660,19 +702,35 @@ function TransactionFormContent({
         return null;
       }
     } else {
-      withholding = withholdingTax.trim()
-        ? (parseDecimalInput(withholdingTax) ?? new Decimal(-1))
+      // Para ativos USD/Exterior, o campo de retenção é o imposto retido na
+      // fonte EUA (30% padrão); não há IRRF brasileiro sobre esses proventos.
+      const usWithholding = isDividendUsdOrInternational
+        ? (withholdingTax.trim()
+            ? (parseDecimalInput(withholdingTax) ?? new Decimal(-1))
+            : new Decimal(0))
         : new Decimal(0);
-      if (withholding.isNegative()) {
-        setError('IRRF retido deve ser um número maior ou igual a zero.');
+      const brWithholding = isDividendUsdOrInternational
+        ? new Decimal(0)
+        : (withholdingTax.trim()
+            ? (parseDecimalInput(withholdingTax) ?? new Decimal(-1))
+            : new Decimal(0));
+      if (usWithholding.isNegative() || brWithholding.isNegative()) {
+        setError('Imposto retido deve ser um número maior ou igual a zero.');
         return null;
       }
-      if (withholding.gt(gross)) {
-        setError('IRRF retido não pode ser maior que o valor bruto.');
+      if (usWithholding.gt(gross) || brWithholding.gt(gross)) {
+        setError('Imposto retido não pode ser maior que o valor bruto.');
         return null;
       }
-      net = gross.minus(withholding);
-      taxRate = withholding.div(gross).toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toFixed();
+      const totalWithholding = isDividendUsdOrInternational
+        ? usWithholding
+        : brWithholding;
+      net = gross.minus(totalWithholding);
+      taxRate = totalWithholding
+        .div(gross)
+        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+        .toFixed();
+      withholding = totalWithholding;
     }
 
     if (dividendNote.length > 500) {
@@ -699,6 +757,14 @@ function TransactionFormContent({
       existing.withholdingTax = asDecimalString(withholdingStr);
       existing.netAmount = asDecimalString(netStr);
       existing.taxRate = taxRateStr;
+      if (isDividendUsdOrInternational) {
+        existing.currency = dividendAssetCurrency as AssetCurrency;
+        existing.foreignWithholdingTax = asDecimalString(withholdingStr);
+      } else {
+        delete existing.currency;
+        delete existing.fxRateToBrl;
+        delete existing.foreignWithholdingTax;
+      }
       if (exDate) {
         existing.exDate = asCivilDate(exDate);
       } else {
@@ -719,6 +785,16 @@ function TransactionFormContent({
         withholdingTax: asDecimalString(withholdingStr),
         netAmount: asDecimalString(netStr),
         taxRate: taxRateStr,
+        ...(isDividendUsdOrInternational
+          ? {
+              currency: dividendAssetCurrency as AssetCurrency,
+              fxRateToBrl:
+                fxRateToBrl.trim().length > 0
+                  ? asDecimalString(fxRateToBrl)
+                  : undefined,
+              foreignWithholdingTax: asDecimalString(withholdingStr),
+            }
+          : {}),
         ...(exDate ? { exDate: asCivilDate(exDate) } : {}),
         ...(note ? { note: note.slice(0, 500) } : {}),
       });
@@ -1047,9 +1123,18 @@ function TransactionFormContent({
                   value={qty}
                   onChange={(event) => setQty(event.target.value)}
                   inputMode="decimal"
-                  placeholder="Ex.: 10"
+                  step="any"
+                  placeholder={
+                    isOrderCrypto ? 'Ex.: 0,00251234' : 'Ex.: 10'
+                  }
                   required
                 />
+                {isOrderCrypto ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Criptoativos permitem quantidade fracionária com até 8 casas
+                    decimais.
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="order-unit-price">Preço unitário (R$)</Label>
@@ -1063,6 +1148,43 @@ function TransactionFormContent({
                   required
                 />
               </div>
+              {isOrderUsdOrInternational ? (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Label htmlFor="order-fx-rate">Câmbio USD/BRL na data</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      id="order-use-current-fx"
+                      data-testid="order-use-current-fx"
+                      onClick={() => {
+                        const usdBrl = market.macro?.usdBrl?.value;
+                        if (usdBrl) {
+                          setFxRateToBrl(usdBrl);
+                        }
+                      }}
+                      disabled={!market.macro?.usdBrl?.value}
+                    >
+                      Usar câmbio atual
+                    </Button>
+                  </div>
+                  <Input
+                    id="order-fx-rate"
+                    data-testid="order-fx-rate-input"
+                    value={fxRateToBrl}
+                    onChange={(event) => setFxRateToBrl(event.target.value)}
+                    inputMode="decimal"
+                    placeholder="Ex.: 5,8760"
+                    disabled={!market.macro?.usdBrl?.value && fxRateToBrl.length === 0 ? false : false}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Câmbio usado para converter o preço em dólar para reais no
+                    lançamento. Fonte dos dados de mercado: {' '}
+                    {market.macro?.freshness?.label ?? '—'}.
+                  </p>
+                </div>
+              ) : null}
             </div>
 
             <div className="rounded-lg border border-border-subtle bg-background p-3">
@@ -1363,7 +1485,15 @@ function TransactionFormContent({
                   onChange={(event) => {
                     const next = event.target.value as DividendType;
                     setDividendType(next);
-                    if (next !== 'JCP') setWithholdingTax('0');
+                    if (next === 'JCP') return;
+                    if (isDividendUsdOrInternational) {
+                      const gross = parseDecimalInput(grossAmount);
+                      setWithholdingTax(
+                        gross ? gross.times(0.3).toFixed(2) : '0',
+                      );
+                    } else {
+                      setWithholdingTax('0');
+                    }
                   }}
                   className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
@@ -1401,14 +1531,34 @@ function TransactionFormContent({
                   id="dividend-gross"
                   data-testid="dividend-gross-input"
                   value={grossAmount}
-                  onChange={(event) => setGrossAmount(event.target.value)}
+                  onChange={(event) => {
+                    setGrossAmount(event.target.value);
+                    if (
+                      isDividendUsdOrInternational &&
+                      dividendType !== 'JCP'
+                    ) {
+                      const gross = parseDecimalInput(event.target.value);
+                      setWithholdingTax(
+                        gross ? gross.times(0.3).toFixed(2) : '0',
+                      );
+                    }
+                  }}
                   inputMode="decimal"
                   placeholder="Ex.: 100,00"
                   required
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="dividend-withholding">IRRF retido (R$)</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="dividend-withholding">
+                    {isDividendUsdOrInternational
+                      ? 'Imposto retido na fonte EUA'
+                      : 'IRRF retido (R$)'}
+                  </Label>
+                  {isDividendUsdOrInternational ? (
+                    <GlossaryHelp termKey="lei_14754_offshore" />
+                  ) : null}
+                </div>
                 <Input
                   id="dividend-withholding"
                   data-testid="dividend-withholding-input"
@@ -1422,6 +1572,13 @@ function TransactionFormContent({
                   inputMode="decimal"
                   placeholder="0,00"
                 />
+                {isDividendUsdOrInternational ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Retenção na fonte de 30% sobre dividendos pagos por
+                    empresas dos EUA (under US withholding rules), aplicada
+                    antes do valor líquido ser creditado. Valor editável.
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="dividend-net">Valor líquido (R$)</Label>
