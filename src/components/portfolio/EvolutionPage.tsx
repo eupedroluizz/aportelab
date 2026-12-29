@@ -396,27 +396,41 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
     const sorted = [...portfolioPositions].sort(
       (a, b) => D(b.marketValue).cmp(D(a.marketValue)),
     );
-    const totalEquity = D(evaluation?.summary.totalEquity ?? '0');
+    const totalMarketValue = sorted.reduce(
+      (acc, p) => acc.plus(D(p.marketValue)),
+      ZERO,
+    );
     const topN = (n: number) => {
       const slice = sorted.slice(0, n);
       const total = slice.reduce((acc, p) => acc.plus(D(p.marketValue)), ZERO);
       return {
         items: slice,
         total,
-        pct: totalEquity.gt(ZERO) ? total.div(totalEquity).times(HUNDRED) : ZERO,
+        pct: totalMarketValue.gt(ZERO)
+          ? total.div(totalMarketValue).times(HUNDRED)
+          : ZERO,
       };
     };
     return { top3: topN(3), top5: topN(5) };
-  }, [portfolioPositions, evaluation]);
+  }, [portfolioPositions]);
 
   const liquidityMap = React.useMemo(() => {
     if (!state) {
-      return { caixa: ZERO, rfLiquidaDiaria: ZERO, rvLiquida: ZERO, rfVencimento: ZERO, cofrinhos: ZERO, total: ZERO };
+      return {
+        caixa: ZERO,
+        rfLiquidaDiaria: ZERO,
+        rvLiquida: ZERO,
+        rfVencimento: ZERO,
+        fundosEOutros: ZERO,
+        cofrinhos: ZERO,
+        total: ZERO,
+      };
     }
     const caixa = D(evaluation?.summary.cashBalance ?? '0');
     let rfLiquidaDiaria = ZERO;
     let rvLiquida = ZERO;
     let rfVencimento = ZERO;
+    let fundosEOutros = ZERO;
 
     for (const position of portfolioPositions) {
       const asset = state.assets.find((a) => a.id === position.assetId);
@@ -431,17 +445,27 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
         }
       } else if (isRendaVariavelAssetClass(position.assetClass)) {
         rvLiquida = rvLiquida.plus(mv);
+      } else {
+        // FUND, CRYPTO, INTERNATIONAL — explicit bucket so zero positions are omitted
+        fundosEOutros = fundosEOutros.plus(mv);
       }
     }
 
-    const cofrinhos = D(dailyCurve?.piggyBankBreakdown.globalConsolidatedBalance ?? '0');
-    const total = caixa.plus(rfLiquidaDiaria).plus(rvLiquida).plus(rfVencimento).plus(cofrinhos);
+    // Use only personal cofrinhos (never globalConsolidatedBalance) to avoid double-counting investment cashBalance
+    const cofrinhos = D(dailyCurve?.piggyBankBreakdown.totalPersonalBalance ?? '0');
+    const total = caixa
+      .plus(rfLiquidaDiaria)
+      .plus(rvLiquida)
+      .plus(rfVencimento)
+      .plus(fundosEOutros)
+      .plus(cofrinhos);
 
     return {
       caixa,
       rfLiquidaDiaria,
       rvLiquida,
       rfVencimento,
+      fundosEOutros,
       cofrinhos,
       total,
     };
@@ -1037,159 +1061,87 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <div
-                    data-testid="evolution-class-breakdown"
-                    className="rounded-xl border border-border bg-surface p-4"
-                  >
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Composição por classe de ativo
-                    </h3>
-                    {dailyCurve.assetClassBreakdown.length === 0 ? (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Sem posições em ativos para detalhar.
-                      </p>
-                    ) : (
-                      <ul className="mt-3 space-y-2">
-                        {dailyCurve.assetClassBreakdown.map((item) => (
-                          <li
-                            key={item.assetClass}
-                            className="flex items-center justify-between gap-3 text-sm"
-                          >
-                            <span className="font-medium">
-                              {ASSET_CLASS_LABELS[item.assetClass]}
-                            </span>
-                            <span className="flex items-baseline gap-3 tabular-nums">
-                              <span>
-                                <MoneyValue value={item.value} kind="currency" />
-                              </span>
-                              <span className="w-16 text-right text-xs text-muted-foreground">
-                                <MoneyValue
-                                  value={item.weightPct}
-                                  kind="percent"
-                                  sensitive={false}
-                                />
-                              </span>
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div
-                    data-testid="evolution-piggybank-breakdown"
-                    className="rounded-xl border border-border bg-surface p-4"
-                  >
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Cofrinhos e reservas
-                    </h3>
-                    <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-                      <div className="rounded-lg border border-border p-2">
-                        <dt className="text-xs text-muted-foreground">
-                          Cofrinhos pessoais
-                        </dt>
-                        <dd className="mt-1 font-semibold tabular-nums">
-                          <MoneyValue
-                            value={dailyCurve.piggyBankBreakdown.totalPersonalBalance}
-                            kind="currency"
-                          />
-                        </dd>
-                      </div>
-                      <div className="rounded-lg border border-border p-2">
-                        <dt className="text-xs text-muted-foreground">
-                          Caixa de investimentos
-                        </dt>
-                        <dd className="mt-1 font-semibold tabular-nums">
-                          <MoneyValue
-                            value={
-                              dailyCurve.piggyBankBreakdown.totalInvestmentCashBalance
-                            }
-                            kind="currency"
-                          />
-                        </dd>
-                      </div>
-                      <div className="rounded-lg border border-border p-2">
-                        <dt className="text-xs text-muted-foreground">
-                          Rendimento livre em pools
-                        </dt>
-                        <dd className="mt-1 font-semibold tabular-nums">
-                          <MoneyValue
-                            value={
-                              dailyCurve.piggyBankBreakdown.totalUnallocatedPoolYield
-                            }
-                            kind="currency"
-                          />
-                        </dd>
-                      </div>
-                      <div className="rounded-lg border border-border p-2">
-                        <dt className="text-xs text-muted-foreground">
-                          Consolidado global
-                        </dt>
-                        <dd className="mt-1 font-semibold tabular-nums">
-                          <MoneyValue
-                            value={
-                              dailyCurve.piggyBankBreakdown.globalConsolidatedBalance
-                            }
-                            kind="currency"
-                          />
-                        </dd>
-                      </div>
-                    </dl>
-                    {dailyCurve.piggyBankBreakdown.banks.length > 0 ? (
-                      <ul className="mt-3 space-y-1.5">
-                        {dailyCurve.piggyBankBreakdown.banks.map((bank) => (
-                          <li
-                            key={bank.piggyBankId}
-                            className="flex items-center justify-between gap-3 text-xs"
-                          >
-                            <span className="truncate text-muted-foreground">
-                              {bank.name}
-                            </span>
-                            <span className="font-medium tabular-nums">
-                              <MoneyValue value={bank.balance} kind="currency" />
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
+                <div
+                  data-testid="evolution-piggybank-breakdown"
+                  className="rounded-xl border border-border bg-surface p-4"
+                >
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Cofrinhos e reservas
+                  </h3>
+                  <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="rounded-lg border border-border p-2">
+                      <dt className="text-xs text-muted-foreground">
+                        Cofrinhos pessoais
+                      </dt>
+                      <dd className="mt-1 font-semibold tabular-nums">
+                        <MoneyValue
+                          value={dailyCurve.piggyBankBreakdown.totalPersonalBalance}
+                          kind="currency"
+                        />
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-border p-2">
+                      <dt className="text-xs text-muted-foreground">
+                        Caixa de investimentos
+                      </dt>
+                      <dd className="mt-1 font-semibold tabular-nums">
+                        <MoneyValue
+                          value={
+                            dailyCurve.piggyBankBreakdown.totalInvestmentCashBalance
+                          }
+                          kind="currency"
+                        />
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-border p-2">
+                      <dt className="text-xs text-muted-foreground">
+                        Rendimento livre em pools
+                      </dt>
+                      <dd className="mt-1 font-semibold tabular-nums">
+                        <MoneyValue
+                          value={
+                            dailyCurve.piggyBankBreakdown.totalUnallocatedPoolYield
+                          }
+                          kind="currency"
+                        />
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-border p-2">
+                      <dt className="text-xs text-muted-foreground">
+                        Consolidado global
+                      </dt>
+                      <dd className="mt-1 font-semibold tabular-nums">
+                        <MoneyValue
+                          value={
+                            dailyCurve.piggyBankBreakdown.globalConsolidatedBalance
+                          }
+                          kind="currency"
+                        />
+                      </dd>
+                    </div>
+                  </dl>
+                  {dailyCurve.piggyBankBreakdown.banks.length > 0 ? (
+                    <ul className="mt-3 space-y-1.5">
+                      {dailyCurve.piggyBankBreakdown.banks.map((bank) => (
+                        <li
+                          key={bank.piggyBankId}
+                          className="flex items-center justify-between gap-3 text-xs"
+                        >
+                          <span className="truncate text-muted-foreground">
+                            {bank.name}
+                          </span>
+                          <span className="font-medium tabular-nums">
+                            <MoneyValue value={bank.balance} kind="currency" />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               </section>
               ) : null}
-
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span>Projeção de reinvestimento automático (DRIP)</span>
-                  <GlossaryHelp termKey="drip" />
-                </div>
-                <DripSimulator initialEquity={evaluation?.summary.totalEquity} />
-              </div>
             </>
           ) : null}
-
-          <section
-            aria-label="Calendário de proventos"
-            data-testid="portfolio-dividend-calendar-section"
-            className="rounded-xl border border-border bg-surface p-4"
-          >
-            <div className="mb-3">
-              <h2 className="text-sm font-semibold text-foreground">
-                Calendário de Proventos (DOM–SÁB)
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Consolidado da carteira: <strong className="font-medium">Confirmado</strong>{' '}
-                = registrado em Lançamentos;{' '}
-                <strong className="font-medium">Projetado</strong> = estimativa
-                matemática com base no histórico recente (valor típico por cota dos
-                últimos 12 meses × quantidade atual, no dia típico de pagamento).
-              </p>
-            </div>
-            <DividendCalendar
-              entries={income.entries}
-              data-testid="portfolio-dividend-calendar"
-            />
-          </section>
         </>
       )}
 
@@ -1197,6 +1149,7 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
         <>
           <section
             aria-label="Composição por classe de ativo"
+            data-testid="evolution-class-breakdown"
             className="rounded-xl border border-border bg-surface p-4"
           >
             <div className="mb-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
@@ -1252,8 +1205,8 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
               <GlossaryHelp termKey="concentracao_carteira" />
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Soma do valor de mercado dos maiores ativos sobre o patrimônio
-              total. Concentração elevada reduz a diversificação da carteira.
+              Soma do valor de mercado dos maiores ativos sobre o total
+              investido em ativos (excluindo caixa). Concentração elevada reduz a diversificação da carteira.
             </p>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-border bg-surface p-4">
@@ -1272,7 +1225,7 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                     kind="percent"
                     sensitive={false}
                   />
-                  <span className="text-muted-foreground"> do patrimônio</span>
+                  <span className="text-muted-foreground"> dos ativos investidos</span>
                 </p>
                 <ul className="mt-2 space-y-1 text-sm">
                   {concentration.top3.items.map((p) => (
@@ -1310,7 +1263,7 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                     kind="percent"
                     sensitive={false}
                   />
-                  <span className="text-muted-foreground"> do patrimônio</span>
+                  <span className="text-muted-foreground"> dos ativos investidos</span>
                 </p>
                 <ul className="mt-2 space-y-1 text-sm">
                   {concentration.top5.items.map((p) => (
@@ -1393,7 +1346,21 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Cofrinhos (consolidado)
+                  Fundos, Cripto e Internacional
+                </p>
+                <p className="mt-1 text-xl font-semibold tabular-nums">
+                  <MoneyValue
+                    value={liquidityMap.fundosEOutros.toFixed(2)}
+                    kind="currency"
+                  />
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Fundos CVM, cripto e ativos internacionais
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Cofrinhos pessoais
                 </p>
                 <p className="mt-1 text-xl font-semibold tabular-nums">
                   <MoneyValue
@@ -1402,7 +1369,7 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                   />
                 </p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Reservas isoladas (caixas e pools)
+                  Metas pessoais isoladas (sem duplicar caixa)
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
@@ -1541,7 +1508,11 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                       <p className="mt-0.5 text-[11px] text-muted-foreground">
                         Vencimento:{' '}
                         {formatCivilDateShort(row.maturityDate)} ·{' '}
-                        {row.daysRemaining} dia(s) restante(s)
+                        {row.daysRemaining < 0
+                          ? `Vencido há ${Math.abs(row.daysRemaining)} dia(s)`
+                          : row.daysRemaining === 0
+                            ? 'Vence hoje'
+                            : `${row.daysRemaining} dia(s) restante(s)`}
                       </p>
                     </div>
                     <span className="font-medium tabular-nums">

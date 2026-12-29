@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import Decimal, { Decimal as DecimalClass } from 'decimal.js';
+import Decimal from 'decimal.js';
 import { toDecimalString } from '@/lib/finance/decimal';
 import {
   type AssetClass,
@@ -42,7 +42,6 @@ import {
   type WalletLayout,
 } from '@/lib/domain/types';
 import type { PositionSnapshot } from '@/lib/finance/contracts';
-import type { ValuationStatus } from '@/lib/finance/contracts';
 
 type WalletTab = 'owned' | 'watchlist' | 'all';
 type WalletSortKey =
@@ -167,8 +166,8 @@ function compareDecimal(
     const result = decB.comparedTo(decA);
     return direction === 'asc' ? -result : result;
   }
-  if (decA && !decB) return direction === 'asc' ? 1 : -1;
-  if (!decA && decB) return direction === 'asc' ? -1 : 1;
+  if (decA && !decB) return -1;
+  if (!decA && decB) return 1;
   return 0;
 }
 
@@ -426,7 +425,14 @@ export function WalletPage() {
         );
       }
       if (diff !== 0) return diff;
-      return a.snapshot.ticker.localeCompare(b.snapshot.ticker, 'pt-BR');
+      const tickerCmp = a.snapshot.ticker.localeCompare(
+        b.snapshot.ticker,
+        'pt-BR',
+      );
+      if (sortBy === 'ticker') {
+        return sortDirection === 'asc' ? tickerCmp : -tickerCmp;
+      }
+      return tickerCmp;
     });
   }, [
     baseRows,
@@ -470,8 +476,6 @@ export function WalletPage() {
       (sum, row) => sum.plus(new Decimal(row.snapshot.netDividends12m)),
       new Decimal(0),
     );
-
-    const totalEquity = evaluation ? new Decimal(evaluation.summary.totalEquity) : new Decimal(0);
 
     const walletTotalValue = totalValue;
     const walletTotalEquity = evaluation ? new Decimal(evaluation.summary.totalEquity) : new Decimal(0);
@@ -872,6 +876,27 @@ export function WalletPage() {
               </div>
 
               <div>
+                <label htmlFor="wallet-sector-filter-mobile" className="sr-only">
+                  Filtrar por setor
+                </label>
+                <select
+                  id="wallet-sector-filter-mobile"
+                  data-testid="wallet-sector-filter-mobile"
+                  aria-label="Filtrar por setor"
+                  value={sectorFilter}
+                  onChange={(event) => setSectorFilter(event.target.value)}
+                  className={cn(selectClass, 'w-full')}
+                >
+                  <option value="ALL">Todos os setores</option>
+                  {sectorOptions.map((sector) => (
+                    <option key={sector} value={sector}>
+                      {sector}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label htmlFor="wallet-ceiling-filter-mobile" className="sr-only">
                   Filtrar por status vs teto
                 </label>
@@ -1155,7 +1180,7 @@ export function WalletPage() {
           data-layout="table"
           className="overflow-x-auto min-w-full rounded-xl border border-border bg-popover"
         >
-          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+          <table className="w-full min-w-max border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-border text-[11px] text-muted-foreground">
                 <th scope="col" className="px-3 py-2.5 font-medium">
@@ -1258,7 +1283,10 @@ export function WalletPage() {
                     <td className="px-3 py-2.5 text-right">
                       <MoneyValue
                         value={snapshot.currentPrice}
-                        sensitive={false}
+                        sensitive={
+                          snapshot.assetClass === 'FIXED_INCOME' ||
+                          snapshot.assetClass === 'FUND'
+                        }
                       />
                     </td>
                   ) : null}
@@ -1411,7 +1439,10 @@ export function WalletPage() {
                       <dd>
                         <MoneyValue
                           value={snapshot.currentPrice}
-                          sensitive={false}
+                          sensitive={
+                            snapshot.assetClass === 'FIXED_INCOME' ||
+                            snapshot.assetClass === 'FUND'
+                          }
                         />
                       </dd>
                     </div>
@@ -1593,7 +1624,10 @@ export function WalletPage() {
                       <MoneyValue
                         value={snapshot.currentPrice}
                         kind="currency"
-                        sensitive={false}
+                        sensitive={
+                          snapshot.assetClass === 'FIXED_INCOME' ||
+                          snapshot.assetClass === 'FUND'
+                        }
                         className="font-medium text-foreground"
                       />
                     </div>

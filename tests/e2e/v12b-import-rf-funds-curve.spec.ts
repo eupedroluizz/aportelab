@@ -360,18 +360,42 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await expect(page.getByTestId('wallet-ceiling-filter-badge')).toBeVisible();
     await page.getByTestId('wallet-clear-filters-btn').click();
 
-    // 4. /evolucao: 3 tabs (?tab=retornos|composicao|projecoes) + expandable Sidebar
+    // Verify RF/Fund PU does not leak in Zen Mode on /carteira
+    await page.getByTestId('zen-mode-toggle').click();
+    const cdbWalletRowText =
+      (await page.getByTestId('wallet-asset-row-CDBDEMO').textContent()) ?? '';
+    expect(cdbWalletRowText).not.toMatch(/R\$\s*[\d.,]+/);
+    await page.getByTestId('zen-mode-toggle').click();
+
+    // 4. /evolucao: 3 disjoint tabs (?tab=retornos|composicao|projecoes) + expandable Sidebar
     await page.goto('/evolucao?demo=1');
     await waitForAppReady(page);
     await expect(page.getByTestId('evolution-kpi-max-drawdown')).toBeVisible();
+    // Ensure Calendário de Proventos and Composição are NOT duplicated in retornos tab
+    await expect(page.getByTestId('portfolio-dividend-calendar-section')).toHaveCount(0);
+    await expect(page.getByTestId('evolution-class-breakdown')).toHaveCount(0);
 
     await page.getByTestId('evolution-tab-composicao').click();
     await expect(page).toHaveURL(/tab=composicao/);
+    await expect(page.getByTestId('evolution-class-breakdown')).toBeVisible();
     await expect(page.getByText(/Mapa de Liquidez/i)).toBeVisible();
+    await expect(page.getByText(/Fundos, Cripto e Internacional/i)).toBeVisible();
 
     await page.getByTestId('evolution-tab-projecoes').click();
     await expect(page).toHaveURL(/tab=projecoes/);
+    await expect(page.getByTestId('portfolio-dividend-calendar-section')).toBeVisible();
     await expect(page.getByText(/Agenda de Vencimentos de Renda Fixa/i)).toBeVisible();
+
+    // Verify AddAssetDialog Tesouro selector renders valid options + custom input with 0 market API calls
+    await page.getByTestId('header-add-asset-btn').first().click();
+    await page.getByTestId('add-asset-class').selectOption('FIXED_INCOME');
+    await page.getByTestId('add-fi-subtype').selectOption('TESOURO_SELIC');
+    const tesouroSelect = page.getByTestId('add-fi-tesouro-selector');
+    await expect(tesouroSelect).toBeVisible();
+    await expect(page.getByTestId('add-fi-tesouro-custom')).toBeVisible();
+    await tesouroSelect.selectOption('TESOURO_SELIC_2029');
+    await expect(tesouroSelect).toHaveValue('TESOURO_SELIC_2029');
+    await page.keyboard.press('Escape');
 
     // Expand Sidebar and verify Evolução sub-items are visible
     const sidebarToggle = page.getByTestId('sidebar-toggle').first();

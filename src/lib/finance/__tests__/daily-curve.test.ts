@@ -810,6 +810,9 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
     expect(
       computeMaxDrawdownPct(['100.0000', '110.0000', '104.5000', '120.0000', '102.0000', '118.0000']),
     ).toBe('-15.00');
+    // Drop to zero -> -100.00; all-zero series -> 0.00
+    expect(computeMaxDrawdownPct(['100.0000', '50.0000', '0.0000'])).toBe('-100.00');
+    expect(computeMaxDrawdownPct(['0.0000', '0.0000'])).toBe('0.00');
 
     // End-to-end via buildDailyEquityCurve with drop & recovery
     const asset = makeAsset({ ticker: 'VOLA3', id: asAssetId('asset-vola') });
