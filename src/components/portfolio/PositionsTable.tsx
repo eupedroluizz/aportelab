@@ -6,10 +6,7 @@ import { useRouter } from 'next/navigation';
 import Decimal from 'decimal.js';
 import { X } from 'lucide-react';
 
-import {
-  buildSparklineValues,
-  getChangePctFromQuote,
-} from '@/components/charts/sparkline-data';
+import { getChangePctFromQuote } from '@/components/charts/sparkline-data';
 import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -108,22 +105,6 @@ export function PositionsTable({
   const [classFilter, setClassFilter] =
     React.useState<PositionClassFilter>('ALL');
   const [sortBy, setSortBy] = React.useState<PositionSortKey>('ticker');
-
-  const sparklines = React.useMemo(() => {
-    const map: Record<string, number[]> = {};
-    for (const position of positions) {
-      const quote = quotes?.[position.ticker];
-      const changePct = quote?.changePct ?? null;
-      // Build honest 2-point sparkline for daily variation display
-      map[position.ticker] = buildSparklineValues({
-        price: quote?.price ?? position.currentPrice,
-        previousClose: quote?.previousClose,
-        changePct,
-        points: 2,
-      });
-    }
-    return map;
-  }, [positions, quotes]);
 
   // Build a map of daily change percentages from quotes for honest indicators
   const dailyChanges = React.useMemo(() => {
@@ -437,7 +418,7 @@ export function PositionsTable({
                         <MoneyValue
                           value={position.totalReturnPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           showSign
                           className={cn(
                             'text-[11px]',
@@ -451,7 +432,7 @@ export function PositionsTable({
                       <MoneyValue
                         value={position.yieldOnCostPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                         className="font-medium text-foreground"
                       />
                     </div>
@@ -461,7 +442,7 @@ export function PositionsTable({
                         <MoneyValue
                           value={position.actualWeightPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           minimumFractionDigits={1}
                           maximumFractionDigits={1}
                         />
@@ -469,7 +450,7 @@ export function PositionsTable({
                         <MoneyValue
                           value={position.targetWeightPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           minimumFractionDigits={1}
                           maximumFractionDigits={1}
                         />

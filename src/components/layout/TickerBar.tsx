@@ -486,7 +486,7 @@ export function TickerBar({
   const pinnedQuotes = React.useMemo(() => {
     if (!quotes) return [];
     return prefs.favoriteAssets
-      .filter((a) => a.enabled)
+      .filter((a) => a.enabled && Object.hasOwn(quotes, a.ticker))
       .slice(0, MAX_FAVORITE_ASSETS)
       .map((a) => quotes[a.ticker])
       .filter((q): q is MarketQuote => Boolean(q));
@@ -506,7 +506,7 @@ export function TickerBar({
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-1.5 overflow-x-auto overscroll-x-contain pr-4 pl-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-0.5 overflow-x-auto overscroll-x-contain pr-2 pl-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => {
           const change = describeChangeValue(item.indicator?.changePct);
           const value = formatIndicatorValue(item.key, item.indicator);
@@ -517,7 +517,7 @@ export function TickerBar({
               key={item.key}
               data-testid={`ticker-item-${item.key}`}
               aria-label={`${item.label}: ${value}${change.text !== '—' ? `, variação ${change.text}` : ''}${proxy ? ', valor proxy' : ''}`}
-              className="flex shrink-0 snap-start items-center gap-1.5 border-r border-border px-2.5 last:border-r-0"
+              className="flex shrink-0 snap-start items-center gap-1 border-r border-border px-1.5 last:border-r-0"
             >
               <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                 {item.label}

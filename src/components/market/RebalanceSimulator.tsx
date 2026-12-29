@@ -431,7 +431,7 @@ export function RebalanceSimulator() {
                   >
                     Casa elegível para marcar:{' '}
                     <span className={zenMode ? 'font-medium text-muted-foreground' : 'font-semibold'}>
-                      {zenMode ? '•••••' : `#{plan.challengeCellToMark}`}
+                      {zenMode ? '•••••' : `#${plan.challengeCellToMark}`}
                     </span>
                     {plan.challengeCellNominalValue !== null ? (
                       <>
@@ -548,7 +548,21 @@ export function RebalanceSimulator() {
                           ) : null}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {safeText(skipped.detail)}
+                          {(() => {
+                            const assetCfg = state?.assets.find(
+                              (a) => a.id === skipped.assetId,
+                            );
+                            const hasZeroTarget =
+                              assetCfg &&
+                              (!assetCfg.targetWeightPct ||
+                                Number(assetCfg.targetWeightPct) <= 0) &&
+                              assetCfg.goalBasis !== 'VALUE' &&
+                              assetCfg.goalBasis !== 'SHARES';
+                            if (skipped.reason === 'GOAL_COMPLETED' && hasZeroTarget) {
+                              return `Defina uma meta em Metas para incluir ${skipped.ticker} na simulação.`;
+                            }
+                            return safeText(skipped.detail);
+                          })()}
                         </p>
                       </li>
                     ))}

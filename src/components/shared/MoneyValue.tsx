@@ -36,18 +36,21 @@ export interface MoneyValueProps
   as?: 'span' | 'div' | 'p' | 'dd' | 'td';
 }
 
-const MONEY_TEXT_PATTERN = /R\$\s*\d[\d.,]*/g;
-const US_MONEY_TEXT_PATTERN = /US\$\s*\d[\d.,]*/g;
-const QUANTITY_NOTE_PATTERN = /\b\d+(?:[.,]\d+)?\s*cotas?\b/gi;
+const MONEY_TEXT_PATTERN = /R\$\s*[+-]?\s*\d[\d.,]*/g;
+const US_MONEY_TEXT_PATTERN = /US\$\s*[+-]?\s*\d[\d.,]*/g;
+const QUANTITY_NOTE_PATTERN = /\b\d[\d.,]*\s*cotas?\b/gi;
 
 /**
- * Redacts `R$` and `US$` amounts embedded in free-form text (patch summaries,
- * change logs). Used by Zen Mode surfaces that cannot rely on `<MoneyValue />`.
+ * Redacts `R$`, `US$` amounts and share quantities embedded in free-form text
+ * (notes, patch summaries, change logs). Used by Zen Mode surfaces that cannot
+ * rely on `<MoneyValue />`.
  */
 export function redactMoneyText(text: string): string {
-  return text
-    .replace(US_MONEY_TEXT_PATTERN, ZEN_USD_MASK)
-    .replace(MONEY_TEXT_PATTERN, ZEN_CURRENCY_MASK);
+  return redactQuantityText(
+    text
+      .replace(US_MONEY_TEXT_PATTERN, ZEN_USD_MASK)
+      .replace(MONEY_TEXT_PATTERN, ZEN_CURRENCY_MASK),
+  );
 }
 
 /**

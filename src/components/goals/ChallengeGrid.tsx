@@ -582,12 +582,17 @@ export function ChallengeGrid() {
                         key={cell.id}
                         type="button"
                         data-testid={`challenge-cell-${cell.id}`}
-                        data-status={cell.status}
-                        aria-label={`Casa — ${
-                          completed ? 'concluída' : 'aberta'
-                        }`}
-                        aria-pressed={completed}
-                        onClick={() => openCellDialog(cell)}
+                        data-status={isZen ? 'HIDDEN' : cell.status}
+                        aria-label={
+                          isZen
+                            ? 'Casa oculta no Modo Zen'
+                            : `Casa — ${completed ? 'concluída' : 'aberta'}`
+                        }
+                        aria-pressed={isZen ? undefined : completed}
+                        disabled={isZen}
+                        onClick={() => {
+                          if (!isZen) openCellDialog(cell);
+                        }}
                         className={cn(
                           'flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                           isZen

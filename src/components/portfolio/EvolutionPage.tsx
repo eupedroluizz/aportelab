@@ -825,16 +825,19 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                       CDI, IBOV e IPCA em Base 100 ou acompanhe o valor
                       consolidado.
                     </p>
-                    {!demoMode && liveSeries.status === 'fallback' ? (
+                    {!demoMode &&
+                    (liveSeries.status === 'fallback' ||
+                      dailyCurve.metrics.benchmarkSources[benchmarkId] ===
+                        'SYNTHETIC_FALLBACK') ? (
                       <div
                         data-testid="evolution-live-unavailable-warning"
                         className="mt-2 rounded-md border border-warning bg-warning/10 p-3"
                       >
                         <p className="text-xs text-warning leading-relaxed">
-                          Os benchmarks (CDI, IBOV e IPCA) estão
-                          temporariamente indisponíveis por falha na API de
+                          O benchmark selecionado ({benchmarkId.toUpperCase()})
+                          está temporariamente indisponível por falha na API de
                           mercado. Não há curva sintética inventada: a Base 100
-                          exibe apenas o que há de real. Se o problema persistir,
+                          exibe apenas dados reais. Se o problema persistir,
                           reporte no{' '}
                           <a
                             href="https://github.com/eupedroluizz/aportelab/issues"
@@ -917,7 +920,11 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                   points={dailyCurve.points}
                   view={curveView}
                   benchmarkView={benchmarkId}
-                  showBenchmark
+                  showBenchmark={
+                    demoMode ||
+                    dailyCurve.metrics.benchmarkSources[benchmarkId] !==
+                      'SYNTHETIC_FALLBACK'
+                  }
                   showReal={realMode}
                   height={340}
                 />

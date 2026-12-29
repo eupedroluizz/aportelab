@@ -215,7 +215,7 @@ export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMo
   const zenInitialInput = DEFAULT_INITIAL;
 
   const [initialInput, setInitialInput] = React.useState(zenInitialInput);
-  const [initialEdited, setInitialEdited] = React.useState(false);
+  const [, setInitialEdited] = React.useState(false);
   const [monthlyInput, setMonthlyInput] = React.useState(DEFAULT_MONTHLY);
   const [yieldInput, setYieldInput] = React.useState(DEFAULT_YIELD);
   const [growthInput, setGrowthInput] = React.useState(DEFAULT_GROWTH);

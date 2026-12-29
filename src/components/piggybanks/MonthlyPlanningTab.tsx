@@ -906,9 +906,10 @@ export function MonthlyPlanningTab({
                 data-testid="waterfall-amount-input"
                 type="text"
                 inputMode="decimal"
-                value={receivedInput}
+                value={zenMode ? '' : receivedInput}
                 onChange={(e) => setReceivedInput(e.target.value)}
-                placeholder="Ex.: 2500.00"
+                placeholder={zenMode ? '•••••' : 'Ex.: 2500.00'}
+                disabled={zenMode}
               />
             </div>
           </div>
@@ -988,7 +989,11 @@ export function MonthlyPlanningTab({
               >
                 <Badge variant="warning">⚠ {AUDIT_LABELS[issue.code]}</Badge>
                 <span className="font-mono">{formatYearMonth(issue.yearMonth)}</span>
-                <span>{issue.message}</span>
+                <span>
+                  {zenMode
+                    ? issue.message.replace(/\(\s*\d[\d.,]*\s*\)/g, '(•••••)')
+                    : issue.message}
+                </span>
                 {issue.shortfallAmount ? (
                   <span className="font-semibold">
                     (Déficit: <MoneyValue value={issue.shortfallAmount} kind="currency" />)
@@ -1618,9 +1623,10 @@ export function MonthlyPlanningTab({
                 </Label>
                 <Input
                   id="income-source-amount"
-                  placeholder="Opcional"
-                  value={sourceAmount}
+                  placeholder={zenMode ? '•••••' : 'Opcional'}
+                  value={zenMode ? '' : sourceAmount}
                   onChange={(e) => setSourceAmount(e.target.value)}
+                  disabled={zenMode}
                   className="h-8 w-40 text-xs"
                 />
               </div>
@@ -1743,8 +1749,9 @@ export function MonthlyPlanningTab({
                 </Label>
                 <Input
                   id="rule-amount-input"
-                  placeholder="Ex.: 1200.00"
-                  value={ruleAmount}
+                  disabled={zenMode}
+                  placeholder={zenMode ? '•••••' : 'Ex.: 1200.00'}
+                  value={zenMode ? '' : ruleAmount}
                   onChange={(e) => setRuleAmount(e.target.value)}
                   className="h-8 text-xs"
                 />
