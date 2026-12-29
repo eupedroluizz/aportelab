@@ -361,6 +361,7 @@ export interface DividendAnnualSummary {
   jcpGrossTotal: DecimalString;
   jcpWithholdingTotal: DecimalString;
   jcpNetTotal: DecimalString;
+  foreignDividendsGrossBrl?: DecimalString;
   foreignWithholdingTotal: DecimalString;
   alerts: DividendTaxAlert[];
 }
