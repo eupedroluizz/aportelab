@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MarketQuote } from '@/lib/market/contracts';
-import type { DecimalString, TickerSymbol } from '@/lib/domain/types';
 import {
   getCoinGeckoQuote,
   getYahooCryptoFallbackQuote,
@@ -39,9 +38,11 @@ import {
   buildHistory,
   createMockFetch,
   fakeJsonResponse,
-  FIXED_NOW,
-  tk,
 } from './helpers';
+
+type YahooChartClient = NonNullable<
+  Parameters<typeof setYahooChartClientForTests>[0]
+>;
 
 const d = asDecimalString;
 
@@ -159,7 +160,7 @@ describe('CoinGecko provider', () => {
         ],
       }),
     };
-    setYahooChartClientForTests(mockClient as any);
+    setYahooChartClientForTests(mockClient as unknown as YahooChartClient);
 
     const quote = await getYahooCryptoFallbackQuote('BTC', 'BRL');
     expect(quote).not.toBeNull();
@@ -180,7 +181,7 @@ describe('CoinGecko provider', () => {
         ],
       }),
     };
-    setYahooChartClientForTests(mockClient as any);
+    setYahooChartClientForTests(mockClient as unknown as YahooChartClient);
 
     const result = await getYahooCryptoFallbackHistory('BTC', '1y' as HistoryRange);
     expect(result).not.toBeNull();
@@ -219,7 +220,7 @@ describe('Yahoo US market (no .SA suffix)', () => {
         ],
       }),
     };
-    setYahooChartClientForTests(mockClient as any);
+    setYahooChartClientForTests(mockClient as unknown as YahooChartClient);
 
     const quote = await getYahooQuoteUs('VOO');
     expect(quote.currency).toBe('USD');
@@ -230,7 +231,7 @@ describe('Yahoo US market (no .SA suffix)', () => {
       expect.anything(),
     );
     // Ensure .SA was NOT appended
-    const callSymbol = (mockClient.chart as any).mock.calls[0]?.[0] as string;
+    const callSymbol = mockClient.chart.mock.calls[0]?.[0] as string;
     expect(callSymbol).not.toContain('.SA');
   });
 
@@ -243,11 +244,11 @@ describe('Yahoo US market (no .SA suffix)', () => {
         ],
       }),
     };
-    setYahooChartClientForTests(mockClient as any);
+    setYahooChartClientForTests(mockClient as unknown as YahooChartClient);
 
     const history = await getYahooHistoryUs('VOO', '1y' as HistoryRange);
     expect(history.bars.length).toBeGreaterThan(0);
-    const callSymbol = (mockClient.chart as any).mock.calls[0]?.[0] as string;
+    const callSymbol = mockClient.chart.mock.calls[0]?.[0] as string;
     expect(callSymbol).not.toContain('.SA');
   });
 });
@@ -269,16 +270,16 @@ describe('Service market routing', () => {
         quotes: [{ date: '2026-12-23', close: 200, high: 205, low: 195, open: 198, volume: 1000000 }],
       }),
     };
-    setYahooChartClientForTests(mockClient as any);
+    setYahooChartClientForTests(mockClient as unknown as YahooChartClient);
 
-    mockGetQuote.mockImplementation(async (ticker: string, options?: any) => {
-      const quote = await getYahooQuoteUs(ticker, options);
+    mockGetQuote.mockImplementation(async (ticker: string) => {
+      const quote = await getYahooQuoteUs(ticker);
       return quote;
     });
 
     const quote = await getQuote('AAPL', { market: 'US' });
     expect(quote.currency).toBe('USD');
-    const callSymbol = (mockClient.chart as any).mock.calls[0]?.[0] as string;
+    const callSymbol = mockClient.chart.mock.calls[0]?.[0] as string;
     expect(callSymbol).not.toContain('.SA');
   });
 
@@ -289,12 +290,12 @@ describe('Service market routing', () => {
         quotes: [{ date: '2026-12-23', close: 200, high: 205, low: 195, open: 198, volume: 1000000 }],
       }),
     };
-    setYahooChartClientForTests(mockClient as any);
+    setYahooChartClientForTests(mockClient as unknown as YahooChartClient);
 
-    mockGetQuotesBatch.mockImplementation(async (tickers: string[], options?: any) => {
-      const result: Record<string, any> = {};
+    mockGetQuotesBatch.mockImplementation(async (tickers: string[]) => {
+      const result: Record<string, MarketQuote> = {};
       for (const t of tickers) {
-        result[t] = await getYahooQuoteUs(t, options);
+        result[t] = await getYahooQuoteUs(t);
       }
       return result;
     });
@@ -313,11 +314,11 @@ describe('Service market routing', () => {
         ],
       }),
     };
-    setYahooChartClientForTests(mockClient as any);
+    setYahooChartClientForTests(mockClient as unknown as YahooChartClient);
 
     mockGetAssetHistory.mockImplementation(
-      async (ticker: string, range: string, options?: any) => {
-        const history = await getYahooHistoryRaw(ticker, range as HistoryRange, options);
+      async (ticker: string, range: string) => {
+        const history = await getYahooHistoryRaw(ticker, range as HistoryRange);
         return history;
       },
     );
@@ -364,7 +365,7 @@ describe('GET /api/market/crypto', () => {
   it('returns 503 no-store when no quotes are obtained', async () => {
     const origFetch = globalThis.fetch;
     const fetchImpl = createMockFetch(() => fakeJsonResponse({}, 429));
-    (globalThis as any).fetch = fetchImpl;
+    globalThis.fetch = fetchImpl;
     setYahooChartClientForTests(null);
 
     try {
@@ -374,7 +375,7 @@ describe('GET /api/market/crypto', () => {
       expect(response.status).toBe(503);
       expect(response.headers.get('Cache-Control')).toBe('no-store');
     } finally {
-      (globalThis as any).fetch = origFetch;
+      globalThis.fetch = origFetch;
       setYahooChartClientForTests(null);
     }
   });

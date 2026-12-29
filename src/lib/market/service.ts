@@ -9,7 +9,6 @@
 
 import {
   MAX_BATCH_QUOTES_TICKERS,
-  MARKET_FETCH_TIMEOUT_MS,
   normalizeB3Ticker,
 } from '@/lib/domain/constants';
 import { B3TickerSchema, TickerSymbolSchema } from '@/lib/domain/schemas';
@@ -24,12 +23,10 @@ import type {
   MarketQuotesMap,
 } from '@/lib/market/contracts';
 import type {
-  AssetCurrency,
   CivilDate,
   DecimalString,
   TickerSymbol,
 } from '@/lib/domain/types';
-import { D, ZERO } from '@/lib/finance/decimal';
 import { fetchUsdBrl } from './providers/awesomeapi';
 import {
   annualizeDailyBcbRate,
@@ -760,7 +757,7 @@ export async function getAssetHistory(
       (await getYahooCryptoFallbackHistory(normalized, range, { now })) ??
       null;
     if (fallback) {
-      const { series, usedSymbol } = fallback;
+      const { series } = fallback;
       lastHistories.set(cacheKey, series);
       return series;
     }
