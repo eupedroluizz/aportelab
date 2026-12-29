@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { loadPortfolioState, parseMarketContextJson } from '../loader';
+import { loadMarketContextFile, loadPortfolioState, parseMarketContextJson } from '../loader';
 import { parseCliArgs } from '../cli';
 import { createAporteLabMcpServer } from '../server';
 import { exportBackup } from '@/lib/storage/backup';
@@ -185,6 +185,52 @@ describe('loadPortfolioState with --market', () => {
     await expect(loadPortfolioState({ demo: true, marketFile: badPrice })).rejects.toThrow(
       'process.exit(1)',
     );
+    expect(exitSpy).toHaveBeenCalledWith(1);
+  });
+
+  it('hardens parseMarketContextJson against dangerous keys, non-positive fxUsdBrl, and invalid asOfDate', () => {
+    expect(() =>
+      parseMarketContextJson('{"quotes":{"__proto__":{"price":"10.00"}}}'),
+    ).toThrow(/proibida/i);
+    expect(() =>
+      parseMarketContextJson('{"quotes":{"constructor":{"price":"10.00"}}}'),
+    ).toThrow(/proibida/i);
+    expect(() =>
+      parseMarketContextJson('{"quotes":{"prototype":{"price":"10.00"}}}'),
+    ).toThrow(/proibida/i);
+
+    expect(() =>
+      parseMarketContextJson(
+        JSON.stringify({ quotes: { USADEMO: { price: '100.00', currency: 'USD', fxUsdBrl: '0' } } }),
+      ),
+    ).toThrow(/fxUsdBrl/i);
+    expect(() =>
+      parseMarketContextJson(
+        JSON.stringify({ quotes: { USADEMO: { price: '100.00', currency: 'USD', fxUsdBrl: '-5.42' } } }),
+      ),
+    ).toThrow(/fxUsdBrl/i);
+
+    expect(() =>
+      parseMarketContextJson(
+        JSON.stringify({ asOfDate: 'invalid', quotes: { BTCDEMO: { price: '500000.00' } } }),
+      ),
+    ).toThrow(/asOfDate/i);
+
+    const ok = parseMarketContextJson(JSON.stringify(validSnapshot()));
+    expect(Object.getPrototypeOf(ok.quotes)).toBeNull();
+  });
+
+  it('rejects files larger than 10 MiB in both loadMarketContextFile and loadPortfolioState', async () => {
+    const oversizedMarket = join(dir, 'huge-market.json');
+    const oversizedBackup = join(dir, 'huge-backup.json');
+    const oversizedPayload = ' '.repeat(10 * 1024 * 1024 + 16);
+    writeFileSync(oversizedMarket, oversizedPayload, 'utf-8');
+    writeFileSync(oversizedBackup, oversizedPayload, 'utf-8');
+
+    await expect(loadMarketContextFile(oversizedMarket)).rejects.toThrow(/10 MiB/);
+
+    const exitSpy = mockProcessExit();
+    await expect(loadPortfolioState({ file: oversizedBackup })).rejects.toThrow('process.exit(1)');
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 });
