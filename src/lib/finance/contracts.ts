@@ -129,6 +129,10 @@ export interface PositionSnapshot {
   netExternalCostBasis: DecimalString;
   currentPrice: DecimalString | null;
   marketValue: DecimalString;
+  currency?: AssetCurrency;
+  nativePrice?: DecimalString | null;
+  nativeCurrentValue?: DecimalString | null;
+  fxRateUsed?: DecimalString | null;
   unrealizedPnL: DecimalString;
   unrealizedPnLPct: DecimalString | null;
   realizedPnL: DecimalString;

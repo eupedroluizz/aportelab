@@ -12,6 +12,7 @@ import type {
 
 export type DataFreshnessSource =
   | 'LIVE_YAHOO'
+  | 'LIVE_COINGECKO'
   | 'LIVE_AWESOMEAPI'
   | 'LIVE_BRAPI'
   | 'LIVE_B3'
@@ -78,6 +79,7 @@ export interface MarketQuote {
   name?: string;
   currency: string;
   price: DecimalString;
+  fxUsdBrl?: DecimalString;
   previousClose?: DecimalString | null;
   changeAmount?: DecimalString | null;
   changePct?: DecimalString | null;
@@ -192,6 +194,7 @@ export interface MarketContext {
     cdiDaily?: BcbSeriesPoint[];
     ipcaMonthly?: BcbSeriesPoint[];
     ibovDaily?: BcbSeriesPoint[];
+    usdBrlDaily?: BcbSeriesPoint[];
   };
   asOfDate?: CivilDate;
 }

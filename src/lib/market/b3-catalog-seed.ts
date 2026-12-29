@@ -1,15 +1,25 @@
 /**
- * Offline curated seed of popular B3 assets (Stocks, FIIs, ETFs, BDRs).
+ * Offline curated seed of popular B3, Crypto, and US International assets.
  * Guarantees 0ms autocomplete even offline, in Demo mode, or when CDN is unavailable.
  */
 
-export type B3CatalogAssetClass = 'STOCK' | 'FII' | 'ETF' | 'BDR';
+import type { AssetCurrency } from '@/lib/domain/types';
+
+export type B3CatalogAssetClass =
+  | 'STOCK'
+  | 'FII'
+  | 'ETF'
+  | 'BDR'
+  | 'CRYPTO'
+  | 'INTERNATIONAL';
 
 export interface B3CatalogEntry {
   ticker: string;
   name: string;
   assetClass: B3CatalogAssetClass;
   sector: string;
+  currency?: AssetCurrency;
+  coingeckoId?: string;
 }
 
 export interface B3CatalogFile {
@@ -19,7 +29,7 @@ export interface B3CatalogFile {
   items: B3CatalogEntry[];
 }
 
-export const B3_CATALOG_SEED_UPDATED_AT = '2026-12-26T00:00:00.000Z';
+export const B3_CATALOG_SEED_UPDATED_AT = '2026-12-29T00:00:00.000Z';
 
 const RAW_STOCKS: ReadonlyArray<readonly [string, string, string]> = [
   ['PETR4', 'Petrobras PN', 'Petróleo, Gás e Biocombustíveis'],
@@ -402,6 +412,64 @@ const RAW_BDRS: ReadonlyArray<readonly [string, string, string]> = [
   ['BABA34', 'Alibaba Group BDR', 'E-commerce (China)'],
 ];
 
+const RAW_CRYPTO: ReadonlyArray<readonly [string, string, string]> = [
+  ['BTC', 'Bitcoin', 'bitcoin'],
+  ['ETH', 'Ethereum', 'ethereum'],
+  ['SOL', 'Solana', 'solana'],
+  ['USDC', 'USD Coin', 'usd-coin'],
+  ['USDT', 'Tether USDt', 'tether'],
+  ['BNB', 'BNB', 'binancecoin'],
+  ['XRP', 'XRP', 'ripple'],
+  ['ADA', 'Cardano', 'cardano'],
+  ['LINK', 'Chainlink', 'chainlink'],
+  ['AVAX', 'Avalanche', 'avalanche-2'],
+  ['DOGE', 'Dogecoin', 'dogecoin'],
+  ['POL', 'Polygon (POL)', 'polygon-ecosystem-token'],
+  ['LTC', 'Litecoin', 'litecoin'],
+  ['DOT', 'Polkadot', 'polkadot'],
+  ['AAVE', 'Aave', 'aave'],
+  ['UNI', 'Uniswap', 'uniswap'],
+  ['TON', 'Toncoin', 'the-open-network'],
+  ['SUI', 'Sui', 'sui'],
+];
+
+/**
+ * Shared symbol -> CoinGecko ID lookup for popular cryptocurrencies.
+ */
+export const COINGECKO_SYMBOL_MAP: Readonly<Record<string, string>> =
+  Object.freeze(
+    Object.fromEntries(RAW_CRYPTO.map(([symbol, , cgId]) => [symbol, cgId])),
+  );
+
+const RAW_INTERNATIONAL: ReadonlyArray<readonly [string, string, string]> = [
+  ['VOO', 'Vanguard S&P 500 ETF', 'ETF EUA (S&P 500)'],
+  ['VT', 'Vanguard Total World Stock ETF', 'ETF Global (EUA)'],
+  ['QQQ', 'Invesco QQQ Trust (Nasdaq-100)', 'ETF EUA (Nasdaq-100)'],
+  ['QQQM', 'Invesco NASDAQ 100 ETF', 'ETF EUA (Nasdaq-100)'],
+  ['SCHD', 'Schwab U.S. Dividend Equity ETF', 'ETF EUA (Dividendos)'],
+  ['IVV', 'iShares Core S&P 500 ETF', 'ETF EUA (S&P 500)'],
+  ['VTI', 'Vanguard Total Stock Market ETF', 'ETF EUA (Mercado Total)'],
+  ['VXUS', 'Vanguard Total International Stock ETF', 'ETF Internacional (Ex-EUA)'],
+  ['SGOV', 'iShares 0-3 Month Treasury Bond ETF', 'ETF Renda Fixa EUA (Treasuries)'],
+  ['VNQ', 'Vanguard Real Estate ETF', 'ETF REITs (EUA)'],
+  ['O', 'Realty Income Corporation', 'REIT (EUA)'],
+  ['AAPL', 'Apple Inc.', 'Tecnologia (EUA)'],
+  ['MSFT', 'Microsoft Corporation', 'Tecnologia (EUA)'],
+  ['NVDA', 'NVIDIA Corporation', 'Semicondutores (EUA)'],
+  ['GOOGL', 'Alphabet Inc. (Class A)', 'Tecnologia (EUA)'],
+  ['AMZN', 'Amazon.com Inc.', 'Consumo e Nuvem (EUA)'],
+  ['META', 'Meta Platforms Inc.', 'Tecnologia (EUA)'],
+  ['BRK-B', 'Berkshire Hathaway Inc. (Class B)', 'Holdings Financeiras (EUA)'],
+  ['TSLA', 'Tesla Inc.', 'Automotivo e Energia (EUA)'],
+  ['JNJ', 'Johnson & Johnson', 'Saúde (EUA)'],
+  ['KO', 'The Coca-Cola Company', 'Bebidas (EUA)'],
+  ['PG', 'The Procter & Gamble Company', 'Consumo Básico (EUA)'],
+  ['COST', 'Costco Wholesale Corporation', 'Varejo (EUA)'],
+  ['JPM', 'JPMorgan Chase & Co.', 'Bancos (EUA)'],
+  ['AVGO', 'Broadcom Inc.', 'Semicondutores (EUA)'],
+  ['TSM', 'Taiwan Semiconductor Manufacturing (ADR)', 'Semicondutores (Global)'],
+];
+
 function buildCatalogList(): B3CatalogEntry[] {
   const seen = new Set<string>();
   const result: B3CatalogEntry[] = [];
@@ -409,6 +477,7 @@ function buildCatalogList(): B3CatalogEntry[] {
   const pushGroup = (
     rows: ReadonlyArray<readonly [string, string, string]>,
     assetClass: B3CatalogAssetClass,
+    currency: AssetCurrency = 'BRL',
   ) => {
     for (const [ticker, name, sector] of rows) {
       const normalized = ticker.trim().toUpperCase();
@@ -419,19 +488,78 @@ function buildCatalogList(): B3CatalogEntry[] {
         name,
         assetClass,
         sector,
+        currency,
       });
     }
   };
 
-  pushGroup(RAW_STOCKS, 'STOCK');
-  pushGroup(RAW_FIIS, 'FII');
-  pushGroup(RAW_ETFS, 'ETF');
-  pushGroup(RAW_BDRS, 'BDR');
+  pushGroup(RAW_STOCKS, 'STOCK', 'BRL');
+  pushGroup(RAW_FIIS, 'FII', 'BRL');
+  pushGroup(RAW_ETFS, 'ETF', 'BRL');
+  pushGroup(RAW_BDRS, 'BDR', 'BRL');
+
+  for (const [ticker, name, coingeckoId] of RAW_CRYPTO) {
+    const normalized = ticker.trim().toUpperCase();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    result.push({
+      ticker: normalized,
+      name,
+      assetClass: 'CRYPTO',
+      sector: 'Criptoativos',
+      currency: 'BRL',
+      coingeckoId,
+    });
+  }
+
+  pushGroup(RAW_INTERNATIONAL, 'INTERNATIONAL', 'USD');
 
   return result;
 }
 
 export const B3_CATALOG_SEED: readonly B3CatalogEntry[] = buildCatalogList();
+
+export const GLOBAL_SEED_ENTRIES: readonly B3CatalogEntry[] =
+  B3_CATALOG_SEED.filter(
+    (entry) =>
+      entry.assetClass === 'CRYPTO' || entry.assetClass === 'INTERNATIONAL',
+  );
+
+/**
+ * Merges a remote B3 CDN catalog with curated CRYPTO and INTERNATIONAL seed entries
+ * without duplicating any ticker.
+ */
+export function mergeCatalogWithGlobalSeed(
+  cdnCatalog: B3CatalogFile,
+): B3CatalogFile {
+  const seen = new Set<string>();
+  const merged: B3CatalogEntry[] = [];
+
+  for (const item of cdnCatalog.items) {
+    const normalized = item.ticker.trim().toUpperCase();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    merged.push({
+      ...item,
+      ticker: normalized,
+      currency:
+        item.currency ??
+        (item.assetClass === 'INTERNATIONAL' ? 'USD' : 'BRL'),
+    });
+  }
+
+  for (const item of GLOBAL_SEED_ENTRIES) {
+    if (seen.has(item.ticker)) continue;
+    seen.add(item.ticker);
+    merged.push(item);
+  }
+
+  return {
+    ...cdnCatalog,
+    count: merged.length,
+    items: merged,
+  };
+}
 
 export function getSeedB3Catalog(): B3CatalogFile {
   return {

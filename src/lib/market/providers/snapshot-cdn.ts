@@ -154,6 +154,8 @@ const VALID_CATALOG_CLASSES = new Set<B3CatalogAssetClass>([
   'FII',
   'ETF',
   'BDR',
+  'CRYPTO',
+  'INTERNATIONAL',
 ]);
 
 function isValidCatalogEntry(value: unknown): value is B3CatalogEntry {

@@ -528,6 +528,10 @@ export function evaluatePortfolio(
       netExternalCostBasis: roundMoney(pos.netExternalCostBasis),
       currentPrice: currentPrice !== null ? roundMoney(currentPrice) : null,
       marketValue: roundMoney(marketValue),
+      currency: asset.currency ?? 'BRL',
+      nativePrice: currentPrice !== null ? roundMoney(currentPrice) : null,
+      nativeCurrentValue: roundMoney(marketValue),
+      fxRateUsed: null,
       unrealizedPnL: roundMoney(returns.unrealizedPnL),
       unrealizedPnLPct:
         returns.unrealizedPnLPct !== null
