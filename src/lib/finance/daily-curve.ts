@@ -126,6 +126,8 @@ export interface DailyCurveBenchmarkSources {
 export interface DailyCurveMetrics {
   /** Percentage points (e.g. `7.25` means +7.25%). */
   twrPct: DecimalString;
+  /** Maximum peak-to-trough drawdown in % of `points[].portfolioBase100` (0 or negative, e.g. `"-4.25"`). */
+  maxDrawdownPct: DecimalString;
   /** Annualized MWR percentage points, null while horizon < 30 days or invalid. */
   mwrAnnualizedPct: DecimalString | null;
   mwrReason: XirrReason;
@@ -168,6 +170,35 @@ function baseStr(value: Decimal): DecimalString {
 
 function pctStr(value: Decimal): DecimalString {
   return toDecimalString(roundDecimal(value, PCT_DECIMALS), PCT_DECIMALS);
+}
+
+/**
+ * Computes maximum peak-to-trough drawdown in percentage points (`0.00` or negative,
+ * e.g. `"-4.25"`) from a Base 100 / quota series using pure `decimal.js`.
+ */
+export function computeMaxDrawdownPct(
+  series: ReadonlyArray<DecimalInput>,
+): DecimalString {
+  if (series.length === 0) {
+    return pctStr(ZERO);
+  }
+
+  let peak = ZERO;
+  let maxDrawdown = ZERO;
+
+  for (const raw of series) {
+    const value = D(raw);
+    if (value.gt(peak)) {
+      peak = value;
+    } else if (peak.gt(ZERO)) {
+      const drawdown = value.minus(peak).div(peak).times(HUNDRED);
+      if (drawdown.lt(maxDrawdown)) {
+        maxDrawdown = drawdown;
+      }
+    }
+  }
+
+  return maxDrawdown.isZero() ? pctStr(ZERO) : pctStr(maxDrawdown);
 }
 
 function findEarliestEventDate(state: PortfolioState): CivilDate | null {
@@ -677,8 +708,13 @@ export function buildDailyEquityCurve(
   const cdiPeriodPct = cdiFinal.minus(HUNDRED);
   const ibovPeriodPct = ibovFinal.minus(HUNDRED);
 
+  const maxDrawdownPct = computeMaxDrawdownPct(
+    points.map((point) => point.portfolioBase100),
+  );
+
   const metrics: DailyCurveMetrics = {
     twrPct: pctStr(twrPctValue),
+    maxDrawdownPct,
     mwrAnnualizedPct:
       xirr.annualizedRate !== null
         ? pctStr(xirr.annualizedRate.times(HUNDRED))

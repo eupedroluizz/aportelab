@@ -224,9 +224,18 @@ export function AppWorkspaceProvider({
   }, [portfolio]);
 
   const [isResettingDemo, setIsResettingDemo] = React.useState(false);
+  const isResettingDemoRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!portfolio.isDemoMode) {
+      isResettingDemoRef.current = false;
+      setIsResettingDemo(false);
+    }
+  }, [portfolio.isDemoMode]);
 
   const handleResetDemo = React.useCallback(async () => {
-    if (!portfolio.isDemoMode || isResettingDemo) return;
+    if (!portfolio.isDemoMode || isResettingDemoRef.current) return;
+    isResettingDemoRef.current = true;
     setIsResettingDemo(true);
     try {
       const restored = await portfolio.resetDemo();
@@ -235,10 +244,13 @@ export function AppWorkspaceProvider({
       } else {
         toast.error('Não foi possível resetar os dados do Modo Demo.');
       }
+    } catch {
+      toast.error('Não foi possível resetar os dados do Modo Demo.');
     } finally {
+      isResettingDemoRef.current = false;
       setIsResettingDemo(false);
     }
-  }, [isResettingDemo, portfolio]);
+  }, [portfolio]);
 
   const handleExportBackup = React.useCallback(async () => {
     const exported = await portfolio.exportBackup();
