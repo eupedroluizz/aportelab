@@ -46,6 +46,27 @@ function redactMonetaryText(text: string): string {
   return text.replace(/[+-]?\s*(?:R\$|US\$)\s*[+-]?[\d.,]*/g, '[Zen]');
 }
 
+/**
+ * Zen redaction for patch-report strings (summary/error/warnings/changes).
+ * Beyond currency-prefixed amounts, bare numbers in patch-engine messages can
+ * leak the Caixinha/piggy-bank balance or a held quantity (e.g. "balance
+ * 2339.15", "current position is 50", "available 1200.50"), so every bare
+ * numeric token is replaced by `[Zen]`. ISO dates, uppercase ticker/op/error
+ * code tokens (PETR4, HGLG11, BTC, FIIP11) and the trailing `%` sign are
+ * preserved; the numeric `index` field itself is kept by the caller.
+ */
+function redactZenPatchText(text: string): string {
+  const withCurrencyRedacted = redactMonetaryText(text);
+  return withCurrencyRedacted.replace(
+    /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\b[A-Z][A-Z0-9]+\b|[+-]?(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d*)?|\.\d+)%?/g,
+    (match) => {
+      if (/^\d{4}-\d{2}-\d{2}/.test(match)) return match;
+      if (/^[A-Z][A-Z0-9]+$/.test(match)) return match;
+      return match.endsWith('%') ? '[Zen]%' : '[Zen]';
+    },
+  );
+}
+
 /** Zen Mode: omit all absolute monetary values and R$ texts from simulation plan. */
 function zenSafeSimulationPlan(plan: SimulationPlan): Record<string, unknown> {
   return {
@@ -79,15 +100,15 @@ function zenSafePatchReport(report: PatchDryRunReport): Record<string, unknown> 
     isValid: report.isValid,
     validCount: report.validCount,
     rejectedCount: report.rejectedCount,
-    summary: redactMonetaryText(report.summary),
+    summary: redactZenPatchText(report.summary),
     operations: report.operations.map((op) => ({
       index: op.index,
       op: op.op,
       status: op.status,
-      summary: redactMonetaryText(op.summary),
-      ...(op.error ? { error: redactMonetaryText(op.error) } : {}),
+      summary: redactZenPatchText(op.summary),
+      ...(op.error ? { error: redactZenPatchText(op.error) } : {}),
     })),
-    warnings: report.warnings.map(redactMonetaryText),
+    warnings: report.warnings.map(redactZenPatchText),
   };
 }
 

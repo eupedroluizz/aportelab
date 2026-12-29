@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { Decimal } from 'decimal.js';
 import { parseBackupJson } from '@/lib/storage/backup';
 import { createDemoPortfolioState } from '@/lib/storage/demo-fixtures';
@@ -20,6 +20,18 @@ export interface LoaderResult {
 }
 
 const DECIMAL_STRING_RE = /^-?\d+(\.\d+)?$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_INPUT_FILE_BYTES = 10 * 1024 * 1024; // 10 MiB
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+async function assertFileWithinSizeLimit(path: string, label: string): Promise<void> {
+  const info = await stat(path);
+  if (info.size > MAX_INPUT_FILE_BYTES) {
+    throw new Error(
+      `${label} excede o limite máximo de 10 MiB (${info.size} bytes): ${path}.`,
+    );
+  }
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -61,12 +73,21 @@ export function parseMarketContextJson(raw: string): MarketContext {
       throw new Error(`Snapshot de mercado --market inválido: campo "${optional}" deve ser um objeto.`);
     }
   }
-  if (parsed.asOfDate !== undefined && typeof parsed.asOfDate !== 'string') {
+  if (
+    parsed.asOfDate !== undefined &&
+    (typeof parsed.asOfDate !== 'string' || !ISO_DATE_RE.test(parsed.asOfDate))
+  ) {
     throw new Error('Snapshot de mercado --market inválido: campo "asOfDate" deve ser uma string YYYY-MM-DD.');
   }
 
-  const normalizedQuotes: Record<string, MarketQuote> = {};
+  const normalizedQuotes: Record<string, MarketQuote> = Object.create(null) as Record<
+    string,
+    MarketQuote
+  >;
   for (const [key, quoteRaw] of Object.entries(quotes)) {
+    if (DANGEROUS_KEYS.has(key)) {
+      throw new Error(`Snapshot de mercado --market inválido: chave de cotação proibida "${key}".`);
+    }
     if (!isPlainObject(quoteRaw)) {
       throw new Error(`Snapshot de mercado --market inválido: cotação "${key}" deve ser um objeto.`);
     }
@@ -95,8 +116,12 @@ export function parseMarketContextJson(raw: string): MarketContext {
 
     if (quoteRaw.fxUsdBrl !== undefined && quoteRaw.fxUsdBrl !== null) {
       const fx = typeof quoteRaw.fxUsdBrl === 'number' ? String(quoteRaw.fxUsdBrl) : quoteRaw.fxUsdBrl;
-      if (typeof fx !== 'string' || !DECIMAL_STRING_RE.test(fx.trim())) {
-        throw new Error(`Snapshot de mercado --market inválido: cotação "${key}" tem "fxUsdBrl" inválido.`);
+      if (
+        typeof fx !== 'string' ||
+        !DECIMAL_STRING_RE.test(fx.trim()) ||
+        !(new Decimal(fx.trim()).greaterThan(0))
+      ) {
+        throw new Error(`Snapshot de mercado --market inválido: cotação "${key}" tem "fxUsdBrl" inválido (deve ser > 0).`);
       }
     }
 
@@ -134,6 +159,7 @@ export function parseMarketContextJson(raw: string): MarketContext {
 export async function loadMarketContextFile(path: string): Promise<MarketContext> {
   let raw: string;
   try {
+    await assertFileWithinSizeLimit(path, 'Arquivo de snapshot --market');
     raw = await readFile(path, 'utf-8');
   } catch (err) {
     throw new Error(
@@ -172,6 +198,7 @@ export async function loadPortfolioState(options: LoaderOptions): Promise<Loader
   const filePath = options.file ?? process.env.APORTELAB_BACKUP_FILE;
   if (filePath) {
     try {
+      await assertFileWithinSizeLimit(filePath, 'Arquivo de backup');
       const raw = await readFile(filePath, 'utf-8');
       const result = await parseBackupJson(raw);
       if (result.status === 'ok' && result.state) {

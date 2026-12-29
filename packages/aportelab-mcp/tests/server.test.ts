@@ -463,6 +463,62 @@ describe('AporteLab MCP Server', () => {
       expect(Array.isArray(parsed.operations)).toBe(true);
       expect(JSON.stringify(parsed)).not.toMatch(/R\$\s*\d/);
     });
+
+    it('propose_action_patch in Zen Mode redacts bare balances and held quantities in op.error and warnings', async () => {
+      const { handleProposeActionPatch } = createAporteLabMcpServer({ state, market, zenMode: true });
+      const firstAsset = state.assets.find((a) => a.ticker === 'PETR4') ?? state.assets[0]!;
+      const patch = {
+        schemaVersion: 4,
+        kind: 'aportelab.patch',
+        patchId: 'test-patch-zen-leak',
+        createdAt: '2026-12-27T10:00:00Z',
+        authorAgent: 'test-agent',
+        summary: 'Test oversized withdrawal and sell',
+        operations: [
+          {
+            op: 'ADD_CASH_ENTRY',
+            type: 'WITHDRAWAL',
+            date: '2026-12-27',
+            amount: '9999999.99',
+            note: 'Oversized withdrawal test',
+          },
+          {
+            op: 'ADD_ORDER',
+            ticker: firstAsset.ticker,
+            assetId: firstAsset.id,
+            side: 'SELL',
+            date: '2026-12-27',
+            qty: '999999',
+            unitPrice: '35.00',
+            fees: '0.00',
+            isEstimatedPrice: false,
+            fundedBy: 'NEW_CASH',
+          },
+        ],
+      };
+      const result = await handleProposeActionPatch({ patch });
+      expect(result.isError).toBeUndefined();
+      const raw = first(result.content).text;
+      const parsed = JSON.parse(raw) as {
+        zenMode: boolean;
+        rejectedCount: number;
+        operations: Array<{ status: string; error?: string; summary: string }>;
+        warnings: string[];
+      };
+      expect(parsed.zenMode).toBe(true);
+      expect(parsed.rejectedCount).toBeGreaterThanOrEqual(1);
+      // Every rejected error and warning must redact bare numeric balances/positions to [Zen]
+      for (const op of parsed.operations) {
+        if (op.error) {
+          expect(op.error).toContain('[Zen]');
+          expect(op.error).not.toMatch(/\b\d+\.\d+\b/);
+          expect(op.error).not.toMatch(/(?:position|balance|saldo|disponível|available)\s*(?:is|de|:)?\s*\d/i);
+        }
+      }
+      for (const warning of parsed.warnings) {
+        expect(warning).not.toMatch(/\b\d+\.\d+\b/);
+      }
+    });
   });
 
   describe('Zero console.log in src/**', () => {
