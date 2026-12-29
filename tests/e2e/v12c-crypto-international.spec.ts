@@ -106,6 +106,27 @@ test.describe('v1.2c Crypto, International & Multi-Market Experience', () => {
     // Disable Zen Mode
     await page.getByTestId('zen-mode-toggle').click();
 
+    // 5b. /impostos?tab=bens: BTCDEMO displays 0,0025 (8dp, never truncated to 0)
+    await page.goto('/impostos?tab=bens&demo=1');
+    await waitForAppReady(page);
+    const btcBensRow = page.locator('tr', { hasText: 'BTCDEMO' }).first();
+    await expect(btcBensRow).toBeVisible();
+    await expect(btcBensRow).toContainText('0,0025');
+
+    // 5c. /impostos?tab=dividends: USADEMO USD dividend converted to BRL in foreign card, not mixed raw into Dividendos isentos
+    await page.goto('/impostos?tab=dividends&demo=1');
+    await waitForAppReady(page);
+    const foreignCard = page.getByTestId('foreign-dividends-gross-brl');
+    await expect(foreignCard).toBeVisible();
+    await expect(foreignCard).toContainText(/54,00/);
+    const exemptCard = page
+      .getByTestId('tab-tax-dividends-content')
+      .locator('div.rounded-lg', { hasText: 'Dividendos isentos' })
+      .first();
+    await expect(exemptCard).toBeVisible();
+    const exemptText = (await exemptCard.textContent()) ?? '';
+    expect(exemptText).not.toContain('54,00');
+
     // 6. Demo mode MUST make zero /api/market/* calls
     expect(marketApiRequests).toEqual([]);
   });
@@ -135,6 +156,24 @@ test.describe('v1.2c Crypto, International & Multi-Market Experience', () => {
           document.documentElement.clientWidth + 1,
       );
       expect(hasOverflow, `Horizontal overflow on ${path}`).toBe(false);
+
+      // Header Mobile 375x812: zero overlap between portfolio-name-badge and header-add-asset-btn
+      const badge = page.getByTestId('portfolio-name-badge');
+      const addBtn = page.getByTestId('header-add-asset-btn');
+      await expect(badge).toBeVisible();
+      await expect(addBtn).toBeVisible();
+      const badgeBox = await badge.boundingBox();
+      const addBtnBox = await addBtn.boundingBox();
+      expect(badgeBox).not.toBeNull();
+      expect(addBtnBox).not.toBeNull();
+      if (badgeBox && addBtnBox) {
+        const overlaps =
+          badgeBox.x < addBtnBox.x + addBtnBox.width &&
+          badgeBox.x + badgeBox.width > addBtnBox.x &&
+          badgeBox.y < addBtnBox.y + addBtnBox.height &&
+          badgeBox.y + badgeBox.height > addBtnBox.y;
+        expect(overlaps, `Header badge overlaps add-asset button on ${path}`).toBe(false);
+      }
     }
 
     expect(marketApiRequests).toEqual([]);
