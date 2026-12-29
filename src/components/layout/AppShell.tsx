@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import type { MacroSnapshot } from '@/lib/market/contracts';
+import type { MacroSnapshot, MarketQuotesMap } from '@/lib/market/contracts';
 import { useZenMode } from '@/hooks/useZenMode';
 import { cn } from '@/lib/utils';
 import { BottomNav } from './BottomNav';
@@ -25,6 +25,7 @@ export interface AppShellProps {
   isResettingDemo?: boolean;
   macro?: MacroSnapshot | null;
   macroLoading?: boolean;
+  quotes?: MarketQuotesMap;
   backupStatus?: BackupStatus;
   headerActions?: React.ReactNode;
   className?: string;
@@ -45,6 +46,7 @@ export function AppShell({
   isResettingDemo = false,
   macro = null,
   macroLoading = false,
+  quotes = {},
   backupStatus = 'never',
   headerActions,
   className,
@@ -81,7 +83,7 @@ export function AppShell({
           />
         ) : null}
 
-        <TickerBar macro={macro} loading={macroLoading} />
+        <TickerBar macro={macro} loading={macroLoading} quotes={quotes ?? {}} />
 
         <main
           id="conteudo-principal"

@@ -320,6 +320,7 @@ export function AppWorkspaceProvider({
         isResettingDemo={portfolio.isDemoMode && isResettingDemo}
         macro={market.macro}
         macroLoading={market.isLoading}
+        quotes={market.context?.quotes}
         backupStatus={shellBackupStatus}
       >
         {children}

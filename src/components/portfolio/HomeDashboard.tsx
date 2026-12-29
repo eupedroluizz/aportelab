@@ -1,8 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
-import { AlertTriangle, Plus } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 
 import { AllocationComparisonChart } from '@/components/charts/AllocationComparisonChart';
 import { GoalDeficitBarChart } from '@/components/charts/GoalDeficitBarChart';
@@ -16,7 +15,6 @@ import {
 } from '@/components/charts/chart-format';
 import type { AllocationChartItem } from '@/components/charts/chart-types';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
-import { AddAssetDialog } from '@/components/market/AddAssetDialog';
 import { WelcomeGate } from '@/components/onboarding/WelcomeGate';
 import { EducationalTooltip } from '@/components/shared/EducationalTooltip';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -27,7 +25,6 @@ import {
   KpiSkeleton,
   TableSkeleton,
 } from '@/components/shared/Skeletons';
-import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import type { HomeGoalDisplay, UiPreferences } from '@/lib/domain/types';
 import { PositionsTable } from './PositionsTable';
@@ -128,7 +125,7 @@ export function HomeDashboard() {
           <div className="h-7 w-40 animate-pulse rounded bg-muted" />
           <div className="h-4 w-72 animate-pulse rounded bg-muted" />
         </div>
-        <KpiSkeleton count={7} className="lg:grid-cols-4" />
+        <KpiSkeleton count={8} className="lg:grid-cols-4" />
         <div className="grid gap-4 lg:grid-cols-2">
           <ChartSkeleton />
           <ChartSkeleton />
@@ -206,25 +203,6 @@ export function HomeDashboard() {
             lugar.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link
-              href="/lancamentos?novo=1"
-              data-testid="home-new-contribution-btn"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              Novo Aporte
-            </Link>
-          </Button>
-          <AddAssetDialog
-            trigger={
-              <Button type="button" size="sm" data-testid="home-add-asset-btn">
-                <Plus aria-hidden="true" className="size-4" />
-                Adicionar Ativo
-              </Button>
-            }
-          />
-        </div>
       </header>
 
       {!hiddenHomeWidgets.has('kpis') ? (
@@ -233,103 +211,108 @@ export function HomeDashboard() {
           data-testid="home-widget-kpis"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiCard
-            testId="kpi-patrimonio"
-            title={isEssential ? 'Quanto tenho' : 'Patrimônio Atual'}
-            tooltip="Soma do valor de mercado das posições com o saldo disponível em Caixinha."
-            value={<MoneyValue value={summary.totalEquity} kind="currency" />}
-            footer={
-              <span>
-                Mercado{' '}
-                <MoneyValue value={summary.totalMarketValue} kind="currency" />
-              </span>
-            }
-          />
-          <KpiCard
-            testId="kpi-retorno-total"
-            title={isEssential ? 'Quanto rendeu' : 'Retorno Total'}
-            tooltip="Resultado acumulado somando valorização, proventos líquidos e ganhos realizados, em reais e percentual sobre o custo."
-            value={
-              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <MoneyValue
-                  value={summary.totalReturnAmount}
-                  kind="currency"
-                  showSign
-                />
-                <MoneyValue
-                  value={summary.totalReturnPct}
-                  kind="percent"
-                  sensitive={false}
-                  showSign
-                  className="text-sm font-medium text-muted-foreground"
-                />
-              </span>
-            }
-          />
-          {!isEssential && (
+            {/* 1. Patrimônio Total */}
+            <KpiCard
+              testId="kpi-patrimonio-total"
+              title={isEssential ? 'Quanto tenho' : 'Patrimônio Total'}
+              tooltip="Soma do valor de mercado das posições com o saldo disponível em Caixinha."
+              value={<MoneyValue value={summary.totalEquity} kind="currency" />}
+              footer={
+                <span>
+                  Ativos <MoneyValue value={summary.totalMarketValue} kind="currency" />
+                </span>
+              }
+            />
+            {/* 2. Valor em Ativos */}
+            <KpiCard
+              testId="kpi-valor-em-ativos"
+              title="Valor em Ativos"
+              tooltip="Valor de mercado hoje das posições (exclui Caixinha)."
+              value={<MoneyValue value={summary.totalMarketValue} kind="currency" />}
+            />
+            {/* 3. Valor Investido */}
+            <KpiCard
+              testId="kpi-valor-investido"
+              title="Valor Investido"
+              tooltip="Custo aplicado nos ativos (base fiscal)."
+              value={<MoneyValue value={summary.totalFiscalCostBasis} kind="currency" />}
+            />
+            {/* 4. Saldo em Caixinha */}
             <KpiCard
               testId="kpi-caixinha"
               title="Saldo em Caixinha"
-              tooltip="Dinheiro disponível aguardando alocação ou reserva de oportunidade dentro da carteira."
+              tooltip="Disponível p/ próximos aportes."
               value={<MoneyValue value={summary.cashBalance} kind="currency" />}
             />
-          )}
-          {!isEssential && (
+            {/* 5. Retorno Total */}
             <KpiCard
-              testId="kpi-aporte-liquido"
-              title="Aporte Líquido do Bolso"
-              tooltip="Aportes externos menos retiradas: quanto dinheiro novo entrou na carteira desde o início."
+              testId="kpi-retorno-total"
+              title={isEssential ? 'Quanto rendeu' : 'Retorno Total'}
+              tooltip="Resultado acumulado somando valorização, proventos líquidos e ganhos realizados, em reais e percentual sobre o custo."
               value={
-                <MoneyValue value={summary.netExternalCashFlow} kind="currency" />
+                <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <MoneyValue
+                    value={summary.totalReturnAmount}
+                    kind="currency"
+                    showSign
+                  />
+                  <MoneyValue
+                    value={summary.totalReturnPct}
+                    kind="percent"
+                    sensitive={false}
+                    showSign
+                    className="text-sm font-medium text-muted-foreground"
+                  />
+                </span>
               }
             />
-          )}
-          <KpiCard
-            testId="kpi-proventos"
-            title={isEssential ? 'Renda mensal estimada' : 'Proventos recebidos'}
-            tooltip={isEssential ? 'Renda mensal estimada com base em proventos líquidos' : 'Total líquido de dividendos, JCP e rendimentos de FIIs recebidos e creditados na carteira.'}
-            value={
-              isEssential
-                ? <MoneyValue value={summary.monthlyPassiveIncomeRunRate} kind="currency" />
-                : <MoneyValue value={summary.totalNetDividends} kind="currency" />
-            }
-          />
-          {!isEssential && (
+            {/* 6. Proventos Recebidos */}
+            <KpiCard
+              testId="kpi-proventos"
+              title={isEssential ? 'Renda mensal estimada' : 'Proventos Recebidos'}
+              tooltip={isEssential ? 'Renda mensal estimada com base em proventos líquidos' : 'Total líquido de dividendos, JCP e rendimentos de FIIs recebidos e creditados na carteira.'}
+              value={
+                isEssential
+                  ? <MoneyValue value={summary.monthlyPassiveIncomeRunRate} kind="currency" />
+                  : <MoneyValue value={summary.totalNetDividends} kind="currency" />
+              }
+            />
+            {/* 7. Yield on Cost (YoC) */}
             <KpiCard
               testId="kpi-yoc"
-              title="YoC"
-              tooltip="Yield on Cost: percentual anual de proventos líquidos em relação ao custo do patrimônio investido."
+              title="Yield on Cost (YoC)"
+              tooltip="Percentual anual de proventos líquidos em relação ao custo do patrimônio investido."
               value={
                 <MoneyValue
                   value={summary.portfolioYieldOnCostPct}
                   kind="percent"
-                  sensitive={false}
+                  sensitive={true}
                 />
               }
             />
-          )}
-          <KpiCard
-            testId="kpi-metas"
-            title={isEssential ? 'Progresso das metas' : 'Progresso das Metas (%)'}
-            tooltip="Percentual médio de conclusão das metas financeiras definidas por ativo, ponderado pelo patrimônio."
-            value={
-              <MoneyValue
-                value={summary.overallGoalProgressPct}
-                kind="percent"
-                sensitive={false}
-                minimumFractionDigits={1}
-                maximumFractionDigits={1}
-              />
-            }
-            footer={
-              <Progress
-                value={goalProgress}
-                aria-label="Progresso das metas"
-                className="mt-1 h-1.5"
-              />
-            }
-          />
-        </div>
+            {/* 8. Progresso das Metas */}
+            <KpiCard
+              testId="kpi-metas"
+              title={isEssential ? 'Progresso das metas' : 'Progresso das Metas (%)'}
+              tooltip="Percentual médio de conclusão das metas financeiras definidas por ativo, ponderado pelo patrimônio."
+              value={
+                <MoneyValue
+                  value={summary.overallGoalProgressPct}
+                  kind="percent"
+                  sensitive={true}
+                  minimumFractionDigits={1}
+                  maximumFractionDigits={1}
+                />
+              }
+              footer={
+                <Progress
+                  value={goalProgress}
+                  aria-label="Progresso das metas"
+                  className="mt-1 h-1.5"
+                />
+              }
+            />
+          </div>
           {summary.targetWeightWarning ? (
             <p className="mt-2 text-xs text-warning">
               A soma dos pesos-meta difere de 100%. Revise a distribuição
