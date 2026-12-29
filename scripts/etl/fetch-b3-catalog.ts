@@ -57,7 +57,11 @@ function inferAssetClass(
     normalizedName.includes('nu renda') ||
     normalizedName.includes('nu ibov') ||
     normalizedName.includes('buena vista') ||
-    normalizedName.includes('qr cme')
+    normalizedName.includes('qr cme') ||
+    normalizedName.includes('btgteva') ||
+    normalizedName.includes('btgp aupo') ||
+    normalizedName.includes('teva ') ||
+    normalizedName.includes('trend ')
   ) {
     return 'ETF';
   }

@@ -62,6 +62,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabel: 'Evolução',
     icon: LineChart,
     testId: 'nav-link-evolucao',
+    subItems: [
+      { id: 'retornos', label: 'Passado & Retornos', href: '/evolucao?tab=retornos' },
+      { id: 'composicao', label: 'Presente & Composição', href: '/evolucao?tab=composicao' },
+      { id: 'projecoes', label: 'Futuro & Projeções', href: '/evolucao?tab=projecoes' },
+    ],
   },
   {
     id: 'metas',

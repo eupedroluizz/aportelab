@@ -10,10 +10,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useZenMode } from '@/hooks/useZenMode';
-import { D, Decimal, ONE, ZERO, roundDecimal, toDecimalString } from '@/lib/finance';
+import { D, Decimal, HUNDRED, ONE, ZERO, roundDecimal, toDecimalString } from '@/lib/finance';
 
 export interface DripSimulatorProps {
   initialEquity?: string | null;
+  /** Patrimonio total real da carteira para preenchimento atalho. */
+  portfolioTotalEquity?: string | null;
+  /** Renda mensal estimada real da carteira para calcular DY. */
+  portfolioMonthlyIncome?: string | null;
 }
 
 interface ProjectionPoint {
@@ -202,7 +206,7 @@ const DEFAULT_YIELD = '8';
 const DEFAULT_GROWTH = '5';
 const DEFAULT_YEARS = '10';
 
-export function DripSimulator({ initialEquity }: DripSimulatorProps) {
+export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMonthlyIncome }: DripSimulatorProps) {
   const { isZenMode } = useZenMode();
   const defaultInitial =
     initialEquity && Number(initialEquity) > 0 ? initialEquity : DEFAULT_INITIAL;
@@ -216,6 +220,23 @@ export function DripSimulator({ initialEquity }: DripSimulatorProps) {
   const [yieldInput, setYieldInput] = React.useState(DEFAULT_YIELD);
   const [growthInput, setGrowthInput] = React.useState(DEFAULT_GROWTH);
   const [yearsInput, setYearsInput] = React.useState(DEFAULT_YEARS);
+
+  // Atalho: preencher premissas com DY/renda real da carteira (CVM-safe, simulação educativa)
+  const handleUseRealPortfolioData = React.useCallback(() => {
+    if (isZenMode) return;
+    if (!portfolioTotalEquity || !portfolioMonthlyIncome) return;
+    try {
+      const equity = D(portfolioTotalEquity);
+      const monthlyIncome = D(portfolioMonthlyIncome);
+      if (!equity.gt(ZERO)) return;
+      const annualYieldPct = monthlyIncome.times(12).div(equity).times(HUNDRED);
+      setInitialInput(portfolioTotalEquity);
+      setInitialEdited(true);
+      setYieldInput(annualYieldPct.toFixed(2));
+    } catch {
+      // Ignore malformed portfolio data; user can edit manually.
+    }
+  }, [isZenMode, portfolioTotalEquity, portfolioMonthlyIncome]);
 
   const effectiveInitialInput =
     isZenMode && !initialEdited ? DEFAULT_INITIAL : initialInput;
@@ -443,6 +464,16 @@ export function DripSimulator({ initialEquity }: DripSimulatorProps) {
             Estimativas baseadas em taxas constantes hipotéticas não garantem
             rentabilidade futura. Valores em Modo Zen são mascarados.
           </p>
+          {!isZenMode && portfolioTotalEquity && portfolioMonthlyIncome ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleUseRealPortfolioData}
+            >
+              Usar DY/renda real da carteira
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"

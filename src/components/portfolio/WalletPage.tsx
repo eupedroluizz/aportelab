@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import Decimal from 'decimal.js';
 import {
   LayoutGrid,
   List,
@@ -12,6 +11,8 @@ import {
   Table,
   Wallet,
   X,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
@@ -19,7 +20,7 @@ import { AddAssetDialog } from '@/components/market/AddAssetDialog';
 import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MoneyValue } from '@/components/shared/MoneyValue';
-import { StatusBadge } from '@/components/shared/StatusBadge';
+import { StatusBadge, STATUS_BADGE_CONFIG } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,17 +33,34 @@ import {
 } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import type {
-  AssetClass,
-  AssetConfig,
-  UiPreferences,
-  WalletLayout,
+import Decimal from 'decimal.js';
+import { toDecimalString } from '@/lib/finance/decimal';
+import {
+  type AssetClass,
+  type AssetConfig,
+  type UiPreferences,
+  type WalletLayout,
 } from '@/lib/domain/types';
 import type { PositionSnapshot } from '@/lib/finance/contracts';
 
 type WalletTab = 'owned' | 'watchlist' | 'all';
-type WalletSortKey = 'marketValue' | 'ticker' | 'actualWeightPct' | 'goalProgressPct';
+type WalletSortKey =
+  | 'marketValue'
+  | 'ticker'
+  | 'actualWeightPct'
+  | 'goalProgressPct'
+  | 'yoc'
+  | 'unrealizedPnL'
+  | 'distanceToGoal';
+type WalletSortDirection = 'asc' | 'desc';
 type WalletClassFilter = 'ALL' | AssetClass;
+type WalletCeilingFilter =
+  | 'ALL'
+  | 'BELOW_CEILING'
+  | 'NEAR_CEILING'
+  | 'ABOVE_CEILING'
+  | 'DCA_NEUTRAL';
+type WalletGoalFilter = 'ALL' | 'HAS_GOAL' | 'WITHOUT_GOAL';
 type WalletColumnKey =
   | 'averagePrice'
   | 'currentPrice'
@@ -89,7 +107,7 @@ const DEFAULT_VISIBLE_COLUMNS: WalletColumnKey[] = WALLET_COLUMNS.map(
   (column) => column.key,
 );
 
-/** Colunas técnicas avançadas ocultadas no perfil Essencial (Bazin/Graham/P/VP via status de teto, e YoC). */
+/** Colunas técnicas avançadas ocultas no perfil Essencial (Bazin/Graham/P/VP via status de teto, e YoC). */
 const ESSENTIAL_HIDDEN_COLUMNS: readonly WalletColumnKey[] = [
   'yoc',
   'ceilingStatus',
@@ -137,13 +155,17 @@ function parseDecimalSafe(value: string | null | undefined): Decimal | null {
   }
 }
 
-function compareDescDecimal(
+function compareDecimal(
   a: string | null | undefined,
   b: string | null | undefined,
+  direction: 'asc' | 'desc' = 'desc',
 ): number {
   const decA = parseDecimalSafe(a);
   const decB = parseDecimalSafe(b);
-  if (decA && decB) return decB.comparedTo(decA);
+  if (decA && decB) {
+    const result = decB.comparedTo(decA);
+    return direction === 'asc' ? -result : result;
+  }
   if (decA && !decB) return -1;
   if (!decA && decB) return 1;
   return 0;
@@ -182,7 +204,10 @@ export function WalletPage() {
   const [search, setSearch] = React.useState('');
   const [classFilter, setClassFilter] = React.useState<WalletClassFilter>('ALL');
   const [sectorFilter, setSectorFilter] = React.useState<string>('ALL');
+  const [ceilingFilter, setCeilingFilter] = React.useState<WalletCeilingFilter>('ALL');
+  const [goalFilter, setGoalFilter] = React.useState<WalletGoalFilter>('ALL');
   const [sortBy, setSortBy] = React.useState<WalletSortKey>('marketValue');
+  const [sortDirection, setSortDirection] = React.useState<WalletSortDirection>('desc');
 
   // Perfil de experiência (Essencial | Intermediário | Completo)
   const { mode: experienceMode, setMode: setExperienceMode } =
@@ -321,17 +346,44 @@ export function WalletPage() {
   const visibleRows = React.useMemo(() => {
     const query = normalizeSearch(search);
     const filtered = baseRows.filter((row) => {
+      // Class filter
       if (classFilter !== 'ALL' && row.snapshot.assetClass !== classFilter) {
         return false;
       }
+      // Sector filter
       if (sectorFilter !== 'ALL') {
         if ((row.sector?.trim() ?? '') !== sectorFilter) return false;
       }
+      // Search filter
       if (query.length > 0) {
         const haystack = normalizeSearch(
           [row.snapshot.ticker, row.name ?? '', row.sector ?? ''].join(' '),
         );
         if (!haystack.includes(query)) return false;
+      }
+      // Ceiling status filter
+      if (ceilingFilter !== 'ALL') {
+        const status = row.snapshot.valuation.status;
+        if (ceilingFilter === 'BELOW_CEILING' && status !== 'BELOW_CEILING') {
+          return false;
+        }
+        if (ceilingFilter === 'NEAR_CEILING' && status !== 'NEAR_CEILING') {
+          return false;
+        }
+        if (ceilingFilter === 'ABOVE_CEILING' && status !== 'ABOVE_CEILING') {
+          return false;
+        }
+        if (ceilingFilter === 'DCA_NEUTRAL' && status !== 'DCA_NEUTRAL') {
+          return false;
+        }
+      }
+      // Has/Has no goal filter
+      const hasGoal = new Decimal(row.snapshot.goalTargetAmount).gt(0);
+      if (goalFilter === 'HAS_GOAL' && !hasGoal) {
+        return false;
+      }
+      if (goalFilter === 'WITHOUT_GOAL' && hasGoal) {
+        return false;
       }
       return true;
     });
@@ -339,33 +391,106 @@ export function WalletPage() {
     return [...filtered].sort((a, b) => {
       let diff = 0;
       if (sortBy === 'marketValue') {
-        diff = compareDescDecimal(a.snapshot.marketValue, b.snapshot.marketValue);
+        diff = compareDecimal(a.snapshot.marketValue, b.snapshot.marketValue, sortDirection);
       } else if (sortBy === 'actualWeightPct') {
-        diff = compareDescDecimal(
+        diff = compareDecimal(
           a.snapshot.actualWeightPct,
           b.snapshot.actualWeightPct,
+          sortDirection,
         );
       } else if (sortBy === 'goalProgressPct') {
-        diff = compareDescDecimal(
+        diff = compareDecimal(
           a.snapshot.goalProgressPct,
           b.snapshot.goalProgressPct,
+          sortDirection,
+        );
+      } else if (sortBy === 'yoc') {
+        diff = compareDecimal(
+          a.snapshot.yieldOnCostPct,
+          b.snapshot.yieldOnCostPct,
+          sortDirection,
+        );
+      } else if (sortBy === 'unrealizedPnL') {
+        diff = compareDecimal(
+          a.snapshot.unrealizedPnL,
+          b.snapshot.unrealizedPnL,
+          sortDirection,
+        );
+      } else if (sortBy === 'distanceToGoal') {
+        // Distance to goal = remainingToGoalAmount (positive = not reached goal)
+        diff = compareDecimal(
+          a.snapshot.remainingToGoalAmount,
+          b.snapshot.remainingToGoalAmount,
+          sortDirection,
         );
       }
       if (diff !== 0) return diff;
-      return a.snapshot.ticker.localeCompare(b.snapshot.ticker, 'pt-BR');
+      const tickerCmp = a.snapshot.ticker.localeCompare(
+        b.snapshot.ticker,
+        'pt-BR',
+      );
+      if (sortBy === 'ticker') {
+        return sortDirection === 'asc' ? tickerCmp : -tickerCmp;
+      }
+      return tickerCmp;
     });
-  }, [baseRows, classFilter, sectorFilter, search, sortBy]);
+  }, [
+    baseRows,
+    classFilter,
+    sectorFilter,
+    search,
+    sortBy,
+    sortDirection,
+    ceilingFilter,
+    goalFilter,
+  ]);
 
   const hasActiveFilters =
     search.trim().length > 0 ||
     classFilter !== 'ALL' ||
-    sectorFilter !== 'ALL';
+    sectorFilter !== 'ALL' ||
+    ceilingFilter !== 'ALL' ||
+    goalFilter !== 'ALL';
 
   const clearFilters = React.useCallback(() => {
     setSearch('');
     setClassFilter('ALL');
     setSectorFilter('ALL');
+    setCeilingFilter('ALL');
+    setGoalFilter('ALL');
   }, []);
+
+  const toggleSortDirection = React.useCallback(() => {
+    setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+  }, []);
+
+  const subtotalInfo = React.useMemo(() => {
+    if (!hasActiveFilters || !visibleRows.length) return null;
+
+    const totalValue = visibleRows.reduce(
+      (sum, row) => sum.plus(new Decimal(row.snapshot.marketValue)),
+      new Decimal(0),
+    );
+
+    const totalDividends12m = visibleRows.reduce(
+      (sum, row) => sum.plus(new Decimal(row.snapshot.netDividends12m)),
+      new Decimal(0),
+    );
+
+    const walletTotalValue = totalValue;
+    const walletTotalEquity = evaluation ? new Decimal(evaluation.summary.totalEquity) : new Decimal(0);
+
+    const pctOfWallet = walletTotalEquity.gt(0)
+      ? walletTotalValue.div(walletTotalEquity).times(100)
+      : new Decimal(0);
+
+    return {
+      count: visibleRows.length,
+      totalValue: toDecimalString(totalValue),
+      pctOfWallet: toDecimalString(pctOfWallet),
+      totalDividends12m: toDecimalString(totalDividends12m),
+    };
+  }, [hasActiveFilters, visibleRows, evaluation]);
 
   if (portfolio.isLoading && !state) {
     return (
@@ -420,6 +545,45 @@ export function WalletPage() {
       data-testid="wallet-page"
       className="mx-auto w-full max-w-6xl space-y-5"
     >
+      {/* Subtotal bar - shown when filters are active */}
+      {subtotalInfo ? (
+        <div
+          data-testid="wallet-subtotal-bar"
+          className="flex items-center justify-between rounded-lg border border-border bg-popover px-4 py-3"
+        >
+          <div className="text-sm text-foreground">
+            <MoneyValue
+              value={subtotalInfo.totalValue}
+              kind="currency"
+              className="font-semibold"
+            />
+            <span className="text-muted-foreground">
+              {' '}· {subtotalInfo.count} ativos filtrados
+            </span>
+          </div>
+          <div className="flex items-center gap-4 text-sm">
+            <div>
+              <span className="text-muted-foreground">% da Carteira: </span>
+              <MoneyValue
+                value={subtotalInfo.pctOfWallet}
+                kind="percent"
+                className="font-medium text-foreground"
+                minimumFractionDigits={1}
+                maximumFractionDigits={1}
+              />
+            </div>
+            <div>
+              <span className="text-muted-foreground">Proventos 12m: </span>
+              <MoneyValue
+                value={subtotalInfo.totalDividends12m}
+                kind="currency"
+                className="font-medium text-foreground"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">
@@ -519,8 +683,8 @@ export function WalletPage() {
       >
         <div
           role="group"
-          aria-label="Layout de visualização da carteira"
-          className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
+          aria-label="Modo de exibição da carteira"
+          className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
         >
           {WALLET_LAYOUTS.map((option) => {
             const active = layout === option.id;
@@ -563,7 +727,11 @@ export function WalletPage() {
               Colunas visíveis
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-64 space-y-2">
+          <PopoverContent
+            align="end"
+            data-testid="wallet-columns-popover"
+            className="z-[70] w-64 space-y-2 border border-border bg-surface text-foreground shadow-xl"
+          >
             <p className="text-sm font-semibold text-foreground">
               Colunas e detalhes visíveis
             </p>
@@ -571,7 +739,8 @@ export function WalletPage() {
               {WALLET_COLUMNS.map((column) => {
                 const checkboxId = `wallet-column-${column.key}`;
                 const isEssential = experienceMode === 'essential';
-                const disabled = isEssential && ESSENTIAL_HIDDEN_COLUMNS.includes(column.key);
+                const disabled =
+                  isEssential && ESSENTIAL_HIDDEN_COLUMNS.includes(column.key);
                 return (
                   <div key={column.key} className="flex items-center gap-2">
                     <Checkbox
@@ -585,7 +754,9 @@ export function WalletPage() {
                       htmlFor={checkboxId}
                       className={cn(
                         'text-xs text-foreground',
-                        disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                        disabled
+                          ? 'cursor-not-allowed opacity-60'
+                          : 'cursor-pointer',
                       )}
                     >
                       {column.label}
@@ -601,24 +772,26 @@ export function WalletPage() {
             </div>
 
             {experienceMode === 'complete' ? (
-              <div className="pt-1 border-t border-border/50">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <div className="border-t border-border/50 pt-1">
+                <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                   Personalização rápida
                 </p>
-                <div className="flex flex-wrap gap-1 mt-1">
+                <div className="mt-1 flex flex-wrap gap-1">
                   {[
                     { id: 'essential', label: 'Essencial' },
                     { id: 'intermediate', label: 'Padrão' },
                     { id: 'complete', label: 'Tudo' },
                   ].map((preset) => {
-                    const columns = COLUMN_PRESETS.get(preset.id as 'essential' | 'intermediate' | 'complete')!;
+                    const columns = COLUMN_PRESETS.get(
+                      preset.id as 'essential' | 'intermediate' | 'complete',
+                    )!;
                     return (
                       <button
                         key={preset.id}
                         type="button"
                         data-testid={`wallet-columns-preset-${preset.id}`}
                         onClick={() => applyColumnPreset(columns)}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors border border-border/60 bg-surface text-foreground hover:bg-surface-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border/60 bg-surface px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
                       >
                         {preset.label}
                       </button>
@@ -636,8 +809,8 @@ export function WalletPage() {
         aria-label="Filtros e ordenação da carteira"
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
       >
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <div className="relative min-w-0 sm:w-64">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative min-w-0 sm:w-56">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -656,62 +829,231 @@ export function WalletPage() {
             />
           </div>
 
-          <div>
-            <label htmlFor="wallet-class-filter" className="sr-only">
-              Filtrar por classe de ativo
-            </label>
-            <select
-              id="wallet-class-filter"
-              data-testid="wallet-class-filter"
-              aria-label="Filtrar por classe de ativo"
-              value={classFilter}
-              onChange={(event) =>
-                setClassFilter(event.target.value as WalletClassFilter)
-              }
-              className={selectClass}
-            >
-              <option value="ALL">Todas as classes</option>
-              {ALL_ASSET_CLASSES.map((assetClass) => (
-                <option key={assetClass} value={assetClass}>
-                  {ASSET_CLASS_LABELS[assetClass]}
-                </option>
-              ))}
-            </select>
+          {/* Mobile collapsible secondary filters */}
+          <div className="sm:hidden">
+            <details className="group">
+              <summary
+                className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-within:ring-[3px] focus-within:ring-ring/50"
+                data-testid="wallet-mobile-filters-toggle"
+              >
+                <span>Filtros (</span>
+                <span className="font-semibold tabular-nums">
+                  {[
+                    classFilter !== 'ALL',
+                    sectorFilter !== 'ALL',
+                    ceilingFilter !== 'ALL',
+                    goalFilter !== 'ALL',
+                  ].filter(Boolean).length}
+                </span>
+                <span>)</span>
+                <ChevronDown
+                  className="size-3.5 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="mt-2 space-y-2 pb-2">
+                <div>
+                  <label htmlFor="wallet-class-filter-mobile" className="sr-only">
+                    Filtrar por classe de ativo
+                  </label>
+                  <select
+                    id="wallet-class-filter-mobile"
+                    data-testid="wallet-class-filter-mobile"
+                    aria-label="Filtrar por classe de ativo"
+                    value={classFilter}
+                    onChange={(event) =>
+                      setClassFilter(event.target.value as WalletClassFilter)
+                    }
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Todas as classes</option>
+                    {ALL_ASSET_CLASSES.map((assetClass) => (
+                      <option key={assetClass} value={assetClass}>
+                        {ASSET_CLASS_LABELS[assetClass]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="wallet-sector-filter-mobile" className="sr-only">
+                    Filtrar por setor
+                  </label>
+                  <select
+                    id="wallet-sector-filter-mobile"
+                    data-testid="wallet-sector-filter-mobile"
+                    aria-label="Filtrar por setor"
+                    value={sectorFilter}
+                    onChange={(event) => setSectorFilter(event.target.value)}
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Todos os setores</option>
+                    {sectorOptions.map((sector) => (
+                      <option key={sector} value={sector}>
+                        {sector}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="wallet-ceiling-filter-mobile" className="sr-only">
+                    Filtrar por status vs teto
+                  </label>
+                  <select
+                    id="wallet-ceiling-filter-mobile"
+                    data-testid="wallet-ceiling-filter-mobile"
+                    aria-label="Filtrar por status vs teto"
+                    value={ceilingFilter}
+                    onChange={(event) =>
+                      setCeilingFilter(event.target.value as WalletCeilingFilter)
+                    }
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Status vs. Teto: Todos</option>
+                    <option value="BELOW_CEILING">Abaixo do Teto</option>
+                    <option value="NEAR_CEILING">No Limite</option>
+                    <option value="ABOVE_CEILING">Acima do Teto</option>
+                    <option value="DCA_NEUTRAL">Modo DCA</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="wallet-goal-filter-mobile" className="sr-only">
+                    Filtrar por ativos com meta
+                  </label>
+                  <select
+                    id="wallet-goal-filter-mobile"
+                    data-testid="wallet-goal-filter-mobile"
+                    aria-label="Filtrar por ativos com meta"
+                    value={goalFilter}
+                    onChange={(event) =>
+                      setGoalFilter(event.target.value as WalletGoalFilter)
+                    }
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Meta: Todos</option>
+                    <option value="HAS_GOAL">Com meta</option>
+                    <option value="WITHOUT_GOAL">Sem meta</option>
+                  </select>
+                </div>
+
+                {hasActiveFilters ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearFilters}
+                  >
+                    <X aria-hidden="true" className="size-3.5" />
+                    Limpar filtros
+                  </Button>
+                ) : null}
+              </div>
+            </details>
           </div>
 
-          <div>
-            <label htmlFor="wallet-sector-filter" className="sr-only">
-              Filtrar por setor
-            </label>
-            <select
-              id="wallet-sector-filter"
-              data-testid="wallet-sector-filter"
-              aria-label="Filtrar por setor"
-              value={sectorFilter}
-              onChange={(event) => setSectorFilter(event.target.value)}
-              className={selectClass}
-            >
-              <option value="ALL">Todos os setores</option>
-              {sectorOptions.map((sector) => (
-                <option key={sector} value={sector}>
-                  {sector}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Desktop always-expanded secondary filters */}
+          <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+            <div>
+              <label htmlFor="wallet-class-filter" className="sr-only">
+                Filtrar por classe de ativo
+              </label>
+              <select
+                id="wallet-class-filter"
+                data-testid="wallet-class-filter"
+                aria-label="Filtrar por classe de ativo"
+                value={classFilter}
+                onChange={(event) =>
+                  setClassFilter(event.target.value as WalletClassFilter)
+                }
+                className={selectClass}
+              >
+                <option value="ALL">Todas as classes</option>
+                {ALL_ASSET_CLASSES.map((assetClass) => (
+                  <option key={assetClass} value={assetClass}>
+                    {ASSET_CLASS_LABELS[assetClass]}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          {hasActiveFilters ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              data-testid="wallet-clear-filters-btn"
-              onClick={clearFilters}
-            >
-              <X aria-hidden="true" className="size-3.5" />
-              Limpar filtros
-            </Button>
-          ) : null}
+            <div>
+              <label htmlFor="wallet-sector-filter" className="sr-only">
+                Filtrar por setor
+              </label>
+              <select
+                id="wallet-sector-filter"
+                data-testid="wallet-sector-filter"
+                aria-label="Filtrar por setor"
+                value={sectorFilter}
+                onChange={(event) => setSectorFilter(event.target.value)}
+                className={selectClass}
+              >
+                <option value="ALL">Todos os setores</option>
+                {sectorOptions.map((sector) => (
+                  <option key={sector} value={sector}>
+                    {sector}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="wallet-ceiling-filter" className="sr-only">
+                Filtrar por status vs. preço teto
+              </label>
+              <select
+                id="wallet-ceiling-filter"
+                data-testid="wallet-ceiling-filter"
+                aria-label="Filtrar por status vs. preço teto"
+                value={ceilingFilter}
+                onChange={(event) =>
+                  setCeilingFilter(event.target.value as WalletCeilingFilter)
+                }
+                className={selectClass}
+              >
+                <option value="ALL">Status vs. Teto: Todos</option>
+                <option value="BELOW_CEILING">Abaixo do Teto</option>
+                <option value="NEAR_CEILING">No Limite</option>
+                <option value="ABOVE_CEILING">Acima do Teto</option>
+                <option value="DCA_NEUTRAL">Modo DCA</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="wallet-goal-filter" className="sr-only">
+                Filtrar por meta
+              </label>
+              <select
+                id="wallet-goal-filter"
+                data-testid="wallet-goal-filter"
+                aria-label="Filtrar por meta"
+                value={goalFilter}
+                onChange={(event) =>
+                  setGoalFilter(event.target.value as WalletGoalFilter)
+                }
+                className={selectClass}
+              >
+                <option value="ALL">Meta: Todos</option>
+                <option value="HAS_GOAL">Com meta</option>
+                <option value="WITHOUT_GOAL">Sem meta</option>
+              </select>
+            </div>
+
+            {hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid="wallet-clear-filters-btn"
+                onClick={clearFilters}
+              >
+                <X aria-hidden="true" className="size-3.5" />
+                Limpar filtros
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -733,9 +1075,65 @@ export function WalletPage() {
             <option value="ticker">Ticker (A-Z)</option>
             <option value="actualWeightPct">Peso atual</option>
             <option value="goalProgressPct">Progresso da meta</option>
+            <option value="yoc">YoC</option>
+            <option value="unrealizedPnL">Lucro/Prejuízo</option>
+            <option value="distanceToGoal">Distância da meta</option>
           </select>
+          <button
+            type="button"
+            data-testid="wallet-sort-direction-toggle"
+            onClick={toggleSortDirection}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors',
+              sortDirection === 'asc'
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground hover:text-foreground',
+            )}
+            aria-label={sortDirection === 'asc' ? 'Ordenar decrescente' : 'Ordenar crescente'}
+          >
+            {sortDirection === 'asc' ? (
+              <ChevronUp className="size-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="size-3.5" aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
+
+      {ceilingFilter !== 'ALL' || goalFilter !== 'ALL' ? (
+        <div
+          role="region"
+          aria-label="Filtros adicionais vs teto e meta"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {ceilingFilter !== 'ALL' ? (
+            <Badge
+              variant="secondary"
+              data-testid="wallet-ceiling-filter-badge"
+              className="text-xs"
+            >
+              {STATUS_BADGE_CONFIG[
+                ceilingFilter === 'BELOW_CEILING'
+                  ? 'BELOW_CEILING'
+                  : ceilingFilter === 'NEAR_CEILING'
+                    ? 'NEAR_CEILING'
+                    : ceilingFilter === 'ABOVE_CEILING'
+                      ? 'ABOVE_CEILING'
+                      : 'DCA_NEUTRAL'
+              ].label}
+            </Badge>
+          ) : null}
+          {goalFilter !== 'ALL' ? (
+            <Badge
+              variant="secondary"
+              data-testid="wallet-goal-filter-badge"
+              className="text-xs"
+            >
+              {goalFilter === 'HAS_GOAL' ? 'Com meta' : 'Sem meta'}
+            </Badge>
+          ) : null}
+        </div>
+      ) : null}
 
       {visibleRows.length === 0 ? (
         <div
@@ -762,9 +1160,9 @@ export function WalletPage() {
         <div
           data-testid="wallet-list"
           data-layout="table"
-          className="overflow-x-auto rounded-xl border border-border bg-surface"
+          className="overflow-x-auto min-w-full rounded-xl border border-border bg-popover"
         >
-          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+          <table className="w-full min-w-max border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-border text-[11px] text-muted-foreground">
                 <th scope="col" className="px-3 py-2.5 font-medium">
@@ -826,7 +1224,7 @@ export function WalletPage() {
                 <tr
                   key={snapshot.assetId}
                   data-testid={`wallet-asset-row-${snapshot.ticker}`}
-                  className="border-b border-border-subtle last:border-b-0 hover:bg-surface-muted/40"
+                  className="border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
                 >
                   <td className="px-3 py-2.5">
                     <Link
@@ -867,7 +1265,10 @@ export function WalletPage() {
                     <td className="px-3 py-2.5 text-right">
                       <MoneyValue
                         value={snapshot.currentPrice}
-                        sensitive={false}
+                        sensitive={
+                          snapshot.assetClass === 'FIXED_INCOME' ||
+                          snapshot.assetClass === 'FUND'
+                        }
                       />
                     </td>
                   ) : null}
@@ -956,7 +1357,7 @@ export function WalletPage() {
                 key={snapshot.assetId}
                 href={`/ativos/${encodeURIComponent(snapshot.ticker)}`}
                 data-testid={`wallet-asset-row-${snapshot.ticker}`}
-                className="block min-w-0 rounded-xl border border-border bg-surface p-3 transition-colors outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="block min-w-0 rounded-xl border border-border bg-popover p-3 transition-colors outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -1020,7 +1421,10 @@ export function WalletPage() {
                       <dd>
                         <MoneyValue
                           value={snapshot.currentPrice}
-                          sensitive={false}
+                          sensitive={
+                            snapshot.assetClass === 'FIXED_INCOME' ||
+                            snapshot.assetClass === 'FUND'
+                          }
                         />
                       </dd>
                     </div>
@@ -1129,7 +1533,7 @@ export function WalletPage() {
                 key={snapshot.assetId}
                 href={`/ativos/${encodeURIComponent(snapshot.ticker)}`}
                 data-testid={`wallet-asset-row-${snapshot.ticker}`}
-                className="block min-w-0 rounded-xl border border-border bg-surface p-4 transition-colors outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="block min-w-0 rounded-xl border border-border bg-popover p-4 transition-colors outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -1202,7 +1606,10 @@ export function WalletPage() {
                       <MoneyValue
                         value={snapshot.currentPrice}
                         kind="currency"
-                        sensitive={false}
+                        sensitive={
+                          snapshot.assetClass === 'FIXED_INCOME' ||
+                          snapshot.assetClass === 'FUND'
+                        }
                         className="font-medium text-foreground"
                       />
                     </div>

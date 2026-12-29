@@ -23,6 +23,7 @@ import {
   IPCA_LAG_NOTE,
   buildDailyCurve,
   buildDailyEquityCurve,
+  computeMaxDrawdownPct,
 } from '@/lib/finance';
 import {
   createDemoMarketContext,
@@ -791,7 +792,56 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
       },
     });
     expect(sub.metrics.twrPct).toBe('20.00');
+    expect(sub.metrics.maxDrawdownPct).toBe('0.00');
     expect(sub.metrics.mwrReason).toBe('OK');
     expect(sub.metrics.mwrSimpleReturnPct).toBe('20.00');
+  });
+
+  it('computes maxDrawdownPct for monotone, drawdown+recovery, and empty series', () => {
+    // Empty series -> 0.00
+    expect(computeMaxDrawdownPct([])).toBe('0.00');
+    // Monotone rising series -> 0.00
+    expect(computeMaxDrawdownPct(['100.0000', '105.0000', '105.0000', '112.5000'])).toBe('0.00');
+    // Drawdown followed by full recovery -> captures worst peak-to-trough (-10.00%)
+    expect(
+      computeMaxDrawdownPct(['100.0000', '120.0000', '108.0000', '115.0000', '130.0000']),
+    ).toBe('-10.00');
+    // Multiple drawdowns -> captures deepest (-15.00% from 120 to 102)
+    expect(
+      computeMaxDrawdownPct(['100.0000', '110.0000', '104.5000', '120.0000', '102.0000', '118.0000']),
+    ).toBe('-15.00');
+    // Drop to zero -> -100.00; all-zero series -> 0.00
+    expect(computeMaxDrawdownPct(['100.0000', '50.0000', '0.0000'])).toBe('-100.00');
+    expect(computeMaxDrawdownPct(['0.0000', '0.0000'])).toBe('0.00');
+
+    // End-to-end via buildDailyEquityCurve with drop & recovery
+    const asset = makeAsset({ ticker: 'VOLA3', id: asAssetId('asset-vola') });
+    const state = makeState({
+      assets: [asset],
+      orders: [order('o1', asset.id, '2026-01-01', 'BUY', '10', '10.00')],
+      cashLedger: [
+        cash('c1', '2026-01-01', 'DEPOSIT', '100.00'),
+        cash('c2', '2026-01-01', 'BUY_DEBIT', '100.00'),
+      ],
+    });
+    const curve = buildDailyEquityCurve(state, undefined, {
+      asOfDate: asCivilDate('2026-01-04'),
+      historyByTicker: {
+        VOLA3: history('VOLA3', [
+          ['2026-01-01', '10.00'],
+          ['2026-01-02', '12.00'],
+          ['2026-01-03', '11.49'], // -4.25% from 12.00
+          ['2026-01-04', '13.00'], // full recovery
+        ]),
+      },
+    });
+    expect(curve.metrics.maxDrawdownPct).toBe('-4.25');
+    expect(curve.metrics.twrPct).toBe('30.00');
+
+    // Empty portfolio state -> 0.00
+    const emptyCurve = buildDailyEquityCurve(makeState(), undefined, {
+      asOfDate: asCivilDate('2026-01-10'),
+    });
+    expect(emptyCurve.metrics.maxDrawdownPct).toBe('0.00');
   });
 });

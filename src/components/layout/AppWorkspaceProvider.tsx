@@ -207,7 +207,12 @@ export function AppWorkspaceProvider({
     portfolio.switchMode('demo');
   }, [portfolio]);
 
+  const [isResettingDemo, setIsResettingDemo] = React.useState(false);
+  const isResettingDemoRef = React.useRef(false);
+
   const exitDemoMode = React.useCallback(() => {
+    isResettingDemoRef.current = false;
+    setIsResettingDemo(false);
     if (typeof window !== 'undefined') {
       try {
         window.sessionStorage.removeItem(DEMO_SESSION_KEY);
@@ -223,10 +228,9 @@ export function AppWorkspaceProvider({
     portfolio.switchMode('user');
   }, [portfolio]);
 
-  const [isResettingDemo, setIsResettingDemo] = React.useState(false);
-
   const handleResetDemo = React.useCallback(async () => {
-    if (!portfolio.isDemoMode || isResettingDemo) return;
+    if (!portfolio.isDemoMode || isResettingDemoRef.current) return;
+    isResettingDemoRef.current = true;
     setIsResettingDemo(true);
     try {
       const restored = await portfolio.resetDemo();
@@ -235,10 +239,13 @@ export function AppWorkspaceProvider({
       } else {
         toast.error('Não foi possível resetar os dados do Modo Demo.');
       }
+    } catch {
+      toast.error('Não foi possível resetar os dados do Modo Demo.');
     } finally {
+      isResettingDemoRef.current = false;
       setIsResettingDemo(false);
     }
-  }, [isResettingDemo, portfolio]);
+  }, [portfolio]);
 
   const handleExportBackup = React.useCallback(async () => {
     const exported = await portfolio.exportBackup();
@@ -310,7 +317,7 @@ export function AppWorkspaceProvider({
         demoMode={portfolio.isDemoMode}
         onExitDemo={exitDemoMode}
         onResetDemo={() => void handleResetDemo()}
-        isResettingDemo={isResettingDemo}
+        isResettingDemo={portfolio.isDemoMode && isResettingDemo}
         macro={market.macro}
         macroLoading={market.isLoading}
         backupStatus={shellBackupStatus}

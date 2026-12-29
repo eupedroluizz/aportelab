@@ -98,6 +98,19 @@ interface FixedIncomeFormState {
   tesouroCode: string;
 }
 
+const TESOURO_SUBTYPES = ['TESOURO_SELIC', 'TESOURO_IPCA', 'TESOURO_PREFIXADO', 'TESOURO_RENDA_MAIS', 'TESOURO_EDUCA_MAIS'] as const;
+
+// Tesouro Direto selector state
+type TesouroOption = { code: string; title: string };
+
+const STATIC_TESOURO_OPTIONS: readonly TesouroOption[] = [
+  { code: 'TESOURO_SELIC_2029', title: 'Tesouro Selic 2029' },
+  { code: 'TESOURO_IPCA_2029', title: 'Tesouro IPCA+ 2029' },
+  { code: 'TESOURO_IPCA_2035', title: 'Tesouro IPCA+ 2035' },
+  { code: 'TESOURO_PREFIXADO_2028', title: 'Tesouro Prefixado 2028' },
+  { code: 'TESOURO_RENDA_MAIS_2065', title: 'Tesouro RendA+ Aposentadoria Extra 2065' },
+];
+
 const TAX_EXEMPT_SUBTYPES: ReadonlyArray<
   import('@/lib/domain/types').FixedIncomeSubType
 > = ['LCI', 'LCA', 'CRI', 'CRA', 'DEBENTURE_INCENTIVADA'];
@@ -159,6 +172,49 @@ export function AddAssetDialog({
     tesouroCode: '',
   });
 
+  // Tesouro Direto selector state
+  const [tesouroOptions, setTesouroOptions] = React.useState<TesouroOption[]>([]);
+  const [isTesouroLoading, setIsTesouroLoading] = React.useState(false);
+
+  // Fetch Tesouro options when open, Fixed Income + Tesouro subtype, and NOT in Demo Mode
+  React.useEffect(() => {
+    const isTesouroType = TESOURO_SUBTYPES.includes(
+      fixedIncomeState.subType as (typeof TESOURO_SUBTYPES)[number],
+    );
+    if (!open || assetClass !== 'FIXED_INCOME' || portfolio.isDemoMode || !isTesouroType) {
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      setIsTesouroLoading(true);
+      try {
+        const res = await fetch('/api/market/fixed-income');
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          records?: Record<string, { title: string }>;
+        };
+        if (!cancelled && data?.records) {
+          const options = Object.entries(data.records).map(([code, rec]) => ({
+            code,
+            title: rec.title,
+          }));
+          setTesouroOptions(options);
+        }
+      } catch {
+        // Fallback: keep static offline options
+      } finally {
+        if (!cancelled) {
+          setIsTesouroLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, assetClass, portfolio.isDemoMode, fixedIncomeState.subType]);
+
   // Fund form state
   const [fundCnpj, setFundCnpj] = React.useState('');
   const [fundTaxRegime, setFundTaxRegime] = React.useState<'LONG_TERM' | 'SHORT_TERM' | 'EQUITY_FUND' | 'PGBL' | 'VGBL'>('LONG_TERM');
@@ -194,6 +250,7 @@ export function AddAssetDialog({
       manualUnitPrice: '',
       tesouroCode: '',
     });
+    setTesouroOptions([]);
     setFundCnpj('');
     setFundTaxRegime('LONG_TERM');
     setFundHasComeCotas(false);
@@ -916,17 +973,90 @@ export function AddAssetDialog({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="add-fi-tesouro-code">Código Tesouro (opcional)</Label>
-                  <Input
-                    id="add-fi-tesouro-code"
-                    data-testid="add-fi-tesouro-code"
-                    value={fixedIncomeState.tesouroCode}
-                    onChange={(event) =>
-                      setFixedIncomeState(prev => ({ ...prev, tesouroCode: event.target.value }))
-                    }
-                    placeholder="Ex.: TESOURO_SELIC_2029"
-                    maxLength={64}
-                  />
+                  {isTesouroLoading ? (
+                    <div className="h-9 w-full rounded-md border border-input bg-surface px-3 text-sm text-muted-foreground animate-pulse">
+                      Carregando títulos do Tesouro Direto...
+                    </div>
+                  ) : (
+                    (() => {
+                      const availableTesouroOptions =
+                        !portfolio.isDemoMode && tesouroOptions.length > 0
+                          ? tesouroOptions
+                          : STATIC_TESOURO_OPTIONS;
+                      const isKnownOption = availableTesouroOptions.some(
+                        (opt) => opt.code === fixedIncomeState.tesouroCode,
+                      );
+                      const selectValue = isKnownOption
+                        ? fixedIncomeState.tesouroCode
+                        : '';
+                      return (
+                        <>
+                          <Label htmlFor="add-fi-tesouro-selector">
+                            Tesouro Direto
+                            <span className="ml-1 text-xs text-muted-foreground">
+                              (opcional)
+                            </span>
+                          </Label>
+                          <div className="space-y-2">
+                            <select
+                              id="add-fi-tesouro-selector"
+                              data-testid="add-fi-tesouro-selector"
+                              className={selectClass}
+                              value={selectValue}
+                              onChange={(event) => {
+                                const code = event.target.value;
+                                setFixedIncomeState((prev) => ({
+                                  ...prev,
+                                  tesouroCode: code,
+                                  subType: code.startsWith('TESOURO_')
+                                    ? code.includes('SELIC')
+                                      ? 'TESOURO_SELIC'
+                                      : code.includes('IPCA')
+                                        ? 'TESOURO_IPCA'
+                                        : code.includes('RENDA_MAIS') ||
+                                            code.includes('APOSENTADORIA')
+                                          ? 'TESOURO_RENDA_MAIS'
+                                          : code.includes('EDUCA_MAIS')
+                                            ? 'TESOURO_EDUCA_MAIS'
+                                            : 'TESOURO_PREFIXADO'
+                                    : prev.subType,
+                                }));
+                              }}
+                            >
+                              <option value="">Outro (digitar código)</option>
+                              {availableTesouroOptions.map((opt) => (
+                                <option key={opt.code} value={opt.code}>
+                                  {opt.title}
+                                </option>
+                              ))}
+                            </select>
+                            {!isKnownOption ? (
+                              <Input
+                                id="add-fi-tesouro-custom"
+                                data-testid="add-fi-tesouro-custom"
+                                placeholder="Ex.: TESOURO_SELIC_2029"
+                                value={fixedIncomeState.tesouroCode}
+                                onChange={(event) =>
+                                  setFixedIncomeState((prev) => ({
+                                    ...prev,
+                                    tesouroCode: event.target.value
+                                      .toUpperCase()
+                                      .replace(/\s+/g, '_'),
+                                  }))
+                                }
+                              />
+                            ) : null}
+                            <div className="text-xs text-muted-foreground">
+                              Código:{' '}
+                              <code className="rounded bg-muted px-1">
+                                {fixedIncomeState.tesouroCode || '—'}
+                              </code>
+                            </div>
+                          </div>
+                        </>
+                      );
+                    })()
+                  )}
                 </div>
               </div>
 

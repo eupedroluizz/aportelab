@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { AlertTriangle, Plus } from 'lucide-react';
 
 import { AllocationComparisonChart } from '@/components/charts/AllocationComparisonChart';
 import { GoalDeficitBarChart } from '@/components/charts/GoalDeficitBarChart';
@@ -29,8 +30,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import type { HomeGoalDisplay, UiPreferences } from '@/lib/domain/types';
-import { AlertTriangle, Plus } from 'lucide-react';
-
 import { PositionsTable } from './PositionsTable';
 
 const HOME_GOAL_DISPLAY_OPTIONS: readonly {

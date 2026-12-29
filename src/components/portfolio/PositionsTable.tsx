@@ -27,7 +27,15 @@ export interface PositionsTableProps {
 }
 
 type HoldingFilter = 'ALL' | 'HELD' | 'ZERO';
-type PositionClassFilter = 'ALL' | 'STOCK' | 'FII' | 'ETF' | 'BDR' | 'OTHER';
+type PositionClassFilter =
+  | 'ALL'
+  | 'STOCK'
+  | 'FII'
+  | 'ETF'
+  | 'BDR'
+  | 'FIXED_INCOME'
+  | 'FUND'
+  | 'OTHER';
 type PositionSortKey =
   | 'ticker'
   | 'marketValue'
@@ -35,7 +43,6 @@ type PositionSortKey =
   | 'actualWeightPct';
 
 const OTHER_ASSET_CLASSES: readonly AssetClass[] = [
-  'FIXED_INCOME',
   'INTERNATIONAL',
   'CRYPTO',
 ];
@@ -220,6 +227,8 @@ export function PositionsTable({
             <option value="FII">FIIs</option>
             <option value="ETF">ETFs</option>
             <option value="BDR">BDRs</option>
+            <option value="FIXED_INCOME">Renda Fixa</option>
+            <option value="FUND">Fundo</option>
             <option value="OTHER">Outras</option>
           </select>
         </div>
@@ -346,7 +355,10 @@ export function PositionsTable({
                       <MoneyValue
                         value={position.currentPrice}
                         kind="currency"
-                        sensitive={false}
+                        sensitive={
+                          position.assetClass === 'FIXED_INCOME' ||
+                          position.assetClass === 'FUND'
+                        }
                         className="font-medium text-foreground"
                       />
                     </div>
@@ -504,7 +516,10 @@ export function PositionsTable({
                       <MoneyValue
                         value={position.currentPrice}
                         kind="currency"
-                        sensitive={false}
+                        sensitive={
+                          position.assetClass === 'FIXED_INCOME' ||
+                          position.assetClass === 'FUND'
+                        }
                       />
                     </td>
                     <td className="px-3 py-2.5 text-right">

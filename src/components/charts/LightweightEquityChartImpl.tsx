@@ -124,12 +124,27 @@ export function LightweightEquityChartImpl({
       localization: {
         locale: 'pt-BR',
         priceFormatter: (price: number) => {
-          const isNarrow = container.clientWidth > 0 && container.clientWidth < 420;
+          const isNarrowContainer =
+            container.clientWidth > 0 && container.clientWidth < 420;
+          const equityValues = prepared.map((p) => p.equity);
+          const maxEquity =
+            equityValues.length > 0
+              ? equityValues.reduce((a, b) => Math.max(a, b), -Infinity)
+              : 0;
+          const minEquity =
+            equityValues.length > 0
+              ? equityValues.reduce((a, b) => Math.min(a, b), Infinity)
+              : 0;
+          const equityRange = maxEquity - minEquity;
+          const isNarrowRange = maxEquity > 0 && equityRange / maxEquity < 0.05;
+          const useDetailed = isNarrowRange || isNarrowContainer;
           if (effectiveView === 'equity') {
-            if (zenMode) return isNarrow ? '•••' : 'R$ •••••';
-            return formatCompactCurrency(price);
+            if (zenMode) return isNarrowContainer ? '•••' : 'R$ •••••';
+            return useDetailed
+              ? formatCompactCurrency(price, { maximumFractionDigits: 2 })
+              : formatCompactCurrency(price);
           }
-          return price.toFixed(isNarrow ? 0 : 1);
+          return price.toFixed(useDetailed ? 2 : isNarrowContainer ? 0 : 1);
         },
       },
     });

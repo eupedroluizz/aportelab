@@ -355,6 +355,8 @@ const RAW_ETFS: ReadonlyArray<readonly [string, string, string]> = [
   ['CRPT11', 'Empiricus Teva Criptomoedas Top 20', 'ETF Cripto'],
   ['USTK11', 'Investo US Tech', 'ETF Internacional (EUA)'],
   ['MILL11', 'Investo US Millennials', 'ETF Temático'],
+  ['AUVP11', 'BTG Teva AUVP Fundamentos', 'ETF Ações Brasil'],
+  ['AUPO11', 'BTG Teva AUVP Renda Fixa', 'ETF Renda Fixa'],
 ];
 
 const RAW_BDRS: ReadonlyArray<readonly [string, string, string]> = [

@@ -47,6 +47,26 @@ describe('B3 Catalog Seed', () => {
       const hit = searchB3Catalog(B3_CATALOG_SEED, ticker);
       expect(hit[0]?.ticker).toBe(ticker);
     }
+
+    // Popular ETFs must be classified strictly as ETF (never FII)
+    for (const ticker of [
+      'AUVP11',
+      'AUPO11',
+      'ACWI11',
+      'CHIP11',
+      'EURP11',
+      'XINA11',
+      'GOLD11',
+      'WRLD11',
+      'SPXI11',
+      'IVVB11',
+      'SMAL11',
+      'NASD11',
+    ]) {
+      const hit = searchB3Catalog(B3_CATALOG_SEED, ticker);
+      expect(hit[0]?.ticker).toBe(ticker);
+      expect(hit[0]?.assetClass).toBe('ETF');
+    }
   });
 });
 
@@ -93,9 +113,11 @@ describe('Glossary domain contract', () => {
     'come_cotas',
     'importacao_b3',
     'cnpj_fundo',
+    'max_drawdown',
+    'concentracao_carteira',
   ];
 
-  it('defines all 41 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 43 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 
