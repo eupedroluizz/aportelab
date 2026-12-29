@@ -1,5 +1,8 @@
-import { normalizeB3Ticker } from '@/lib/domain/constants';
-import { B3TickerSchema } from '@/lib/domain/schemas';
+import { z } from 'zod';
+import {
+  normalizeB3Ticker,
+} from '@/lib/domain/constants';
+import { B3TickerSchema, TickerSymbolSchema } from '@/lib/domain/schemas';
 import { getQuote } from '@/lib/market/service';
 import {
   CDN_CACHE_QUOTE,
@@ -13,25 +16,46 @@ export const dynamic = 'force-dynamic';
 
 const EVENT = 'market.api.quote';
 
+const AllowedMarket = z.enum(['B3', 'US', 'CRYPTO']);
+const DEFAULT_MARKET: 'B3' | 'US' | 'CRYPTO' = 'B3';
+
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ ticker: string }> },
 ): Promise<Response> {
   const startedAt = Date.now();
   try {
     const { ticker: rawTicker } = await context.params;
-    const normalized = normalizeB3Ticker(rawTicker ?? '');
-    const parsed = B3TickerSchema.safeParse(normalized);
+    const url = new URL(request.url);
+    const marketParam = url.searchParams.get('market') ?? String(DEFAULT_MARKET);
+    const marketResult = AllowedMarket.safeParse(marketParam);
+    if (!marketResult.success) {
+      return validationErrorResponse(
+        EVENT,
+        'INVALID_MARKET',
+        'market must be B3, US, or CRYPTO',
+        startedAt,
+      );
+    }
+    const market: 'B3' | 'US' | 'CRYPTO' = marketResult.data;
+
+    const raw = rawTicker ?? '';
+    const normalized =
+      market === 'B3' ? normalizeB3Ticker(raw) : raw.trim().toUpperCase();
+    const schema = market === 'B3' ? B3TickerSchema : TickerSymbolSchema;
+    const parsed = schema.safeParse(normalized);
     if (!parsed.success) {
       return validationErrorResponse(
         EVENT,
         'INVALID_TICKER',
-        'Invalid B3 ticker',
+        market === 'B3' ? 'Invalid B3 ticker' : 'Invalid ticker symbol',
         startedAt,
       );
     }
-    const quote = await getQuote(normalized);
-    logRequest(EVENT, 200, startedAt);
+    const quote = market === 'B3'
+      ? await getQuote(normalized)
+      : await getQuote(normalized, { market });
+    logRequest(EVENT, 200, startedAt, { market });
     return jsonResponse(quote, CDN_CACHE_QUOTE);
   } catch (error) {
     return handleRouteError(EVENT, error, startedAt);

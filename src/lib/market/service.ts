@@ -9,9 +9,10 @@
 
 import {
   MAX_BATCH_QUOTES_TICKERS,
+  MARKET_FETCH_TIMEOUT_MS,
   normalizeB3Ticker,
 } from '@/lib/domain/constants';
-import { B3TickerSchema } from '@/lib/domain/schemas';
+import { B3TickerSchema, TickerSymbolSchema } from '@/lib/domain/schemas';
 import type {
   AssetHistorySeries,
   DataFreshnessMeta,
@@ -23,10 +24,12 @@ import type {
   MarketQuotesMap,
 } from '@/lib/market/contracts';
 import type {
+  AssetCurrency,
   CivilDate,
   DecimalString,
   TickerSymbol,
 } from '@/lib/domain/types';
+import { D, ZERO } from '@/lib/finance/decimal';
 import { fetchUsdBrl } from './providers/awesomeapi';
 import {
   annualizeDailyBcbRate,
@@ -35,6 +38,11 @@ import {
   fetchBrasilApiTaxas,
   fetchIbgeIpcaFallback,
 } from './providers/bcb-sgs';
+import {
+  getCoinGeckoQuote,
+  getYahooCryptoFallbackHistory,
+  getYahooCryptoFallbackQuote,
+} from './providers/coingecko';
 import { getBrapiHistory, getBrapiQuote } from './providers/brapi';
 import { logStructured, summarizeError } from './providers/logging';
 import {
@@ -48,8 +56,10 @@ import {
 } from './providers/snapshot-cdn';
 import {
   getYahooHistory,
-  getYahooQuote,
+  getYahooHistoryUs,
   getYahooIndexIndicator,
+  getYahooQuote,
+  getYahooQuoteUs,
   type HistoryRange,
 } from './providers/yahoo';
 
@@ -91,6 +101,7 @@ export class MarketDataUnavailableError extends MarketServiceError {
 export interface MarketServiceOptions {
   fetchImpl?: typeof fetch;
   now?: Date;
+  market?: 'B3' | 'US' | 'CRYPTO';
 }
 
 let lastMacroSnapshot: MacroSnapshot | null = null;
@@ -105,15 +116,18 @@ export function resetMarketServiceCacheForTests(): void {
   lastHistories.clear();
 }
 
-function validateTicker(raw: string): string {
+function validateTicker(raw: string, market: 'B3' | 'US' | 'CRYPTO' = 'B3'): string {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
     throw new MarketValidationError('Ticker is required');
   }
-  const normalized = normalizeB3Ticker(trimmed);
-  const parsed = B3TickerSchema.safeParse(normalized);
+  const normalized = market === 'B3' ? normalizeB3Ticker(trimmed) : trimmed.toUpperCase();
+  const schema = market === 'B3' ? B3TickerSchema : TickerSymbolSchema;
+  const parsed = schema.safeParse(normalized);
   if (!parsed.success) {
-    throw new MarketValidationError('Invalid B3 ticker');
+    throw new MarketValidationError(
+      market === 'B3' ? 'Invalid B3 ticker' : 'Invalid ticker symbol',
+    );
   }
   return normalized;
 }
@@ -552,15 +566,48 @@ export async function getMacroSnapshot(
 
 /**
  * Quote cascade: Yahoo -> brapi.dev (concurrency=1) -> ETL snapshot/cache.
+ * Supports market=B3 (default), market=US (Yahoo without .SA), market=CRYPTO
+ * (CoinGecko -> Yahoo <SYM>-BRL/<SYM>-USD fallback).
  */
 export async function getQuote(
   ticker: string,
   options: MarketServiceOptions = {},
 ): Promise<MarketQuote> {
-  const normalized = validateTicker(ticker);
+  const market = options.market ?? 'B3';
+  const normalized = validateTicker(ticker, market);
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? new Date();
 
+  if (market === 'US') {
+    try {
+      const quote = await getYahooQuoteUs(normalized, { now });
+      lastQuotes.set(normalized, quote);
+      return quote;
+    } catch (error) {
+      logStructured('warn', 'market.quote.yahoo_us_failed', {
+        ticker: normalized,
+        reason: summarizeError(error),
+      });
+    }
+    throw new MarketDataUnavailableError(
+      `Market data unavailable for ${normalized}`,
+    );
+  }
+
+  if (market === 'CRYPTO') {
+    const quote =
+      (await getCoinGeckoQuote(normalized, 'BRL', { fetchImpl, now })) ??
+      (await getYahooCryptoFallbackQuote(normalized, 'BRL', { now }));
+    if (quote) {
+      lastQuotes.set(normalized, quote);
+      return quote;
+    }
+    throw new MarketDataUnavailableError(
+      `Crypto data unavailable for ${normalized}`,
+    );
+  }
+
+  // market === 'B3'
   try {
     const quote = await getYahooQuote(normalized, { now });
     lastQuotes.set(normalized, quote);
@@ -624,14 +671,17 @@ export async function getQuote(
   );
 }
 
-export function normalizeAndValidateBatch(tickers: string[]): string[] {
+export function normalizeAndValidateBatch(
+  tickers: string[],
+  market: 'B3' | 'US' | 'CRYPTO' = 'B3',
+): string[] {
   const unique = new Set<string>();
   for (const raw of tickers) {
     const trimmed = raw.trim();
     if (trimmed.length === 0) {
       continue;
     }
-    unique.add(validateTicker(trimmed));
+    unique.add(validateTicker(trimmed, market));
   }
   const sorted = Array.from(unique).sort((a, b) => a.localeCompare(b));
   if (sorted.length === 0) {
@@ -652,7 +702,8 @@ export async function getQuotesBatch(
   tickers: string[],
   options: MarketServiceOptions = {},
 ): Promise<MarketQuotesMap> {
-  const normalized = normalizeAndValidateBatch(tickers);
+  const market = options.market ?? 'B3';
+  const normalized = normalizeAndValidateBatch(tickers, market);
   const settled = await Promise.allSettled(
     normalized.map((ticker) => getQuote(ticker, options)),
   );
@@ -668,13 +719,16 @@ export async function getQuotesBatch(
 
 /**
  * Historical daily series cascade: Yahoo -> brapi (<= 3mo) -> cache.
+ * Supports market=B3 (default), market=US (Yahoo without .SA), market=CRYPTO
+ * (Yahoo <SYM>-BRL -> fallback <SYM>-USD).
  */
 export async function getAssetHistory(
   ticker: string,
   range: HistoryRange,
   options: MarketServiceOptions = {},
 ): Promise<AssetHistorySeries> {
-  const normalized = validateTicker(ticker);
+  const market = options.market ?? 'B3';
+  const normalized = validateTicker(ticker, market);
   if (!isHistoryRange(range)) {
     throw new MarketValidationError(
       `Invalid history range. Allowed: ${HISTORY_RANGES.join(', ')}`,
@@ -684,6 +738,38 @@ export async function getAssetHistory(
   const now = options.now ?? new Date();
   const cacheKey = `${normalized}:${range}`;
 
+  if (market === 'US') {
+    try {
+      const history = await getYahooHistoryUs(normalized, range, { now });
+      lastHistories.set(cacheKey, history);
+      return history;
+    } catch (error) {
+      logStructured('warn', 'market.history.yahoo_us_failed', {
+        ticker: normalized,
+        range,
+        reason: summarizeError(error),
+      });
+    }
+    throw new MarketDataUnavailableError(
+      `History unavailable for ${normalized} (${range})`,
+    );
+  }
+
+  if (market === 'CRYPTO') {
+    const fallback =
+      (await getYahooCryptoFallbackHistory(normalized, range, { now })) ??
+      null;
+    if (fallback) {
+      const { series, usedSymbol } = fallback;
+      lastHistories.set(cacheKey, series);
+      return series;
+    }
+    throw new MarketDataUnavailableError(
+      `History unavailable for ${normalized} (${range})`,
+    );
+  }
+
+  // market === 'B3'
   try {
     const history = await getYahooHistory(normalized, range, { now });
     lastHistories.set(cacheKey, history);

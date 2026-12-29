@@ -23,8 +23,8 @@ export const dynamic = 'force-dynamic';
 
 const EVENT = 'market.api.macro_series';
 
-const ALLOWED_SERIES = new Set(['cdi', 'ipca', 'ibov'] as const);
-type AllowedMacroSeries = 'cdi' | 'ipca' | 'ibov';
+const ALLOWED_SERIES = new Set(['cdi', 'ipca', 'ibov', 'usdbrl'] as const);
+type AllowedMacroSeries = 'cdi' | 'ipca' | 'ibov' | 'usdbrl';
 
 function isAllowedSeries(value: string): value is AllowedMacroSeries {
   return (ALLOWED_SERIES as ReadonlySet<string>).has(value);
@@ -90,6 +90,23 @@ export async function GET(
         );
         label = 'IBGE SIDRA 1737 (IPCA mensal)';
       }
+    } else if (series === 'usdbrl') {
+      // USD/BRL daily via Yahoo BRL=X with fallback BCB SGS 1 PTAX.
+      try {
+        points = await getYahooIndexHistory('USDBRL', range, { now });
+        label = 'Yahoo Finance (BRL=X diário)';
+      } catch {
+        const ptaxPoints = await fetchBcbSeries({
+          series: '1',
+          startDate,
+          endDate,
+          now,
+        });
+        points = ptaxPoints.filter(
+          (point) => point.date >= startDate && point.date <= endDate,
+        );
+        label = 'BCB SGS 1 (PTAX diário)';
+      }
     } else {
       points = await getYahooIndexHistory('IBOV', range, { now });
       label = 'Yahoo Finance (^BVSP diário)';
@@ -125,7 +142,7 @@ export async function GET(
         range,
         points,
         freshness: {
-          source: series === 'ibov' ? 'LIVE_YAHOO' : 'CACHE_EDGE',
+          source: series === 'ibov' || series === 'usdbrl' ? 'LIVE_YAHOO' : 'CACHE_EDGE',
           fetchedAt: now.toISOString(),
           referenceDate: latest?.date ?? endDate,
           isStale: false,

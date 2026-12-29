@@ -308,7 +308,10 @@ export function evaluatePortfolio(
     let quote: MarketQuote | undefined;
     let fiiCvm: FiiCvmRecord | undefined;
     let currentPrice: Decimal | null = null;
-    let marketValue: Decimal;
+    let marketValue: Decimal = ZERO;
+    let nativePrice: Decimal | null = null;
+    let nativeCurrentValue: Decimal = ZERO;
+    let fxRateUsed: Decimal | null = null;
 
     if (asset.assetClass === 'FIXED_INCOME' && asset.fixedIncomeSpec) {
       const fi: FixedIncomeValuationResult = evaluateFixedIncomeFromState({
@@ -337,12 +340,61 @@ export function evaluatePortfolio(
       fiiCvm =
         market?.fiiCvm?.[asset.ticker] ?? market?.fiiCvm?.[pos.activeTicker];
 
-      currentPrice =
+      const quotePrice =
         quote?.price !== undefined && D(quote.price).gt(ZERO)
           ? D(quote.price)
           : null;
-      marketValue =
-        currentPrice !== null ? pos.qty.times(currentPrice) : pos.fiscalCostBasis;
+
+      const isUsdAsset =
+        asset.currency === 'USD' || quote?.currency === 'USD';
+
+      if (quotePrice !== null) {
+        nativePrice = quotePrice;
+        nativeCurrentValue = pos.qty.times(quotePrice);
+
+        if (isUsdAsset) {
+          // Resolve USD -> BRL fx rate in strict order:
+          // 1. market?.macro?.usdBrl?.value (if > 0)
+          // 2. quote?.fxUsdBrl (if > 0)
+          // 3. fxRateToBrl from last order of the asset with fxRateToBrl > 0
+          // 4. No factual rate -> defensive factor 1, never invent
+          let fxRate: Decimal | null = null;
+          const macroUsdBrl = market?.macro?.usdBrl?.value;
+          if (macroUsdBrl && D(macroUsdBrl).gt(ZERO)) {
+            fxRate = D(macroUsdBrl);
+          }
+          if (!fxRate && quote?.fxUsdBrl && D(quote.fxUsdBrl).gt(ZERO)) {
+            fxRate = D(quote.fxUsdBrl);
+          }
+          if (!fxRate) {
+            const assetOrders = state.orders
+              .filter((o) => o.assetId === asset.id && o.fxRateToBrl)
+              .sort((a, b) => compareCivilDates(a.date, b.date));
+            const lastOrder = assetOrders[assetOrders.length - 1];
+            if (lastOrder && D(lastOrder.fxRateToBrl!).gt(ZERO)) {
+              fxRate = D(lastOrder.fxRateToBrl!);
+            }
+          }
+
+          if (fxRate) {
+            fxRateUsed = fxRate;
+            currentPrice = quotePrice.times(fxRate);
+            marketValue = pos.qty.times(currentPrice);
+          } else {
+            // Defensive factor 1: never invent an fx rate.
+            currentPrice = quotePrice;
+            marketValue = nativeCurrentValue;
+          }
+        } else {
+          currentPrice = quotePrice;
+          marketValue = pos.qty.times(currentPrice);
+          nativeCurrentValue = marketValue;
+        }
+      } else {
+        currentPrice = null;
+        marketValue = pos.fiscalCostBasis;
+        nativeCurrentValue = marketValue;
+      }
     }
 
     const valuation = evaluateAssetValuation({
@@ -361,8 +413,12 @@ export function evaluatePortfolio(
     return {
       asset,
       pos,
+      quote,
       currentPrice,
       marketValue,
+      nativePrice,
+      nativeCurrentValue,
+      fxRateUsed,
       valuation,
     };
   });
@@ -417,7 +473,17 @@ export function evaluatePortfolio(
   let totalGoalAchieved = ZERO;
 
   for (const item of evaluatedAssets) {
-    const { asset, pos, currentPrice, marketValue, valuation } = item;
+    const {
+      asset,
+      pos,
+      quote,
+      currentPrice,
+      marketValue,
+      nativePrice,
+      nativeCurrentValue,
+      fxRateUsed,
+      valuation,
+    } = item;
 
     const returns = computeAssetTotalReturn({
       marketValue,
@@ -528,10 +594,12 @@ export function evaluatePortfolio(
       netExternalCostBasis: roundMoney(pos.netExternalCostBasis),
       currentPrice: currentPrice !== null ? roundMoney(currentPrice) : null,
       marketValue: roundMoney(marketValue),
-      currency: asset.currency ?? 'BRL',
-      nativePrice: currentPrice !== null ? roundMoney(currentPrice) : null,
-      nativeCurrentValue: roundMoney(marketValue),
-      fxRateUsed: null,
+      currency:
+        asset.currency ?? (quote?.currency === 'USD' ? 'USD' : 'BRL'),
+      nativePrice:
+        nativePrice !== null ? roundMoney(nativePrice) : null,
+      nativeCurrentValue: roundMoney(nativeCurrentValue),
+      fxRateUsed: fxRateUsed !== null ? toDecimalString(fxRateUsed) : null,
       unrealizedPnL: roundMoney(returns.unrealizedPnL),
       unrealizedPnLPct:
         returns.unrealizedPnLPct !== null
