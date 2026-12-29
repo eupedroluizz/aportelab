@@ -1,13 +1,20 @@
 {
-  "generatedAt": "2026-12-29T00:14:02.777Z",
+  "generatedAt": "2026-12-29T21:52:24.518Z",
   "source": "cdn",
-  "count": 1333,
+  "count": 1373,
   "items": [
     {
       "ticker": "A1MD34",
       "name": "AMD Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Semicondutores (EUA)"
+      "sector": "Semicondutores (EUA)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "AADA39",
+      "name": "21SHARES CARDANO ETP",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "AAGR11",
@@ -28,10 +35,26 @@
       "sector": "Health Services"
     },
     {
+      "ticker": "AAPL",
+      "name": "Apple Inc.",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Tecnologia (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "AAPL34",
       "name": "Apple Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Tecnologia (EUA)"
+      "sector": "Tecnologia (EUA)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "AAVE",
+      "name": "Aave",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "aave"
     },
     {
       "ticker": "AAZQ11",
@@ -49,7 +72,8 @@
       "ticker": "ABCB4",
       "name": "Banco ABC Brasil PN",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "ABCP11",
@@ -61,7 +85,8 @@
       "ticker": "ABEV3",
       "name": "Ambev ON",
       "assetClass": "STOCK",
-      "sector": "Bebidas"
+      "sector": "Bebidas",
+      "currency": "BRL"
     },
     {
       "ticker": "ABTC11",
@@ -91,23 +116,20 @@
       "ticker": "ACWI11",
       "name": "Trend ETF MSCI ACWI",
       "assetClass": "ETF",
-      "sector": "ETF Global"
+      "sector": "ETF Global",
+      "currency": "BRL"
     },
     {
-      "ticker": "ACWX39",
-      "name": "ISHARES MSCI ACWI EX U.S. ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
+      "ticker": "ADA",
+      "name": "Cardano",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "cardano"
     },
     {
       "ticker": "ADBE34",
       "name": "ADBE34",
-      "assetClass": "BDR",
-      "sector": "Technology Services"
-    },
-    {
-      "ticker": "ADPR34",
-      "name": "ADPR34",
       "assetClass": "BDR",
       "sector": "Technology Services"
     },
@@ -139,7 +161,8 @@
       "ticker": "AFHI11",
       "name": "AF Invest CRI FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "AFLT3",
@@ -150,7 +173,7 @@
     {
       "ticker": "AGGX11",
       "name": "TREND US BND",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -163,7 +186,8 @@
       "ticker": "AGRO3",
       "name": "BrasilAgro ON",
       "assetClass": "STOCK",
-      "sector": "Agronegócio"
+      "sector": "Agronegócio",
+      "currency": "BRL"
     },
     {
       "ticker": "AGRX11",
@@ -193,7 +217,8 @@
       "ticker": "AJFI11",
       "name": "AJ Malls FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "ALLD3",
@@ -202,10 +227,17 @@
       "sector": "Technology Services"
     },
     {
+      "ticker": "ALMI11",
+      "name": "FII TORRE AL",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "ALOS3",
       "name": "Allos ON",
       "assetClass": "STOCK",
-      "sector": "Shoppings e Imóveis"
+      "sector": "Shoppings e Imóveis",
+      "currency": "BRL"
     },
     {
       "ticker": "ALPA3",
@@ -217,7 +249,8 @@
       "ticker": "ALPA4",
       "name": "Alpargatas PN",
       "assetClass": "STOCK",
-      "sector": "Calçados e Vestuário"
+      "sector": "Calçados e Vestuário",
+      "currency": "BRL"
     },
     {
       "ticker": "ALPK3",
@@ -235,7 +268,8 @@
       "ticker": "ALUP11",
       "name": "Alupar Unit",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "ALUP3",
@@ -259,7 +293,14 @@
       "ticker": "ALZR11",
       "name": "Alianza Trust Renda Imobiliária FII",
       "assetClass": "FII",
-      "sector": "FII Híbrido / Renda Urbana"
+      "sector": "FII Híbrido / Renda Urbana",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "AMAB11",
+      "name": "BTGP AMAB",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "AMAR3",
@@ -274,22 +315,24 @@
       "sector": "Retail Trade"
     },
     {
-      "ticker": "AMGN34",
-      "name": "AMGN34",
-      "assetClass": "BDR",
-      "sector": "Health Technology"
-    },
-    {
       "ticker": "AMOB3",
       "name": "AUTOMOB PARTICIPAÇÕES S.A.",
       "assetClass": "STOCK",
       "sector": "Retail Trade"
     },
     {
+      "ticker": "AMZN",
+      "name": "Amazon.com Inc.",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Consumo e Nuvem (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "AMZO34",
       "name": "Amazon.com Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Consumo e Nuvem (EUA)"
+      "sector": "Consumo e Nuvem (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "ANGV39",
@@ -301,7 +344,8 @@
       "ticker": "ANIM3",
       "name": "Ânima Educação ON",
       "assetClass": "STOCK",
-      "sector": "Educação"
+      "sector": "Educação",
+      "currency": "BRL"
     },
     {
       "ticker": "ANTH34",
@@ -312,6 +356,12 @@
     {
       "ticker": "APTO11",
       "name": "FII VINCI AP",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "APXR11",
+      "name": "FII APXR",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -343,7 +393,8 @@
       "ticker": "ARML3",
       "name": "Armac ON",
       "assetClass": "STOCK",
-      "sector": "Locação de Equipamentos"
+      "sector": "Locação de Equipamentos",
+      "currency": "BRL"
     },
     {
       "ticker": "ARMT34",
@@ -367,7 +418,8 @@
       "ticker": "ARRI11",
       "name": "Átrio Reit Recebíveis FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "ARTE11",
@@ -385,7 +437,8 @@
       "ticker": "ASAI3",
       "name": "Assaí Atacadista ON",
       "assetClass": "STOCK",
-      "sector": "Varejo Alimentar"
+      "sector": "Varejo Alimentar",
+      "currency": "BRL"
     },
     {
       "ticker": "ASML34",
@@ -425,15 +478,17 @@
     },
     {
       "ticker": "AUPO11",
-      "name": "BTGP AUPO",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "name": "BTG Teva AUVP Renda Fixa",
+      "assetClass": "ETF",
+      "sector": "ETF Renda Fixa",
+      "currency": "BRL"
     },
     {
       "ticker": "AURA33",
       "name": "Aura Minerals BDR",
       "assetClass": "STOCK",
-      "sector": "Mineração"
+      "sector": "Mineração",
+      "currency": "BRL"
     },
     {
       "ticker": "AURB11",
@@ -445,7 +500,8 @@
       "ticker": "AURE3",
       "name": "Auren Energia ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "AURO11",
@@ -455,21 +511,44 @@
     },
     {
       "ticker": "AUVP11",
-      "name": "BTGTEVA AUVP",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "name": "BTG Teva AUVP Fundamentos",
+      "assetClass": "ETF",
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "AVAX",
+      "name": "Avalanche",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "avalanche-2"
+    },
+    {
+      "ticker": "AVGO",
+      "name": "Broadcom Inc.",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Semicondutores (EUA)",
+      "currency": "USD"
     },
     {
       "ticker": "AVGO34",
       "name": "Broadcom Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Semicondutores (EUA)"
+      "sector": "Semicondutores (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "AVLL3",
       "name": "ALPHAVILLE S.A.",
       "assetClass": "STOCK",
       "sector": "Finance"
+    },
+    {
+      "ticker": "AVUR11",
+      "name": "FII AVUR",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "AWII34",
@@ -535,25 +614,29 @@
       "ticker": "AZUL4",
       "name": "Azul PN",
       "assetClass": "STOCK",
-      "sector": "Transporte Aéreo"
+      "sector": "Transporte Aéreo",
+      "currency": "BRL"
     },
     {
       "ticker": "AZZA3",
       "name": "Azzas 2154 ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "B3SA3",
       "name": "B3 ON",
       "assetClass": "STOCK",
-      "sector": "Serviços Financeiros"
+      "sector": "Serviços Financeiros",
+      "currency": "BRL"
     },
     {
       "ticker": "B5P211",
       "name": "It Now IMA-B5 P2",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa IPCA Curto"
+      "sector": "ETF Renda Fixa IPCA Curto",
+      "currency": "BRL"
     },
     {
       "ticker": "BAAX39",
@@ -565,7 +648,8 @@
       "ticker": "BABA34",
       "name": "Alibaba Group BDR",
       "assetClass": "BDR",
-      "sector": "E-commerce (China)"
+      "sector": "E-commerce (China)",
+      "currency": "BRL"
     },
     {
       "ticker": "BACW39",
@@ -606,20 +690,21 @@
     {
       "ticker": "BANX11",
       "name": "TREND LF S1",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "assetClass": "ETF",
+      "sector": "ETF"
+    },
+    {
+      "ticker": "BAOR39",
+      "name": "ISHARES CORE 60/40 BALANCED ALLOCATION ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "BARI11",
       "name": "Barigui Rendimentos Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
-    },
-    {
-      "ticker": "BARY39",
-      "name": "ISHARES FUTURE AI & TECH ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "BAUH4",
@@ -637,19 +722,22 @@
       "ticker": "BBAS3",
       "name": "Banco do Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "BBDC3",
       "name": "Bradesco ON",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "BBDC4",
       "name": "Bradesco PN",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "BBEU39",
@@ -667,12 +755,19 @@
       "ticker": "BBGO11",
       "name": "BB Crédito Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "BBIG11",
       "name": "FII BBIG",
       "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BBIL39",
+      "name": "JPMORGAN BETABUILDERS INTERNATIONAL EQUITY ETF",
+      "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
     {
@@ -709,7 +804,8 @@
       "ticker": "BBSE3",
       "name": "BB Seguridade ON",
       "assetClass": "STOCK",
-      "sector": "Seguros"
+      "sector": "Seguros",
+      "currency": "BRL"
     },
     {
       "ticker": "BBUG39",
@@ -733,7 +829,8 @@
       "ticker": "BCFF11",
       "name": "BTG Pactual Fundo de Fundos FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
+      "sector": "FII FoF",
+      "currency": "BRL"
     },
     {
       "ticker": "BCHI39",
@@ -781,7 +878,8 @@
       "ticker": "BCRI11",
       "name": "Banestes Recebíveis Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "BCTE39",
@@ -811,7 +909,8 @@
       "ticker": "BDIF11",
       "name": "BTG Pactual Dívida Infra FI-Infra",
       "assetClass": "FII",
-      "sector": "FI-Infra"
+      "sector": "FI-Infra",
+      "currency": "BRL"
     },
     {
       "ticker": "BDIV11",
@@ -835,7 +934,8 @@
       "ticker": "BDRX11",
       "name": "It Now BDRX",
       "assetClass": "ETF",
-      "sector": "ETF Internacional"
+      "sector": "ETF Internacional",
+      "currency": "BRL"
     },
     {
       "ticker": "BDVD39",
@@ -865,7 +965,8 @@
       "ticker": "BEEF3",
       "name": "Minerva Foods ON",
       "assetClass": "STOCK",
-      "sector": "Alimentos"
+      "sector": "Alimentos",
+      "currency": "BRL"
     },
     {
       "ticker": "BEEM39",
@@ -925,7 +1026,8 @@
       "ticker": "BERK34",
       "name": "Berkshire Hathaway BDR",
       "assetClass": "BDR",
-      "sector": "Holdings Financeiras (EUA)"
+      "sector": "Holdings Financeiras (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "BEST11",
@@ -952,6 +1054,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BEWI39",
+      "name": "ISHARES MSCI ITALY ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BEWJ39",
       "name": "ISHARES MSCI JAPAN ETF",
       "assetClass": "BDR",
@@ -960,6 +1068,12 @@
     {
       "ticker": "BEWL39",
       "name": "ISHARES MSCI SWITZERLAND ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BEWN39",
+      "name": "ISHARES MSCI NETHERLANDS ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1002,12 +1116,6 @@
     {
       "ticker": "BEZU39",
       "name": "ISHARES MSCI EUROZONE ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BFLO39",
-      "name": "ISHARES FLOATING RATE BOND ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1060,6 +1168,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BGRB11",
+      "name": "FII BGRB",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "BGRT39",
       "name": "ISHARES GLOBAL REIT ETF",
       "assetClass": "BDR",
@@ -1087,7 +1201,8 @@
       "ticker": "BHIA3",
       "name": "Casas Bahia ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "BHYG39",
@@ -1117,12 +1232,6 @@
       "ticker": "BICE11",
       "name": "FII BRIO CRE",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BICL39",
-      "name": "ISHARES GLOBAL CLEAN ENERGY ETF",
-      "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
     {
@@ -1210,6 +1319,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BIGF39",
+      "name": "ISHARES GLOBAL INFRASTRUCTURE ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BIGO39",
       "name": "ISHARES INTERNATIONAL TREASURY BOND ETF",
       "assetClass": "BDR",
@@ -1230,12 +1345,6 @@
     {
       "ticker": "BIHE39",
       "name": "ISHARES US PHARMACEUTICALS ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BIHF39",
-      "name": "ISHARES U.S. HEALTHCARE PROVIDERS ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1294,6 +1403,12 @@
       "sector": "Health Technology"
     },
     {
+      "ticker": "BIPZ39",
+      "name": "PIMCO BROAD U.S. TIPS INDEX EXCHANGE-TF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BISE11",
       "name": "INFRA BISE",
       "assetClass": "FII",
@@ -1315,7 +1430,8 @@
       "ticker": "BITH11",
       "name": "Hashdex Nasdaq Bitcoin",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
     },
     {
       "ticker": "BITI11",
@@ -1360,12 +1476,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BIXG39",
-      "name": "ISHARES GLOBAL FINANCIALS ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BIXJ39",
       "name": "ISHARES GLOBAL HEALTHCARE ETF",
       "assetClass": "BDR",
@@ -1380,12 +1490,6 @@
     {
       "ticker": "BIXU39",
       "name": "ISHARES CORE MSCI TOTAL INTERNATIONAL STOCK ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BIYC39",
-      "name": "ISHARES US CONSUMER DISCRETIONARY ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1477,7 +1581,8 @@
       "ticker": "BLAU3",
       "name": "Blau Farmacêutica ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "BLBT39",
@@ -1510,12 +1615,6 @@
       "sector": "Fundo Imobiliário"
     },
     {
-      "ticker": "BLPA39",
-      "name": "GLOBAL X MLP ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BLPX39",
       "name": "GLOBAL X MLP & ENERGY INFRASTRUCTURE ETF",
       "assetClass": "BDR",
@@ -1543,7 +1642,8 @@
       "ticker": "BMGB4",
       "name": "Banco BMG PN",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "BMIN4",
@@ -1558,12 +1658,6 @@
       "sector": "Consumer Durables"
     },
     {
-      "ticker": "BMLC11",
-      "name": "FII BMBRC LC",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BMMT11",
       "name": "B INDEX MOME",
       "assetClass": "FII",
@@ -1573,7 +1667,8 @@
       "ticker": "BMOB3",
       "name": "Bemobi Tech ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "BMTU39",
@@ -1586,6 +1681,14 @@
       "name": "BMYB34",
       "assetClass": "BDR",
       "sector": "Health Technology"
+    },
+    {
+      "ticker": "BNB",
+      "name": "BNB",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "binancecoin"
     },
     {
       "ticker": "BNBR3",
@@ -1621,7 +1724,8 @@
       "ticker": "BOAC34",
       "name": "Bank of America BDR",
       "assetClass": "BDR",
-      "sector": "Bancos (EUA)"
+      "sector": "Bancos (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "BOBR4",
@@ -1633,7 +1737,8 @@
       "ticker": "BODB11",
       "name": "Bocaina Infra FI-Infra",
       "assetClass": "FII",
-      "sector": "FI-Infra"
+      "sector": "FI-Infra",
+      "currency": "BRL"
     },
     {
       "ticker": "BODI11",
@@ -1648,12 +1753,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BOEI34",
-      "name": "BOEI34",
-      "assetClass": "BDR",
-      "sector": "Electronic Technology"
-    },
-    {
       "ticker": "BOTZ39",
       "name": "GLOBAL X ROBOTICS & ARTIFICIAL INTELLIGENCE ETF",
       "assetClass": "BDR",
@@ -1663,31 +1762,36 @@
       "ticker": "BOVA11",
       "name": "iShares Ibovespa Fundo de Índice",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "BOVB11",
       "name": "Bradesco Ibovespa Fundo de Índice",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "BOVV11",
       "name": "It Now Ibovespa Fundo de Índice",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "BOVX11",
       "name": "Trend ETF Ibovespa",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "BPAC11",
       "name": "BTG Pactual Unit",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "BPAC3",
@@ -1705,13 +1809,15 @@
       "ticker": "BPAN4",
       "name": "Banco Pan PN",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "BPFF11",
       "name": "Brasil Plural Absoluto FOF FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
+      "sector": "FII FoF",
+      "currency": "BRL"
     },
     {
       "ticker": "BPFV39",
@@ -1744,12 +1850,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BQLT39",
-      "name": "ISHARES AAA - A RATED CORPORATE BOND ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BQUA39",
       "name": "ISHARES MSCI USA QUALITY FACTOR ETF",
       "assetClass": "BDR",
@@ -1777,13 +1877,15 @@
       "ticker": "BRAV3",
       "name": "Brava Energia ON",
       "assetClass": "STOCK",
-      "sector": "Petróleo, Gás e Biocombustíveis"
+      "sector": "Petróleo, Gás e Biocombustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "BRAX11",
       "name": "iShares IBrX-100",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "BRAZ11",
@@ -1801,13 +1903,15 @@
       "ticker": "BRCO11",
       "name": "Bresco Logística FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "BRCR11",
       "name": "BTG Pactual Corporate Office FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "BREW11",
@@ -1819,7 +1923,8 @@
       "ticker": "BRFS3",
       "name": "BRF ON",
       "assetClass": "STOCK",
-      "sector": "Alimentos"
+      "sector": "Alimentos",
+      "currency": "BRL"
     },
     {
       "ticker": "BRFT11",
@@ -1840,6 +1945,13 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BRK-B",
+      "name": "Berkshire Hathaway Inc. (Class B)",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Holdings Financeiras (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "BRKM3",
       "name": "BRASKEM S.A.",
       "assetClass": "STOCK",
@@ -1849,13 +1961,20 @@
       "ticker": "BRKM5",
       "name": "Braskem PNA",
       "assetClass": "STOCK",
-      "sector": "Petroquímicos"
+      "sector": "Petroquímicos",
+      "currency": "BRL"
     },
     {
       "ticker": "BRKM6",
       "name": "BRASKEM S.A.",
       "assetClass": "STOCK",
       "sector": "Process Industries"
+    },
+    {
+      "ticker": "BROB39",
+      "name": "FIRST TRUST NASDAQ AI AND ROBOTICS ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "BROF11",
@@ -1879,7 +1998,8 @@
       "ticker": "BRSR6",
       "name": "Banrisul PNB",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "BRST3",
@@ -1954,12 +2074,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BSRE39",
-      "name": "GLOBAL X SUPERDIVIDEND REIT ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BTAG11",
       "name": "CLASSE ÚNICA DO BTG PACTUAL CRÉDITO A. FIAGRO R. LIMITADA",
       "assetClass": "FII",
@@ -1972,10 +2086,19 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BTC",
+      "name": "Bitcoin",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "bitcoin"
+    },
+    {
       "ticker": "BTCI11",
       "name": "BTG Pactual Crédito Imobiliário FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "BTER11",
@@ -2011,7 +2134,8 @@
       "ticker": "BTLG11",
       "name": "BTG Pactual Logística FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "BTLT39",
@@ -2089,7 +2213,14 @@
       "ticker": "CACR11",
       "name": "Cartesia Recebíveis Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "CALI3",
+      "name": "CONSTRUTORA ADOLPHO LINDENBERG S.A.",
+      "assetClass": "STOCK",
+      "sector": "Industrial Services"
     },
     {
       "ticker": "CAMB3",
@@ -2101,13 +2232,20 @@
       "ticker": "CAML3",
       "name": "Camil Alimentos ON",
       "assetClass": "STOCK",
-      "sector": "Alimentos"
+      "sector": "Alimentos",
+      "currency": "BRL"
     },
     {
       "ticker": "CAON34",
       "name": "CAON34",
       "assetClass": "BDR",
       "sector": "Finance"
+    },
+    {
+      "ticker": "CAPE11",
+      "name": "ISHARES CAP5",
+      "assetClass": "ETF",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "CARE11",
@@ -2125,7 +2263,8 @@
       "ticker": "CASH3",
       "name": "Méliuz ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "CATP34",
@@ -2143,7 +2282,8 @@
       "ticker": "CBAV3",
       "name": "CBA ON",
       "assetClass": "STOCK",
-      "sector": "Mineração e Metalurgia"
+      "sector": "Mineração e Metalurgia",
+      "currency": "BRL"
     },
     {
       "ticker": "CBEE3",
@@ -2161,7 +2301,8 @@
       "ticker": "CCRO3",
       "name": "CCR ON",
       "assetClass": "STOCK",
-      "sector": "Concessões Rodoviárias"
+      "sector": "Concessões Rodoviárias",
+      "currency": "BRL"
     },
     {
       "ticker": "CCTY3",
@@ -2179,13 +2320,15 @@
       "ticker": "CDII11",
       "name": "Sparta Infra CDI FI-Infra",
       "assetClass": "FII",
-      "sector": "FI-Infra"
+      "sector": "FI-Infra",
+      "currency": "BRL"
     },
     {
       "ticker": "CEAB3",
       "name": "C&A Modas ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "CEBR3",
@@ -2220,12 +2363,6 @@
     {
       "ticker": "CEEB5",
       "name": "CIA ELETRICIDADE EST. DA BAHIA - COELBA",
-      "assetClass": "STOCK",
-      "sector": "Utilities"
-    },
-    {
-      "ticker": "CEED3",
-      "name": "CIA ESTADUAL DE DISTRIB ENER ELET-CEEE-D",
       "assetClass": "STOCK",
       "sector": "Utilities"
     },
@@ -2275,7 +2412,8 @@
       "ticker": "CHIP11",
       "name": "Trend ETF Semicondutores",
       "assetClass": "ETF",
-      "sector": "ETF Temático"
+      "sector": "ETF Temático",
+      "currency": "BRL"
     },
     {
       "ticker": "CHME34",
@@ -2284,28 +2422,24 @@
       "sector": "Finance"
     },
     {
-      "ticker": "CHPX39",
-      "name": "GLOBAL X AI SEMICONDUCTOR & QUANTUM ETF",
-      "assetClass": "BDR",
-      "sector": "BDR"
-    },
-    {
       "ticker": "CHVX34",
       "name": "Chevron Corp. BDR",
       "assetClass": "BDR",
-      "sector": "Petróleo e Gás (EUA)"
-    },
-    {
-      "ticker": "CJCT11",
-      "name": "FII CJCTOWER",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "Petróleo e Gás (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "CLIN11",
       "name": "Clave Índices de Preços FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "CLOB11",
+      "name": "BTGP CLOB",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "CLOV34",
@@ -2317,7 +2451,8 @@
       "ticker": "CLSA3",
       "name": "ClearSale ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "CLSC3",
@@ -2353,19 +2488,22 @@
       "ticker": "CMIG3",
       "name": "Cemig ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "CMIG4",
       "name": "Cemig PN",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "CMIN3",
       "name": "CSN Mineração ON",
       "assetClass": "STOCK",
-      "sector": "Mineração"
+      "sector": "Mineração",
+      "currency": "BRL"
     },
     {
       "ticker": "CNES11",
@@ -2383,7 +2521,8 @@
       "ticker": "COCA34",
       "name": "The Coca-Cola Company BDR",
       "assetClass": "BDR",
-      "sector": "Bebidas (EUA)"
+      "sector": "Bebidas (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "COCE3",
@@ -2401,7 +2540,8 @@
       "ticker": "COGN3",
       "name": "Cogna Educação ON",
       "assetClass": "STOCK",
-      "sector": "Educação"
+      "sector": "Educação",
+      "currency": "BRL"
     },
     {
       "ticker": "COIN11",
@@ -2440,10 +2580,18 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "COST",
+      "name": "Costco Wholesale Corporation",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Varejo (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "COST34",
       "name": "Costco Wholesale BDR",
       "assetClass": "BDR",
-      "sector": "Varejo (EUA)"
+      "sector": "Varejo (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "COTY34",
@@ -2467,7 +2615,8 @@
       "ticker": "CPFE3",
       "name": "CPFL Energia ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "CPHG11",
@@ -2479,13 +2628,15 @@
       "ticker": "CPLE3",
       "name": "Copel ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "CPLE6",
       "name": "Copel PNB",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "CPLG11",
@@ -2509,13 +2660,15 @@
       "ticker": "CPSH11",
       "name": "Capitânia Shoppings FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "CPTI11",
       "name": "Capitânia Infra FI-Infra",
       "assetClass": "FII",
-      "sector": "FI-Infra"
+      "sector": "FI-Infra",
+      "currency": "BRL"
     },
     {
       "ticker": "CPTR11",
@@ -2527,7 +2680,8 @@
       "ticker": "CPTS11",
       "name": "Capitânia Securities II FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "CPUR11",
@@ -2545,13 +2699,20 @@
       "ticker": "CRFB3",
       "name": "Carrefour Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Varejo Alimentar"
+      "sector": "Varejo Alimentar",
+      "currency": "BRL"
     },
     {
       "ticker": "CRFF11",
       "name": "FII CX RBRA2",
       "assetClass": "FII",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "CRIN34",
+      "name": "CRIN34",
+      "assetClass": "BDR",
+      "sector": "Retail Trade"
     },
     {
       "ticker": "CRPG5",
@@ -2563,13 +2724,15 @@
       "ticker": "CRPT11",
       "name": "Empiricus Teva Criptomoedas Top 20",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
     },
     {
       "ticker": "CSAN3",
       "name": "Cosan ON",
       "assetClass": "STOCK",
-      "sector": "Energia e Logística"
+      "sector": "Energia e Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "CSCO34",
@@ -2587,13 +2750,15 @@
       "ticker": "CSMG3",
       "name": "Copasa ON",
       "assetClass": "STOCK",
-      "sector": "Saneamento"
+      "sector": "Saneamento",
+      "currency": "BRL"
     },
     {
       "ticker": "CSNA3",
       "name": "CSN ON",
       "assetClass": "STOCK",
-      "sector": "Siderurgia e Metalurgia"
+      "sector": "Siderurgia e Metalurgia",
+      "currency": "BRL"
     },
     {
       "ticker": "CSUD3",
@@ -2638,6 +2803,12 @@
       "sector": "Process Industries"
     },
     {
+      "ticker": "CTSH34",
+      "name": "CTSH34",
+      "assetClass": "BDR",
+      "sector": "Technology Services"
+    },
+    {
       "ticker": "CTXT11",
       "name": "FII C TEXTIL",
       "assetClass": "FII",
@@ -2647,19 +2818,22 @@
       "ticker": "CURY3",
       "name": "Cury Construtora ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "CVBI11",
       "name": "VBI CRI FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "CVCB3",
       "name": "CVC Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Turismo"
+      "sector": "Turismo",
+      "currency": "BRL"
     },
     {
       "ticker": "CVSH34",
@@ -2701,7 +2875,8 @@
       "ticker": "CXSE3",
       "name": "Caixa Seguridade ON",
       "assetClass": "STOCK",
-      "sector": "Seguros"
+      "sector": "Seguros",
+      "currency": "BRL"
     },
     {
       "ticker": "CYCR11",
@@ -2713,7 +2888,8 @@
       "ticker": "CYRE3",
       "name": "Cyrela ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "CYRE4",
@@ -2767,7 +2943,8 @@
       "ticker": "DEBB11",
       "name": "BTG Pactual Teva Debêntures DI",
       "assetClass": "ETF",
-      "sector": "ETF Crédito Privado"
+      "sector": "ETF Crédito Privado",
+      "currency": "BRL"
     },
     {
       "ticker": "DEBX11",
@@ -2803,13 +2980,15 @@
       "ticker": "DESK3",
       "name": "Desktop ON",
       "assetClass": "STOCK",
-      "sector": "Telecomunicações"
+      "sector": "Telecomunicações",
+      "currency": "BRL"
     },
     {
       "ticker": "DEVA11",
       "name": "Devant Recebíveis Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "DEXP3",
@@ -2822,12 +3001,6 @@
       "name": "DEXXOS PARTICIPACOES S.A.",
       "assetClass": "STOCK",
       "sector": "Process Industries"
-    },
-    {
-      "ticker": "DGCO34",
-      "name": "DGCO34",
-      "assetClass": "BDR",
-      "sector": "Retail Trade"
     },
     {
       "ticker": "DHER34",
@@ -2851,25 +3024,29 @@
       "ticker": "DIRR3",
       "name": "Direcional ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "DISB34",
       "name": "The Walt Disney Company BDR",
       "assetClass": "BDR",
-      "sector": "Entretenimento (EUA)"
+      "sector": "Entretenimento (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "DIVD11",
       "name": "It Now IDIV Renda",
       "assetClass": "ETF",
-      "sector": "ETF Dividendos Brasil"
+      "sector": "ETF Dividendos Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "DIVO11",
       "name": "It Now IDIV Fundo de Índice",
       "assetClass": "ETF",
-      "sector": "ETF Dividendos Brasil"
+      "sector": "ETF Dividendos Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "DIVS11",
@@ -2884,10 +3061,12 @@
       "sector": "Distribution Services"
     },
     {
-      "ticker": "DOHL3",
-      "name": "DOHLER S.A.",
-      "assetClass": "STOCK",
-      "sector": "Process Industries"
+      "ticker": "DOGE",
+      "name": "Dogecoin",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "dogecoin"
     },
     {
       "ticker": "DOHL4",
@@ -2916,7 +3095,7 @@
     {
       "ticker": "DOLX11",
       "name": "TREND DOLAR",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2924,6 +3103,14 @@
       "name": "BB ETF OURO",
       "assetClass": "ETF",
       "sector": "ETF"
+    },
+    {
+      "ticker": "DOT",
+      "name": "Polkadot",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "polkadot"
     },
     {
       "ticker": "DOTZ3",
@@ -2950,12 +3137,6 @@
       "sector": "Communications"
     },
     {
-      "ticker": "DUOL34",
-      "name": "DUOL34",
-      "assetClass": "BDR",
-      "sector": "Technology Services"
-    },
-    {
       "ticker": "DVER11",
       "name": "BB ETF DVER",
       "assetClass": "ETF",
@@ -2971,7 +3152,8 @@
       "ticker": "DXCO3",
       "name": "Dexco ON",
       "assetClass": "STOCK",
-      "sector": "Madeira e Materiais"
+      "sector": "Madeira e Materiais",
+      "currency": "BRL"
     },
     {
       "ticker": "EALT3",
@@ -3019,7 +3201,8 @@
       "ticker": "ECOR3",
       "name": "EcoRodovias ON",
       "assetClass": "STOCK",
-      "sector": "Concessões Rodoviárias"
+      "sector": "Concessões Rodoviárias",
+      "currency": "BRL"
     },
     {
       "ticker": "EDEN39",
@@ -3046,10 +3229,17 @@
       "sector": "Fiagro"
     },
     {
+      "ticker": "EGDB11",
+      "name": "FII EGDB",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "EGIE3",
       "name": "Engie Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "EGIS11",
@@ -3091,13 +3281,15 @@
       "ticker": "ELET3",
       "name": "Eletrobras ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "ELET6",
       "name": "Eletrobras PNB",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "EMBJ3",
@@ -3109,7 +3301,8 @@
       "ticker": "EMBR3",
       "name": "Embraer ON",
       "assetClass": "STOCK",
-      "sector": "Aeroespacial e Defesa"
+      "sector": "Aeroespacial e Defesa",
+      "currency": "BRL"
     },
     {
       "ticker": "EMET11",
@@ -3127,13 +3320,15 @@
       "ticker": "ENEV3",
       "name": "Eneva ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "ENGI11",
       "name": "Energisa Unit",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "ENGI3",
@@ -3193,7 +3388,8 @@
       "ticker": "EQTL3",
       "name": "Equatorial Energia ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "ESGB11",
@@ -3214,10 +3410,24 @@
       "sector": "Consumer Durables"
     },
     {
+      "ticker": "ESUD11",
+      "name": "FIP IE II",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "ETER3",
       "name": "ETERNIT S.A.",
       "assetClass": "STOCK",
       "sector": "Non-Energy Minerals"
+    },
+    {
+      "ticker": "ETH",
+      "name": "Ethereum",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "ethereum"
     },
     {
       "ticker": "ETHA39",
@@ -3229,7 +3439,8 @@
       "ticker": "ETHE11",
       "name": "Hashdex Nasdaq Ethereum",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
     },
     {
       "ticker": "ETHY11",
@@ -3259,7 +3470,8 @@
       "ticker": "EURP11",
       "name": "Trend ETF MSCI Europa",
       "assetClass": "ETF",
-      "sector": "ETF Internacional"
+      "sector": "ETF Internacional",
+      "currency": "BRL"
     },
     {
       "ticker": "EVEB31",
@@ -3271,7 +3483,8 @@
       "ticker": "EVEN3",
       "name": "Even Construtora ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "EVTC31",
@@ -3307,19 +3520,27 @@
       "ticker": "EXXO34",
       "name": "Exxon Mobil Corp. BDR",
       "assetClass": "BDR",
-      "sector": "Petróleo e Gás (EUA)"
+      "sector": "Petróleo e Gás (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "EZTC3",
       "name": "EZTEC ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "FAED11",
       "name": "FII ANH EDUC",
       "assetClass": "FII",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "FASL34",
+      "name": "FASL34",
+      "assetClass": "BDR",
+      "sector": "Distribution Services"
     },
     {
       "ticker": "FATN11",
@@ -3367,13 +3588,15 @@
       "ticker": "FESA4",
       "name": "Ferbasa PN",
       "assetClass": "STOCK",
-      "sector": "Siderurgia e Metalurgia"
+      "sector": "Siderurgia e Metalurgia",
+      "currency": "BRL"
     },
     {
       "ticker": "FGAA11",
       "name": "FG/Agro Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "FHER3",
@@ -3409,13 +3632,15 @@
       "ticker": "FIND11",
       "name": "It Now IFNC Financeiro",
       "assetClass": "ETF",
-      "sector": "ETF Setorial Brasil"
+      "sector": "ETF Setorial Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "FIQE3",
       "name": "Unifique ON",
       "assetClass": "STOCK",
-      "sector": "Telecomunicações"
+      "sector": "Telecomunicações",
+      "currency": "BRL"
     },
     {
       "ticker": "FIVN11",
@@ -3427,7 +3652,8 @@
       "ticker": "FIXA11",
       "name": "Mirae Asset Renda Fixa Pré",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa Prefixado"
+      "sector": "ETF Renda Fixa Prefixado",
+      "currency": "BRL"
     },
     {
       "ticker": "FIXX11",
@@ -3457,7 +3683,8 @@
       "ticker": "FLRY3",
       "name": "Fleury ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "FMOF11",
@@ -3502,22 +3729,23 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "FPOR11",
+      "name": "FIP PORT SUD",
+      "assetClass": "FII",
+      "sector": "Finance"
+    },
+    {
       "ticker": "FRAS3",
       "name": "Frasle Mobility ON",
       "assetClass": "STOCK",
-      "sector": "Autopeças"
+      "sector": "Autopeças",
+      "currency": "BRL"
     },
     {
       "ticker": "FSLR34",
       "name": "FSLR34",
       "assetClass": "BDR",
       "sector": "Electronic Technology"
-    },
-    {
-      "ticker": "FSPE11",
-      "name": "FSPE11",
-      "assetClass": "FII",
-      "sector": "Finance"
     },
     {
       "ticker": "FSPY11",
@@ -3571,7 +3799,14 @@
       "ticker": "GARE11",
       "name": "Guardian Real Estate FII",
       "assetClass": "FII",
-      "sector": "FII Logística e Renda Urbana"
+      "sector": "FII Logística e Renda Urbana",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "GATT11",
+      "name": "FII GATT",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "GBIT11",
@@ -3596,6 +3831,12 @@
       "name": "FII GLPG CRI",
       "assetClass": "FII",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "GDBR34",
+      "name": "GDBR34",
+      "assetClass": "BDR",
+      "sector": "Electronic Technology"
     },
     {
       "ticker": "GDIV11",
@@ -3634,12 +3875,6 @@
       "sector": "Utilities"
     },
     {
-      "ticker": "GFDL11",
-      "name": "FII GFDL",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "GFSA3",
       "name": "GAFISA S.A.",
       "assetClass": "STOCK",
@@ -3649,25 +3884,29 @@
       "ticker": "GGBR3",
       "name": "Gerdau ON",
       "assetClass": "STOCK",
-      "sector": "Siderurgia e Metalurgia"
+      "sector": "Siderurgia e Metalurgia",
+      "currency": "BRL"
     },
     {
       "ticker": "GGBR4",
       "name": "Gerdau PN",
       "assetClass": "STOCK",
-      "sector": "Siderurgia e Metalurgia"
+      "sector": "Siderurgia e Metalurgia",
+      "currency": "BRL"
     },
     {
       "ticker": "GGPS3",
       "name": "GPS Participações ON",
       "assetClass": "STOCK",
-      "sector": "Serviços"
+      "sector": "Serviços",
+      "currency": "BRL"
     },
     {
       "ticker": "GGRC11",
       "name": "GGR Covepi Renda FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "GICP11",
@@ -3700,6 +3939,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "GLMP11",
+      "name": "GLPG ENE LMP",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "GLPF11",
       "name": "FII GLPF",
       "assetClass": "FII",
@@ -3709,7 +3954,8 @@
       "ticker": "GMAT3",
       "name": "Grupo Mateus ON",
       "assetClass": "STOCK",
-      "sector": "Varejo Alimentar"
+      "sector": "Varejo Alimentar",
+      "currency": "BRL"
     },
     {
       "ticker": "GMCO34",
@@ -3733,7 +3979,8 @@
       "ticker": "GOAU4",
       "name": "Metalúrgica Gerdau PN",
       "assetClass": "STOCK",
-      "sector": "Siderurgia e Metalurgia"
+      "sector": "Siderurgia e Metalurgia",
+      "currency": "BRL"
     },
     {
       "ticker": "GOEX39",
@@ -3745,13 +3992,15 @@
       "ticker": "GOGL34",
       "name": "Alphabet (Google) Class A BDR",
       "assetClass": "BDR",
-      "sector": "Tecnologia (EUA)"
+      "sector": "Tecnologia (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "GOGL35",
       "name": "Alphabet (Google) Class C BDR",
       "assetClass": "BDR",
-      "sector": "Tecnologia (EUA)"
+      "sector": "Tecnologia (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "GOLB11",
@@ -3763,13 +4012,21 @@
       "ticker": "GOLD11",
       "name": "Trend ETF LBMA Ouro",
       "assetClass": "ETF",
-      "sector": "ETF Commodities"
+      "sector": "ETF Commodities",
+      "currency": "BRL"
     },
     {
       "ticker": "GOLX11",
       "name": "TREND OURO H",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "GOOGL",
+      "name": "Alphabet Inc. (Class A)",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Tecnologia (EUA)",
+      "currency": "USD"
     },
     {
       "ticker": "GOVE11",
@@ -3811,13 +4068,15 @@
       "ticker": "GPUS11",
       "name": "Investo S&P 500 Equal Weight",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "GRND3",
       "name": "Grendene ON",
       "assetClass": "STOCK",
-      "sector": "Calçados e Vestuário"
+      "sector": "Calçados e Vestuário",
+      "currency": "BRL"
     },
     {
       "ticker": "GROP31",
@@ -3871,13 +4130,15 @@
       "ticker": "GTWR11",
       "name": "Green Towers FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "GUAR3",
       "name": "Guararapes Riachuelo ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "GXUS11",
@@ -3895,7 +4156,8 @@
       "ticker": "HABT11",
       "name": "Habitat II FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "HAGA3",
@@ -3919,13 +4181,21 @@
       "ticker": "HAPV3",
       "name": "Hapvida ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "HASH11",
       "name": "Hashdex Nasdaq Crypto Index",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "HBCR11",
+      "name": "FII HBC REN",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "HBOR3",
@@ -3943,13 +4213,8 @@
       "ticker": "HBSA3",
       "name": "Hidrovias do Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Logística"
-    },
-    {
-      "ticker": "HBTS5",
-      "name": "CIA HABITASUL DE PARTICIPACOES",
-      "assetClass": "STOCK",
-      "sector": "Finance"
+      "sector": "Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "HCRI11",
@@ -3961,13 +4226,8 @@
       "ticker": "HCTR11",
       "name": "Hectare CE FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
-    },
-    {
-      "ticker": "HDOF11",
-      "name": "FII HEDGE OF",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "HERT11",
@@ -3985,13 +4245,8 @@
       "ticker": "HFOF11",
       "name": "Hedge TOP FOFII 3 FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
-    },
-    {
-      "ticker": "HGAG11",
-      "name": "HIGH AGRO - FIAGRO - IMOBILIÁRIO RESPONSABILIDADE LIMITADA",
-      "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "FII FoF",
+      "currency": "BRL"
     },
     {
       "ticker": "HGBL11",
@@ -4009,7 +4264,8 @@
       "ticker": "HGBS11",
       "name": "Hedge Brasil Shopping FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "HGCR11",
@@ -4027,25 +4283,29 @@
       "ticker": "HGLG11",
       "name": "Pátria Log (CSHG Logística) FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "HGRE11",
       "name": "Pátria Escritórios (CSHG) FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "HGRU11",
       "name": "Pátria Renda Urbana (CSHG) FII",
       "assetClass": "FII",
-      "sector": "FII Renda Urbana"
+      "sector": "FII Renda Urbana",
+      "currency": "BRL"
     },
     {
       "ticker": "HIGH11",
       "name": "Nu Ibov Smart High Beta",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "HLOG11",
@@ -4069,13 +4329,14 @@
       "ticker": "HOME34",
       "name": "The Home Depot BDR",
       "assetClass": "BDR",
-      "sector": "Varejo (EUA)"
+      "sector": "Varejo (EUA)",
+      "currency": "BRL"
     },
     {
-      "ticker": "HOMS11",
-      "name": "FII HOMS",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "ticker": "HONB34",
+      "name": "HONB34",
+      "assetClass": "BDR",
+      "sector": "Producer Manufacturing"
     },
     {
       "ticker": "HOND34",
@@ -4092,12 +4353,6 @@
     {
       "ticker": "HOSI11",
       "name": "FII HOUSI",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "HPDP11",
-      "name": "FII HEDGEPDP",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4135,13 +4390,15 @@
       "ticker": "HSLG11",
       "name": "HSI Logística FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "HSML11",
       "name": "HSI Malls FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "HTEK11",
@@ -4152,12 +4409,6 @@
     {
       "ticker": "HTMX11",
       "name": "FII HOTEL MX",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "HUCG11",
-      "name": "FII UNIMED C",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4177,7 +4428,8 @@
       "ticker": "HYPE3",
       "name": "Hypera Pharma ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "HYPH11",
@@ -4207,7 +4459,8 @@
       "ticker": "IB5M11",
       "name": "It Now IMA-B5+",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa IPCA Longo"
+      "sector": "ETF Renda Fixa IPCA Longo",
+      "currency": "BRL"
     },
     {
       "ticker": "IBBP11",
@@ -4226,12 +4479,6 @@
       "name": "ISHARES BITCOIN TRUST",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "IBKR34",
-      "name": "IBKR34",
-      "assetClass": "BDR",
-      "sector": "Finance"
     },
     {
       "ticker": "IBMB34",
@@ -4285,7 +4532,8 @@
       "ticker": "IFRA11",
       "name": "Itaú FIC FI-Infra",
       "assetClass": "FII",
-      "sector": "FI-Infra"
+      "sector": "FI-Infra",
+      "currency": "BRL"
     },
     {
       "ticker": "IFRI11",
@@ -4297,7 +4545,8 @@
       "ticker": "IGTI11",
       "name": "Iguatemi Unit",
       "assetClass": "STOCK",
-      "sector": "Shoppings e Imóveis"
+      "sector": "Shoppings e Imóveis",
+      "currency": "BRL"
     },
     {
       "ticker": "IGTI3",
@@ -4315,7 +4564,8 @@
       "ticker": "IMAB11",
       "name": "It Now IMA-B Fundo de Índice",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa IPCA"
+      "sector": "ETF Renda Fixa IPCA",
+      "currency": "BRL"
     },
     {
       "ticker": "IMBB11",
@@ -4327,7 +4577,8 @@
       "ticker": "INBR32",
       "name": "Inter & Co BDR",
       "assetClass": "BDR",
-      "sector": "Bancos Digitais"
+      "sector": "Bancos Digitais",
+      "currency": "BRL"
     },
     {
       "ticker": "INBR34",
@@ -4375,7 +4626,8 @@
       "ticker": "INTB3",
       "name": "Intelbras ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "INTU34",
@@ -4387,19 +4639,22 @@
       "ticker": "IRBR3",
       "name": "IRB(Re) ON",
       "assetClass": "STOCK",
-      "sector": "Seguros"
+      "sector": "Seguros",
+      "currency": "BRL"
     },
     {
       "ticker": "IRDM11",
       "name": "Iridium Recebíveis Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "IRFM11",
       "name": "It Now IRF-M P2",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa Prefixado"
+      "sector": "ETF Renda Fixa Prefixado",
+      "currency": "BRL"
     },
     {
       "ticker": "IRIF11",
@@ -4417,13 +4672,15 @@
       "ticker": "ISAE3",
       "name": "ISA Energia Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "ISAE4",
       "name": "ISA Energia Brasil PN",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "ISEN11",
@@ -4471,7 +4728,8 @@
       "ticker": "ITLC34",
       "name": "Intel Corp. BDR",
       "assetClass": "BDR",
-      "sector": "Semicondutores (EUA)"
+      "sector": "Semicondutores (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "ITRI11",
@@ -4483,25 +4741,29 @@
       "ticker": "ITSA3",
       "name": "Itaúsa ON",
       "assetClass": "STOCK",
-      "sector": "Holdings Financeiras"
+      "sector": "Holdings Financeiras",
+      "currency": "BRL"
     },
     {
       "ticker": "ITSA4",
       "name": "Itaúsa PN",
       "assetClass": "STOCK",
-      "sector": "Holdings Financeiras"
+      "sector": "Holdings Financeiras",
+      "currency": "BRL"
     },
     {
       "ticker": "ITUB3",
       "name": "Itaú Unibanco ON",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "ITUB4",
       "name": "Itaú Unibanco PN",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "IVBP11",
@@ -4516,10 +4778,18 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "IVV",
+      "name": "iShares Core S&P 500 ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF EUA (S&P 500)",
+      "currency": "USD"
+    },
+    {
       "ticker": "IVVB11",
       "name": "iShares S&P 500 FIC FI IE",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "IVWO11",
@@ -4537,7 +4807,8 @@
       "ticker": "JALL3",
       "name": "Jalles Machado ON",
       "assetClass": "STOCK",
-      "sector": "Agronegócio"
+      "sector": "Agronegócio",
+      "currency": "BRL"
     },
     {
       "ticker": "JASC11",
@@ -4549,7 +4820,8 @@
       "ticker": "JBSS3",
       "name": "JBS ON",
       "assetClass": "STOCK",
-      "sector": "Alimentos"
+      "sector": "Alimentos",
+      "currency": "BRL"
     },
     {
       "ticker": "JBSS32",
@@ -4582,16 +4854,11 @@
       "sector": "Consumer Durables"
     },
     {
-      "ticker": "JFLL11",
-      "name": "FII JFL LIV",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
-    },
-    {
       "ticker": "JHSF3",
       "name": "JHSF ON",
       "assetClass": "STOCK",
-      "sector": "Construção e Renda"
+      "sector": "Construção e Renda",
+      "currency": "BRL"
     },
     {
       "ticker": "JMBI11",
@@ -4600,10 +4867,18 @@
       "sector": "FI-Infra"
     },
     {
+      "ticker": "JNJ",
+      "name": "Johnson & Johnson",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Saúde (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "JNJB34",
       "name": "Johnson & Johnson BDR",
       "assetClass": "BDR",
-      "sector": "Saúde (EUA)"
+      "sector": "Saúde (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "JOGO11",
@@ -4624,22 +4899,24 @@
       "sector": "BDR"
     },
     {
+      "ticker": "JPM",
+      "name": "JPMorgan Chase & Co.",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Bancos (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "JPMC34",
       "name": "JPMorgan Chase BDR",
       "assetClass": "BDR",
-      "sector": "Bancos (EUA)"
+      "sector": "Bancos (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "JPRD11",
       "name": "FII JPRD",
       "assetClass": "FII",
       "sector": "Finance"
-    },
-    {
-      "ticker": "JQUA39",
-      "name": "JPMORGAN US QUALITY FACTOR ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "JSAF11",
@@ -4657,13 +4934,15 @@
       "ticker": "JSLG3",
       "name": "JSL ON",
       "assetClass": "STOCK",
-      "sector": "Logística"
+      "sector": "Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "JSRE11",
       "name": "JS Real Estate Multigestão FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "JTEK39",
@@ -4675,19 +4954,22 @@
       "ticker": "JURO11",
       "name": "Sparta Infra FI-Infra",
       "assetClass": "FII",
-      "sector": "FI-Infra"
+      "sector": "FI-Infra",
+      "currency": "BRL"
     },
     {
       "ticker": "KCRE11",
       "name": "Kinea Creditas FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "KDIF11",
       "name": "Kinea Infra FI-Infra",
       "assetClass": "FII",
-      "sector": "FI-Infra"
+      "sector": "FI-Infra",
+      "currency": "BRL"
     },
     {
       "ticker": "KDOL11",
@@ -4699,13 +4981,15 @@
       "ticker": "KEPL3",
       "name": "Kepler Weber ON",
       "assetClass": "STOCK",
-      "sector": "Bens Industriais"
+      "sector": "Bens Industriais",
+      "currency": "BRL"
     },
     {
       "ticker": "KFOF11",
       "name": "Kinea Fundo de Fundos FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
+      "sector": "FII FoF",
+      "currency": "BRL"
     },
     {
       "ticker": "KHCB34",
@@ -4717,7 +5001,8 @@
       "ticker": "KISU11",
       "name": "Kilima SUNO 30 FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
+      "sector": "FII FoF",
+      "currency": "BRL"
     },
     {
       "ticker": "KIVO11",
@@ -4729,37 +5014,36 @@
       "ticker": "KLBN11",
       "name": "Klabin Unit",
       "assetClass": "STOCK",
-      "sector": "Papel e Celulose"
+      "sector": "Papel e Celulose",
+      "currency": "BRL"
     },
     {
       "ticker": "KLBN3",
       "name": "Klabin ON",
       "assetClass": "STOCK",
-      "sector": "Papel e Celulose"
+      "sector": "Papel e Celulose",
+      "currency": "BRL"
     },
     {
       "ticker": "KLBN4",
       "name": "Klabin PN",
       "assetClass": "STOCK",
-      "sector": "Papel e Celulose"
-    },
-    {
-      "ticker": "KMBB34",
-      "name": "KMBB34",
-      "assetClass": "BDR",
-      "sector": "Consumer Non-Durables"
+      "sector": "Papel e Celulose",
+      "currency": "BRL"
     },
     {
       "ticker": "KNCA11",
       "name": "Kinea Crédito Agro Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "KNCR11",
       "name": "Kinea Rendimentos Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "KNDI11",
@@ -4777,13 +5061,15 @@
       "ticker": "KNHY11",
       "name": "Kinea High Yield CRI FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "KNIP11",
       "name": "Kinea Índices de Preços FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "KNOX11",
@@ -4801,19 +5087,29 @@
       "ticker": "KNRI11",
       "name": "Kinea Renda Imobiliária FII",
       "assetClass": "FII",
-      "sector": "FII Híbrido"
+      "sector": "FII Híbrido",
+      "currency": "BRL"
     },
     {
       "ticker": "KNSC11",
       "name": "Kinea Securities FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "KNUQ11",
       "name": "Kinea Unique HY FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "KO",
+      "name": "The Coca-Cola Company",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Bebidas (EUA)",
+      "currency": "USD"
     },
     {
       "ticker": "KONG11",
@@ -4855,13 +5151,15 @@
       "ticker": "LAVV3",
       "name": "Lavvi ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "LEVE3",
       "name": "Mahle Metal Leve ON",
       "assetClass": "STOCK",
-      "sector": "Autopeças"
+      "sector": "Autopeças",
+      "currency": "BRL"
     },
     {
       "ticker": "LFIN11",
@@ -4879,7 +5177,8 @@
       "ticker": "LFTB11",
       "name": "Investo Teva Tesouro Selic Longo",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa Selic"
+      "sector": "ETF Renda Fixa Selic",
+      "currency": "BRL"
     },
     {
       "ticker": "LFTI11",
@@ -4891,12 +5190,13 @@
       "ticker": "LFTS11",
       "name": "Investo Teva Tesouro Selic",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa Selic"
+      "sector": "ETF Renda Fixa Selic",
+      "currency": "BRL"
     },
     {
       "ticker": "LFTX11",
       "name": "TREND SELIC",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -4915,7 +5215,16 @@
       "ticker": "LILY34",
       "name": "Eli Lilly and Company BDR",
       "assetClass": "BDR",
-      "sector": "Saúde (EUA)"
+      "sector": "Saúde (EUA)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "LINK",
+      "name": "Chainlink",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "chainlink"
     },
     {
       "ticker": "LIQB11",
@@ -4948,6 +5257,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "LMAI11",
+      "name": "LABINAFII",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "LMTB34",
       "name": "LMTB34",
       "assetClass": "BDR",
@@ -4972,6 +5287,12 @@
       "sector": "Retail Trade"
     },
     {
+      "ticker": "LPLP11",
+      "name": "FII LAGO PDR",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "LPSB3",
       "name": "LPS BRASIL - CONSULTORIA DE IMOVEIS S.A.",
       "assetClass": "STOCK",
@@ -4987,7 +5308,8 @@
       "ticker": "LREN3",
       "name": "Lojas Renner ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "LSAG11",
@@ -5010,8 +5332,16 @@
     {
       "ticker": "LTBX11",
       "name": "TREND CASH B",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "LTC",
+      "name": "Litecoin",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "litecoin"
     },
     {
       "ticker": "LTNB11",
@@ -5041,7 +5371,8 @@
       "ticker": "LVBI11",
       "name": "VBI Logístico FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "LVOL11",
@@ -5053,55 +5384,43 @@
       "ticker": "LWSA3",
       "name": "LWSA Locaweb ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "M1TA34",
       "name": "Meta Platforms Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Tecnologia (EUA)"
-    },
-    {
-      "ticker": "MACY34",
-      "name": "MACY34",
-      "assetClass": "BDR",
-      "sector": "Retail Trade"
-    },
-    {
-      "ticker": "MAGM11",
-      "name": "FII MAGM",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "sector": "Tecnologia (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "MALL11",
       "name": "Genial Malls FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "MANA11",
       "name": "Manatí Capital Hedge Fund FII",
       "assetClass": "FII",
-      "sector": "FII Hedge Fund"
-    },
-    {
-      "ticker": "MARG11",
-      "name": "BTG MARGDEB",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FII Hedge Fund",
+      "currency": "BRL"
     },
     {
       "ticker": "MATB11",
       "name": "It Now IMAT Materiais Básicos",
       "assetClass": "ETF",
-      "sector": "ETF Setorial Brasil"
+      "sector": "ETF Setorial Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "MATD3",
       "name": "Mater Dei ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "MAXR11",
@@ -5119,13 +5438,21 @@
       "ticker": "MCCI11",
       "name": "Mauá Capital Recebíveis FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "MCDC34",
       "name": "McDonald's Corp. BDR",
       "assetClass": "BDR",
-      "sector": "Restaurantes (EUA)"
+      "sector": "Restaurantes (EUA)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "MCLO11",
+      "name": "FII MCLO",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "MCOR34",
@@ -5143,7 +5470,8 @@
       "ticker": "MDIA3",
       "name": "M. Dias Branco ON",
       "assetClass": "STOCK",
-      "sector": "Alimentos"
+      "sector": "Alimentos",
+      "currency": "BRL"
     },
     {
       "ticker": "MDLZ34",
@@ -5155,7 +5483,8 @@
       "ticker": "MDNE3",
       "name": "Moura Dubeux ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "MDTC34",
@@ -5173,7 +5502,8 @@
       "ticker": "MELI34",
       "name": "MercadoLibre Inc. BDR",
       "assetClass": "BDR",
-      "sector": "E-commerce (LatAm)"
+      "sector": "E-commerce (LatAm)",
+      "currency": "BRL"
     },
     {
       "ticker": "MELK3",
@@ -5182,10 +5512,18 @@
       "sector": "Industrial Services"
     },
     {
+      "ticker": "META",
+      "name": "Meta Platforms Inc.",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Tecnologia (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "MFII11",
       "name": "Mérito Desenvolvimento Imobiliário FII",
       "assetClass": "FII",
-      "sector": "FII Desenvolvimento"
+      "sector": "FII Desenvolvimento",
+      "currency": "BRL"
     },
     {
       "ticker": "MGEL4",
@@ -5203,7 +5541,8 @@
       "ticker": "MGLU3",
       "name": "Magazine Luiza ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "MIDW11",
@@ -5215,19 +5554,22 @@
       "ticker": "MILL11",
       "name": "Investo US Millennials",
       "assetClass": "ETF",
-      "sector": "ETF Temático"
+      "sector": "ETF Temático",
+      "currency": "BRL"
     },
     {
       "ticker": "MILS3",
       "name": "Mills ON",
       "assetClass": "STOCK",
-      "sector": "Locação de Equipamentos"
+      "sector": "Locação de Equipamentos",
+      "currency": "BRL"
     },
     {
       "ticker": "MLAS3",
       "name": "Multilaser ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "MMMC34",
@@ -5275,7 +5617,8 @@
       "ticker": "MOVI3",
       "name": "Movida ON",
       "assetClass": "STOCK",
-      "sector": "Locação de Veículos"
+      "sector": "Locação de Veículos",
+      "currency": "BRL"
     },
     {
       "ticker": "MRCK34",
@@ -5287,13 +5630,15 @@
       "ticker": "MRFG3",
       "name": "Marfrig ON",
       "assetClass": "STOCK",
-      "sector": "Alimentos"
+      "sector": "Alimentos",
+      "currency": "BRL"
     },
     {
       "ticker": "MRVE3",
       "name": "MRV Engenharia ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "MSBR34",
@@ -5305,13 +5650,22 @@
       "ticker": "MSCD34",
       "name": "Mastercard Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Serviços Financeiros (EUA)"
+      "sector": "Serviços Financeiros (EUA)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "MSFT",
+      "name": "Microsoft Corporation",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Tecnologia (EUA)",
+      "currency": "USD"
     },
     {
       "ticker": "MSFT34",
       "name": "Microsoft Corp. BDR",
       "assetClass": "BDR",
-      "sector": "Tecnologia (EUA)"
+      "sector": "Tecnologia (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "MTRE3",
@@ -5329,7 +5683,8 @@
       "ticker": "MULT3",
       "name": "Multiplan ON",
       "assetClass": "STOCK",
-      "sector": "Shoppings e Imóveis"
+      "sector": "Shoppings e Imóveis",
+      "currency": "BRL"
     },
     {
       "ticker": "MUND11",
@@ -5347,19 +5702,22 @@
       "ticker": "MXRF11",
       "name": "Maxi Renda FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "MYPK3",
       "name": "Iochpe-Maxion ON",
       "assetClass": "STOCK",
-      "sector": "Autopeças"
+      "sector": "Autopeças",
+      "currency": "BRL"
     },
     {
       "ticker": "NASD11",
       "name": "Trend ETF Nasdaq 100",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "NATU3",
@@ -5377,13 +5735,15 @@
       "ticker": "NBIT11",
       "name": "Nu Nasdaq Bitcoin",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
     },
     {
       "ticker": "NBOV11",
       "name": "Nu Ibovespa B3",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "NCDI11",
@@ -5401,13 +5761,15 @@
       "ticker": "NDIV11",
       "name": "Nu Renda Ibov Smart Dividendos",
       "assetClass": "ETF",
-      "sector": "ETF Dividendos Brasil"
+      "sector": "ETF Dividendos Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "NEOE3",
       "name": "Neoenergia ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "NETE34",
@@ -5449,7 +5811,8 @@
       "ticker": "NFLX34",
       "name": "Netflix Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Entretenimento (EUA)"
+      "sector": "Entretenimento (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "NIKE34",
@@ -5491,7 +5854,8 @@
       "ticker": "NSDV11",
       "name": "Nu Ibov Smart Dividendos (Acumulação)",
       "assetClass": "ETF",
-      "sector": "ETF Dividendos Brasil"
+      "sector": "ETF Dividendos Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "NSLU11",
@@ -5503,7 +5867,8 @@
       "ticker": "NTCO3",
       "name": "Natura &Co ON",
       "assetClass": "STOCK",
-      "sector": "Consumo e Cosméticos"
+      "sector": "Consumo e Cosméticos",
+      "currency": "BRL"
     },
     {
       "ticker": "NTNF11",
@@ -5515,7 +5880,8 @@
       "ticker": "NTNS11",
       "name": "Investo Teva Tesouro IPCA+ 0 a 4 Anos",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa IPCA Curto"
+      "sector": "ETF Renda Fixa IPCA Curto",
+      "currency": "BRL"
     },
     {
       "ticker": "NUCL11",
@@ -5527,7 +5893,8 @@
       "ticker": "NUIF11",
       "name": "Nu IFIX Smart",
       "assetClass": "ETF",
-      "sector": "ETF FIIs Brasil"
+      "sector": "ETF FIIs Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "NUTR3",
@@ -5536,16 +5903,18 @@
       "sector": "Process Industries"
     },
     {
+      "ticker": "NVDA",
+      "name": "NVIDIA Corporation",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Semicondutores (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "NVDC34",
       "name": "NVIDIA Corp. BDR",
       "assetClass": "BDR",
-      "sector": "Semicondutores (EUA)"
-    },
-    {
-      "ticker": "NVHO11",
-      "name": "FII NOVOHORI",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "sector": "Semicondutores (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "NVRP11",
@@ -5554,9 +5923,16 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "O",
+      "name": "Realty Income Corporation",
+      "assetClass": "INTERNATIONAL",
+      "sector": "REIT (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "OBRA11",
       "name": "TREND INFRA",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -5566,10 +5942,17 @@
       "sector": "Finance"
     },
     {
+      "ticker": "OCRE11",
+      "name": "FII OCTO",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "ODPV3",
       "name": "Odontoprev ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "OFSA3",
@@ -5590,12 +5973,6 @@
       "sector": "Fiagro"
     },
     {
-      "ticker": "OLEO11",
-      "name": "INVESTOOLEO",
-      "assetClass": "ETF",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "ONCO11",
       "name": "ONCOCLINICAS DO BRASIL SERVICOS MEDICOS  S.A.",
       "assetClass": "STOCK",
@@ -5605,7 +5982,8 @@
       "ticker": "ONCO3",
       "name": "Oncoclínicas ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "ONDA11",
@@ -5629,7 +6007,8 @@
       "ticker": "ORCL34",
       "name": "Oracle Corp. BDR",
       "assetClass": "BDR",
-      "sector": "Tecnologia (EUA)"
+      "sector": "Tecnologia (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "ORLY34",
@@ -5647,7 +6026,8 @@
       "ticker": "ORVR3",
       "name": "Orizon ON",
       "assetClass": "STOCK",
-      "sector": "Saneamento"
+      "sector": "Saneamento",
+      "currency": "BRL"
     },
     {
       "ticker": "OSXB3",
@@ -5695,19 +6075,14 @@
       "ticker": "PAGS34",
       "name": "PagSeguro Digital BDR",
       "assetClass": "BDR",
-      "sector": "Serviços Financeiros"
+      "sector": "Serviços Financeiros",
+      "currency": "BRL"
     },
     {
       "ticker": "PASS3",
       "name": "COMPASS GAS E ENERGIA S.A.",
       "assetClass": "STOCK",
       "sector": "Utilities"
-    },
-    {
-      "ticker": "PATA11",
-      "name": "FII PATA",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "PATC11",
@@ -5731,13 +6106,15 @@
       "ticker": "PATL11",
       "name": "Pátria Logística FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "PCAR3",
       "name": "Pão de Açúcar ON",
       "assetClass": "STOCK",
-      "sector": "Varejo Alimentar"
+      "sector": "Varejo Alimentar",
+      "currency": "BRL"
     },
     {
       "ticker": "PCIP11",
@@ -5779,25 +6156,29 @@
       "ticker": "PEPB34",
       "name": "PepsiCo Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Alimentos e Bebidas (EUA)"
+      "sector": "Alimentos e Bebidas (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "PETR3",
       "name": "Petrobras ON",
       "assetClass": "STOCK",
-      "sector": "Petróleo, Gás e Biocombustíveis"
+      "sector": "Petróleo, Gás e Biocombustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "PETR4",
       "name": "Petrobras PN",
       "assetClass": "STOCK",
-      "sector": "Petróleo, Gás e Biocombustíveis"
+      "sector": "Petróleo, Gás e Biocombustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "PETZ3",
       "name": "Petz ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "PEVC11",
@@ -5824,16 +6205,25 @@
       "sector": "Distribution Services"
     },
     {
+      "ticker": "PG",
+      "name": "The Procter & Gamble Company",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Consumo Básico (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "PGCO34",
       "name": "Procter & Gamble BDR",
       "assetClass": "BDR",
-      "sector": "Consumo (EUA)"
+      "sector": "Consumo (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "PGMN3",
       "name": "Pague Menos ON",
       "assetClass": "STOCK",
-      "sector": "Saúde e Farmácias"
+      "sector": "Saúde e Farmácias",
+      "currency": "BRL"
     },
     {
       "ticker": "PHIP11",
@@ -5851,7 +6241,8 @@
       "ticker": "PIBB11",
       "name": "It Now PIBB IBrX-50",
       "assetClass": "ETF",
-      "sector": "ETF Ações Brasil"
+      "sector": "ETF Ações Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "PICE11",
@@ -5869,7 +6260,8 @@
       "ticker": "PINE4",
       "name": "Banco Pine PN",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "PIPE11",
@@ -5905,13 +6297,8 @@
       "ticker": "PLPL3",
       "name": "Plano & Plano ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
-    },
-    {
-      "ticker": "PLTB11",
-      "name": "FII PLTB",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "PLUS11",
@@ -5935,7 +6322,8 @@
       "ticker": "PMLL11",
       "name": "Pátria Malls FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "PMRL11",
@@ -5944,10 +6332,25 @@
       "sector": "Fundo Imobiliário"
     },
     {
+      "ticker": "PNCS34",
+      "name": "PNCS34",
+      "assetClass": "BDR",
+      "sector": "Finance"
+    },
+    {
       "ticker": "PNVL3",
       "name": "Dimed Panvel ON",
       "assetClass": "STOCK",
-      "sector": "Saúde e Farmácias"
+      "sector": "Saúde e Farmácias",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "POL",
+      "name": "Polygon (POL)",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "polygon-ecosystem-token"
     },
     {
       "ticker": "POMO3",
@@ -5959,7 +6362,8 @@
       "ticker": "POMO4",
       "name": "Marcopolo PN",
       "assetClass": "STOCK",
-      "sector": "Material de Transporte"
+      "sector": "Material de Transporte",
+      "currency": "BRL"
     },
     {
       "ticker": "PORD11",
@@ -5977,7 +6381,8 @@
       "ticker": "POSI3",
       "name": "Positivo Tecnologia ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "POWR11",
@@ -6010,6 +6415,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "PRAF11",
+      "name": "GLPG PRATA",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "PREE11",
       "name": "SPARTA PREE",
       "assetClass": "FII",
@@ -6018,20 +6429,15 @@
     {
       "ticker": "PREX11",
       "name": "TREND IRFM",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
-    },
-    {
-      "ticker": "PRIF11",
-      "name": "INFRA PRIF",
-      "assetClass": "FII",
-      "sector": "FI-Infra"
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "PRIO3",
       "name": "PRIO ON",
       "assetClass": "STOCK",
-      "sector": "Petróleo, Gás e Biocombustíveis"
+      "sector": "Petróleo, Gás e Biocombustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "PRNR3",
@@ -6067,7 +6473,14 @@
       "ticker": "PSSA3",
       "name": "Porto Seguro ON",
       "assetClass": "STOCK",
-      "sector": "Seguros"
+      "sector": "Seguros",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "PSVM11",
+      "name": "PORTO SUDESTE V.M. S.A.",
+      "assetClass": "FII",
+      "sector": "Transportation"
     },
     {
       "ticker": "PTBL3",
@@ -6079,7 +6492,8 @@
       "ticker": "PVBI11",
       "name": "VBI Prime Properties FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "PYPL34",
@@ -6091,7 +6505,8 @@
       "ticker": "QBTC11",
       "name": "QR CME CF Bitcoin",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
     },
     {
       "ticker": "QCOM34",
@@ -6118,28 +6533,51 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "QQQ",
+      "name": "Invesco QQQ Trust (Nasdaq-100)",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF EUA (Nasdaq-100)",
+      "currency": "USD"
+    },
+    {
       "ticker": "QQQI11",
       "name": "ETF BV QQQI",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "QQQM",
+      "name": "Invesco NASDAQ 100 ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF EUA (Nasdaq-100)",
+      "currency": "USD"
+    },
+    {
       "ticker": "QQQQ11",
       "name": "Buena Vista US Tech",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "QSOL11",
       "name": "QR CME CF Solana",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "QTOP39",
+      "name": "ISHARES NASDAQ TOP 30 STOCKS ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "QUAL3",
       "name": "Qualicorp ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "QUBT34",
@@ -6151,25 +6589,29 @@
       "ticker": "RADL3",
       "name": "Raia Drogasil ON",
       "assetClass": "STOCK",
-      "sector": "Saúde e Farmácias"
+      "sector": "Saúde e Farmácias",
+      "currency": "BRL"
     },
     {
       "ticker": "RAIL3",
       "name": "Rumo Logística ON",
       "assetClass": "STOCK",
-      "sector": "Logística"
+      "sector": "Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "RAIZ4",
       "name": "Raízen PN",
       "assetClass": "STOCK",
-      "sector": "Energia e Biocombustíveis"
+      "sector": "Energia e Biocombustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "RANI3",
       "name": "Irani Papel e Embalagem ON",
       "assetClass": "STOCK",
-      "sector": "Papel e Celulose"
+      "sector": "Papel e Celulose",
+      "currency": "BRL"
     },
     {
       "ticker": "RAPT3",
@@ -6181,11 +6623,18 @@
       "ticker": "RAPT4",
       "name": "Randoncorp PN",
       "assetClass": "STOCK",
-      "sector": "Autopeças"
+      "sector": "Autopeças",
+      "currency": "BRL"
     },
     {
       "ticker": "RARA11",
       "name": "INVESTRARA11",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "RBDS11",
+      "name": "FII RBRESID2",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -6241,7 +6690,8 @@
       "ticker": "RBRF11",
       "name": "RBR Alpha Multiestratégia FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
+      "sector": "FII FoF",
+      "currency": "BRL"
     },
     {
       "ticker": "RBRL11",
@@ -6253,37 +6703,55 @@
       "ticker": "RBRP11",
       "name": "RBR Properties FII",
       "assetClass": "FII",
-      "sector": "FII Híbrido"
+      "sector": "FII Híbrido",
+      "currency": "BRL"
     },
     {
       "ticker": "RBRR11",
       "name": "RBR Rendimento High Grade FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "RBRS11",
+      "name": "FII RIOB RR",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "RBRX11",
       "name": "RBR Plus Multiestratégia FII",
       "assetClass": "FII",
-      "sector": "FII Hedge Fund"
+      "sector": "FII Hedge Fund",
+      "currency": "BRL"
     },
     {
       "ticker": "RBRY11",
       "name": "RBR Crédito Imobiliário Estruturado FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "RBVA11",
       "name": "Rio Bravo Renda Varejo FII",
       "assetClass": "FII",
-      "sector": "FII Renda Urbana"
+      "sector": "FII Renda Urbana",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "RCFA11",
+      "name": "FII GP RCFA",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "RCRB11",
       "name": "Rio Bravo Renda Corporativa FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "RCRI11",
@@ -6307,13 +6775,14 @@
       "ticker": "RDOR3",
       "name": "Rede D'Or ON",
       "assetClass": "STOCK",
-      "sector": "Saúde"
+      "sector": "Saúde",
+      "currency": "BRL"
     },
     {
       "ticker": "REAL11",
       "name": "TREND REAL",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "RECD11",
@@ -6331,19 +6800,22 @@
       "ticker": "RECR11",
       "name": "REC Recebíveis Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "RECT11",
       "name": "REC Renda Imobiliária FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "RECV3",
       "name": "PetroReconcavo ON",
       "assetClass": "STOCK",
-      "sector": "Petróleo, Gás e Biocombustíveis"
+      "sector": "Petróleo, Gás e Biocombustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "REDE3",
@@ -6361,7 +6833,8 @@
       "ticker": "RENT3",
       "name": "Localiza ON",
       "assetClass": "STOCK",
-      "sector": "Locação de Veículos"
+      "sector": "Locação de Veículos",
+      "currency": "BRL"
     },
     {
       "ticker": "RENT4",
@@ -6392,12 +6865,6 @@
       "name": "GUARARAPES CONFECCOES S.A.",
       "assetClass": "STOCK",
       "sector": "Distribution Services"
-    },
-    {
-      "ticker": "RICO11",
-      "name": "ETF RICO",
-      "assetClass": "ETF",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "RIFF11",
@@ -6457,7 +6924,8 @@
       "ticker": "ROMI3",
       "name": "Indústrias Romi ON",
       "assetClass": "STOCK",
-      "sector": "Bens Industriais"
+      "sector": "Bens Industriais",
+      "currency": "BRL"
     },
     {
       "ticker": "ROST34",
@@ -6469,7 +6937,8 @@
       "ticker": "ROXO34",
       "name": "Nu Holdings (Nubank) BDR",
       "assetClass": "BDR",
-      "sector": "Bancos Digitais"
+      "sector": "Bancos Digitais",
+      "currency": "BRL"
     },
     {
       "ticker": "RPAD3",
@@ -6490,6 +6959,12 @@
       "sector": "Consumer Durables"
     },
     {
+      "ticker": "RSPD11",
+      "name": "FII RBRESID3",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "RSRV11",
       "name": "FII RSRV",
       "assetClass": "FII",
@@ -6505,7 +6980,8 @@
       "ticker": "RURA11",
       "name": "Itaú Asset Rural Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "RVDI11",
@@ -6529,7 +7005,8 @@
       "ticker": "RZAG11",
       "name": "Riza Agro Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "RZAK11",
@@ -6544,18 +7021,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "RZDL11",
-      "name": "FIP RZDL",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
-    },
-    {
-      "ticker": "RZEO11",
-      "name": "RIZA EOS FIAGRO - IMOBILIÁRIO",
-      "assetClass": "FII",
-      "sector": "Fiagro"
-    },
-    {
       "ticker": "RZLC11",
       "name": "FII RZLC",
       "assetClass": "FII",
@@ -6565,7 +7030,8 @@
       "ticker": "RZTR11",
       "name": "Riza Terrax FII",
       "assetClass": "FII",
-      "sector": "FII Terras Agrícolas"
+      "sector": "FII Terras Agrícolas",
+      "currency": "BRL"
     },
     {
       "ticker": "RZZR11",
@@ -6577,19 +7043,22 @@
       "ticker": "SANB11",
       "name": "Santander Brasil Unit",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "SANB3",
       "name": "Santander Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "SANB4",
       "name": "Santander Brasil PN",
       "assetClass": "STOCK",
-      "sector": "Bancos"
+      "sector": "Bancos",
+      "currency": "BRL"
     },
     {
       "ticker": "SAPI11",
@@ -6607,19 +7076,22 @@
       "ticker": "SAPR11",
       "name": "Sanepar Unit",
       "assetClass": "STOCK",
-      "sector": "Saneamento"
+      "sector": "Saneamento",
+      "currency": "BRL"
     },
     {
       "ticker": "SAPR3",
       "name": "Sanepar ON",
       "assetClass": "STOCK",
-      "sector": "Saneamento"
+      "sector": "Saneamento",
+      "currency": "BRL"
     },
     {
       "ticker": "SAPR4",
       "name": "Sanepar PN",
       "assetClass": "STOCK",
-      "sector": "Saneamento"
+      "sector": "Saneamento",
+      "currency": "BRL"
     },
     {
       "ticker": "SAUD3",
@@ -6637,7 +7109,14 @@
       "ticker": "SBSP3",
       "name": "Sabesp ON",
       "assetClass": "STOCK",
-      "sector": "Saneamento"
+      "sector": "Saneamento",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "SBUB34",
+      "name": "SBUB34",
+      "assetClass": "BDR",
+      "sector": "Consumer Services"
     },
     {
       "ticker": "SCAR3",
@@ -6650,6 +7129,13 @@
       "name": "SCCO34",
       "assetClass": "BDR",
       "sector": "Non-Energy Minerals"
+    },
+    {
+      "ticker": "SCHD",
+      "name": "Schwab U.S. Dividend Equity ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF EUA (Dividendos)",
+      "currency": "USD"
     },
     {
       "ticker": "SCHW34",
@@ -6667,13 +7153,15 @@
       "ticker": "SDIL11",
       "name": "SDI Rio Bravo Renda Logística FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "SEER3",
       "name": "Ser Educacional ON",
       "assetClass": "STOCK",
-      "sector": "Educação"
+      "sector": "Educação",
+      "currency": "BRL"
     },
     {
       "ticker": "SELI11",
@@ -6700,6 +7188,13 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "SGOV",
+      "name": "iShares 0-3 Month Treasury Bond ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF Renda Fixa EUA (Treasuries)",
+      "currency": "USD"
+    },
+    {
       "ticker": "SHLD39",
       "name": "GLOBAL X DEFENSE TECH ETF",
       "assetClass": "BDR",
@@ -6721,7 +7216,8 @@
       "ticker": "SHUL4",
       "name": "Schulz PN",
       "assetClass": "STOCK",
-      "sector": "Bens Industriais"
+      "sector": "Bens Industriais",
+      "currency": "BRL"
     },
     {
       "ticker": "SILK11",
@@ -6733,7 +7229,8 @@
       "ticker": "SIMH3",
       "name": "Simpar ON",
       "assetClass": "STOCK",
-      "sector": "Holdings e Logística"
+      "sector": "Holdings e Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "SIMN34",
@@ -6757,12 +7254,13 @@
       "ticker": "SLCE3",
       "name": "SLC Agrícola ON",
       "assetClass": "STOCK",
-      "sector": "Agronegócio"
+      "sector": "Agronegócio",
+      "currency": "BRL"
     },
     {
       "ticker": "SLVR11",
       "name": "TREND PRATA",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -6775,19 +7273,22 @@
       "ticker": "SMAC11",
       "name": "It Now Small Caps",
       "assetClass": "ETF",
-      "sector": "ETF Small Caps Brasil"
+      "sector": "ETF Small Caps Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "SMAL11",
       "name": "iShares BM&FBOVESPA Small Cap",
       "assetClass": "ETF",
-      "sector": "ETF Small Caps Brasil"
+      "sector": "ETF Small Caps Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "SMFT3",
       "name": "Smart Fit ON",
       "assetClass": "STOCK",
-      "sector": "Serviços e Lazer"
+      "sector": "Serviços e Lazer",
+      "currency": "BRL"
     },
     {
       "ticker": "SMRE11",
@@ -6799,19 +7300,22 @@
       "ticker": "SMTO3",
       "name": "São Martinho ON",
       "assetClass": "STOCK",
-      "sector": "Agronegócio"
+      "sector": "Agronegócio",
+      "currency": "BRL"
     },
     {
       "ticker": "SNAG11",
       "name": "Suno Agro Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "SNCI11",
       "name": "Suno Recebíveis Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "SNEC34",
@@ -6829,7 +7333,8 @@
       "ticker": "SNFF11",
       "name": "Suno Fundo de Fundos FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
+      "sector": "FII FoF",
+      "currency": "BRL"
     },
     {
       "ticker": "SNFZ11",
@@ -6859,13 +7364,23 @@
       "ticker": "SOJA3",
       "name": "Boa Safra ON",
       "assetClass": "STOCK",
-      "sector": "Agronegócio"
+      "sector": "Agronegócio",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "SOL",
+      "name": "Solana",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "solana"
     },
     {
       "ticker": "SOLH11",
       "name": "Hashdex Nasdaq Solana",
       "assetClass": "ETF",
-      "sector": "ETF Cripto"
+      "sector": "ETF Cripto",
+      "currency": "BRL"
     },
     {
       "ticker": "SOND5",
@@ -6878,6 +7393,12 @@
       "name": "SONDOTECNICA ENGENHARIA SOLOS S.A.",
       "assetClass": "STOCK",
       "sector": "Industrial Services"
+    },
+    {
+      "ticker": "SPBB11",
+      "name": "BB ETF SP",
+      "assetClass": "ETF",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "SPBZ11",
@@ -6912,20 +7433,22 @@
     {
       "ticker": "SPXH11",
       "name": "TREND SP BRL",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "SPXI11",
       "name": "It Now S&P 500 TRN",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "SPXR11",
       "name": "Buena Vista S&P 500 Renda",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "SPXS11",
@@ -6955,13 +7478,15 @@
       "ticker": "SRNA3",
       "name": "Serena Energia ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "SSFO34",
       "name": "Salesforce Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Tecnologia (EUA)"
+      "sector": "Tecnologia (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "STAY11",
@@ -6973,7 +7498,8 @@
       "ticker": "STBP3",
       "name": "Santos Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Portos e Logística"
+      "sector": "Portos e Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "STMN34",
@@ -6985,7 +7511,8 @@
       "ticker": "STOC31",
       "name": "StoneCo Ltd. BDR",
       "assetClass": "BDR",
-      "sector": "Serviços Financeiros"
+      "sector": "Serviços Financeiros",
+      "currency": "BRL"
     },
     {
       "ticker": "STOC34",
@@ -6994,10 +7521,24 @@
       "sector": "Commercial Services"
     },
     {
+      "ticker": "STRH11",
+      "name": "STRC HASH",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "STZB34",
       "name": "STZB34",
       "assetClass": "BDR",
       "sector": "Consumer Non-Durables"
+    },
+    {
+      "ticker": "SUI",
+      "name": "Sui",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "sui"
     },
     {
       "ticker": "SUIN11",
@@ -7009,13 +7550,15 @@
       "ticker": "SUZB3",
       "name": "Suzano ON",
       "assetClass": "STOCK",
-      "sector": "Papel e Celulose"
+      "sector": "Papel e Celulose",
+      "currency": "BRL"
     },
     {
       "ticker": "SVAL11",
       "name": "Investo S&P 600 Small Cap Value",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "SYNE3",
@@ -7027,19 +7570,22 @@
       "ticker": "TAEE11",
       "name": "Taesa Unit",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "TAEE3",
       "name": "Taesa ON",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "TAEE4",
       "name": "Taesa PN",
       "assetClass": "STOCK",
-      "sector": "Energia Elétrica"
+      "sector": "Energia Elétrica",
+      "currency": "BRL"
     },
     {
       "ticker": "TASA3",
@@ -7051,7 +7597,8 @@
       "ticker": "TASA4",
       "name": "Taurus Armas PN",
       "assetClass": "STOCK",
-      "sector": "Bens Industriais"
+      "sector": "Bens Industriais",
+      "currency": "BRL"
     },
     {
       "ticker": "TBIL39",
@@ -7069,7 +7616,8 @@
       "ticker": "TECK11",
       "name": "It Now NYSE FANG+",
       "assetClass": "ETF",
-      "sector": "ETF Temático"
+      "sector": "ETF Temático",
+      "currency": "BRL"
     },
     {
       "ticker": "TECN3",
@@ -7105,13 +7653,15 @@
       "ticker": "TEND3",
       "name": "Construtora Tenda ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "TEPP11",
       "name": "Tellus Properties FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "TEXA34",
@@ -7123,13 +7673,15 @@
       "ticker": "TFCO4",
       "name": "Track&Field PN",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "TGAR11",
       "name": "TG Ativo Real FII",
       "assetClass": "FII",
-      "sector": "FII Desenvolvimento"
+      "sector": "FII Desenvolvimento",
+      "currency": "BRL"
     },
     {
       "ticker": "TGMA3",
@@ -7147,7 +7699,8 @@
       "ticker": "TIMS3",
       "name": "TIM Brasil ON",
       "assetClass": "STOCK",
-      "sector": "Telecomunicações"
+      "sector": "Telecomunicações",
+      "currency": "BRL"
     },
     {
       "ticker": "TJKB11",
@@ -7168,12 +7721,6 @@
       "sector": "Consumer Durables"
     },
     {
-      "ticker": "TMOS34",
-      "name": "TMOS34",
-      "assetClass": "BDR",
-      "sector": "Health Technology"
-    },
-    {
       "ticker": "TMPS11",
       "name": "FII ITAU TEM",
       "assetClass": "FII",
@@ -7184,6 +7731,14 @@
       "name": "GRUPO TOKY S.A.",
       "assetClass": "STOCK",
       "sector": "Technology Services"
+    },
+    {
+      "ticker": "TON",
+      "name": "Toncoin",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "the-open-network"
     },
     {
       "ticker": "TOPB39",
@@ -7213,7 +7768,8 @@
       "ticker": "TOTS3",
       "name": "TOTVS ON",
       "assetClass": "STOCK",
-      "sector": "Tecnologia"
+      "sector": "Tecnologia",
+      "currency": "BRL"
     },
     {
       "ticker": "TPIS3",
@@ -7231,25 +7787,21 @@
       "ticker": "TRIG11",
       "name": "Trígono Teva Ações Micro Cap",
       "assetClass": "ETF",
-      "sector": "ETF Small Caps Brasil"
+      "sector": "ETF Small Caps Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "TRIS3",
       "name": "Trisul ON",
       "assetClass": "STOCK",
-      "sector": "Construção Civil"
+      "sector": "Construção Civil",
+      "currency": "BRL"
     },
     {
       "ticker": "TRNT11",
       "name": "FII TORRE NO",
       "assetClass": "FII",
       "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "TRPL11",
-      "name": "FII TRPL",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "TRUE11",
@@ -7267,7 +7819,8 @@
       "ticker": "TRXF11",
       "name": "TRX Real Estate FII",
       "assetClass": "FII",
-      "sector": "FII Renda Urbana"
+      "sector": "FII Renda Urbana",
+      "currency": "BRL"
     },
     {
       "ticker": "TRXY11",
@@ -7276,16 +7829,32 @@
       "sector": "Fundo Imobiliário"
     },
     {
+      "ticker": "TSLA",
+      "name": "Tesla Inc.",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Automotivo e Energia (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "TSLA34",
       "name": "Tesla Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Automotivo e Energia (EUA)"
+      "sector": "Automotivo e Energia (EUA)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "TSM",
+      "name": "Taiwan Semiconductor Manufacturing (ADR)",
+      "assetClass": "INTERNATIONAL",
+      "sector": "Semicondutores (Global)",
+      "currency": "USD"
     },
     {
       "ticker": "TSMC34",
       "name": "Taiwan Semiconductor (TSMC) BDR",
       "assetClass": "BDR",
-      "sector": "Semicondutores (Global)"
+      "sector": "Semicondutores (Global)",
+      "currency": "BRL"
     },
     {
       "ticker": "TSOU11",
@@ -7297,7 +7866,8 @@
       "ticker": "TTEN3",
       "name": "3tentos ON",
       "assetClass": "STOCK",
-      "sector": "Agronegócio"
+      "sector": "Agronegócio",
+      "currency": "BRL"
     },
     {
       "ticker": "TUDO11",
@@ -7309,7 +7879,8 @@
       "ticker": "TUPY3",
       "name": "Tupy ON",
       "assetClass": "STOCK",
-      "sector": "Autopeças"
+      "sector": "Autopeças",
+      "currency": "BRL"
     },
     {
       "ticker": "TVRI11",
@@ -7345,7 +7916,8 @@
       "ticker": "UGPA3",
       "name": "Ultrapar ON",
       "assetClass": "STOCK",
-      "sector": "Distribuição de Combustíveis"
+      "sector": "Distribuição de Combustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "ULEV34",
@@ -7357,7 +7929,16 @@
       "ticker": "UNHH34",
       "name": "UnitedHealth Group BDR",
       "assetClass": "BDR",
-      "sector": "Saúde (EUA)"
+      "sector": "Saúde (EUA)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "UNI",
+      "name": "Uniswap",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "uniswap"
     },
     {
       "ticker": "UNIP3",
@@ -7375,25 +7956,14 @@
       "ticker": "UNIP6",
       "name": "Unipar PNB",
       "assetClass": "STOCK",
-      "sector": "Químicos"
-    },
-    {
-      "ticker": "UPAC34",
-      "name": "UPAC34",
-      "assetClass": "BDR",
-      "sector": "Transportation"
+      "sector": "Químicos",
+      "currency": "BRL"
     },
     {
       "ticker": "UPSS34",
       "name": "UPSS34",
       "assetClass": "BDR",
       "sector": "Transportation"
-    },
-    {
-      "ticker": "URHF11",
-      "name": "FII URHF",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "URPR11",
@@ -7405,7 +7975,8 @@
       "ticker": "USAL11",
       "name": "Investo US Small Caps",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "USBC34",
@@ -7417,7 +7988,24 @@
       "ticker": "USDB11",
       "name": "Investo US Bonds",
       "assetClass": "ETF",
-      "sector": "ETF Renda Fixa EUA"
+      "sector": "ETF Renda Fixa EUA",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "USDC",
+      "name": "USD Coin",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "usd-coin"
+    },
+    {
+      "ticker": "USDT",
+      "name": "Tether USDt",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "tether"
     },
     {
       "ticker": "USIM3",
@@ -7429,13 +8017,15 @@
       "ticker": "USIM5",
       "name": "Usiminas PNA",
       "assetClass": "STOCK",
-      "sector": "Siderurgia e Metalurgia"
+      "sector": "Siderurgia e Metalurgia",
+      "currency": "BRL"
     },
     {
       "ticker": "USTK11",
       "name": "Investo US Tech",
       "assetClass": "ETF",
-      "sector": "ETF Internacional (EUA)"
+      "sector": "ETF Internacional (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "UTEC11",
@@ -7459,19 +8049,22 @@
       "ticker": "VALE3",
       "name": "Vale ON",
       "assetClass": "STOCK",
-      "sector": "Mineração"
+      "sector": "Mineração",
+      "currency": "BRL"
     },
     {
       "ticker": "VAMO3",
       "name": "Vamos Locação ON",
       "assetClass": "STOCK",
-      "sector": "Logística e Locação"
+      "sector": "Logística e Locação",
+      "currency": "BRL"
     },
     {
       "ticker": "VBBR3",
       "name": "Vibra Energia ON",
       "assetClass": "STOCK",
-      "sector": "Distribuição de Combustíveis"
+      "sector": "Distribuição de Combustíveis",
+      "currency": "BRL"
     },
     {
       "ticker": "VCRA11",
@@ -7501,25 +8094,35 @@
       "ticker": "VGHF11",
       "name": "Valora Hedge Fund FII",
       "assetClass": "FII",
-      "sector": "FII Hedge Fund"
+      "sector": "FII Hedge Fund",
+      "currency": "BRL"
     },
     {
       "ticker": "VGIA11",
       "name": "Valora CRA Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "VGIP11",
       "name": "Valora CRI Índice de Preço FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "VGIR11",
       "name": "Valora RE III FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "VGRH11",
+      "name": "FII VGRH",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "VGRI11",
@@ -7543,7 +8146,8 @@
       "ticker": "VILG11",
       "name": "Vinci Logística FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "VIML11",
@@ -7561,19 +8165,22 @@
       "ticker": "VINO11",
       "name": "Vinci Offices FII",
       "assetClass": "FII",
-      "sector": "FII Lajes Corporativas"
+      "sector": "FII Lajes Corporativas",
+      "currency": "BRL"
     },
     {
       "ticker": "VISA34",
       "name": "Visa Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Serviços Financeiros (EUA)"
+      "sector": "Serviços Financeiros (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "VISC11",
       "name": "Vinci Shopping Centers FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "VITT3",
@@ -7585,13 +8192,15 @@
       "ticker": "VIUR11",
       "name": "Vinci Imóveis Urbanos FII",
       "assetClass": "FII",
-      "sector": "FII Renda Urbana"
+      "sector": "FII Renda Urbana",
+      "currency": "BRL"
     },
     {
       "ticker": "VIVA3",
       "name": "Vivara ON",
       "assetClass": "STOCK",
-      "sector": "Varejo"
+      "sector": "Varejo",
+      "currency": "BRL"
     },
     {
       "ticker": "VIVR3",
@@ -7603,7 +8212,8 @@
       "ticker": "VIVT3",
       "name": "Telefônica Brasil Vivo ON",
       "assetClass": "STOCK",
-      "sector": "Telecomunicações"
+      "sector": "Telecomunicações",
+      "currency": "BRL"
     },
     {
       "ticker": "VLID3",
@@ -7612,16 +8222,24 @@
       "sector": "Commercial Services"
     },
     {
-      "ticker": "VLOE34",
-      "name": "VLOE34",
-      "assetClass": "BDR",
-      "sector": "Energy Minerals"
-    },
-    {
       "ticker": "VMRK34",
       "name": "VMRK34",
       "assetClass": "BDR",
       "sector": "Finance"
+    },
+    {
+      "ticker": "VNQ",
+      "name": "Vanguard Real Estate ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF REITs (EUA)",
+      "currency": "USD"
+    },
+    {
+      "ticker": "VOO",
+      "name": "Vanguard S&P 500 ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF EUA (S&P 500)",
+      "currency": "USD"
     },
     {
       "ticker": "VOTS11",
@@ -7639,13 +8257,20 @@
       "ticker": "VRTA11",
       "name": "Fator Verità FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "VRTM11",
       "name": "FII VRTM",
       "assetClass": "FII",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "VRTX34",
+      "name": "VRTX34",
+      "assetClass": "BDR",
+      "sector": "Health Technology"
     },
     {
       "ticker": "VSHO11",
@@ -7657,7 +8282,8 @@
       "ticker": "VSLH11",
       "name": "Versalhes Recebíveis Imobiliários FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "VSOL39",
@@ -7672,10 +8298,24 @@
       "sector": "Consumer Non-Durables"
     },
     {
+      "ticker": "VT",
+      "name": "Vanguard Total World Stock ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF Global (EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "VTBR11",
       "name": "NUVTGLOBALBR",
       "assetClass": "FII",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "VTI",
+      "name": "Vanguard Total Stock Market ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF EUA (Mercado Total)",
+      "currency": "USD"
     },
     {
       "ticker": "VTOT11",
@@ -7699,7 +8339,8 @@
       "ticker": "VULC3",
       "name": "Vulcabras ON",
       "assetClass": "STOCK",
-      "sector": "Calçados e Vestuário"
+      "sector": "Calçados e Vestuário",
+      "currency": "BRL"
     },
     {
       "ticker": "VVCR11",
@@ -7732,6 +8373,13 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "VXUS",
+      "name": "Vanguard Total International Stock ETF",
+      "assetClass": "INTERNATIONAL",
+      "sector": "ETF Internacional (Ex-EUA)",
+      "currency": "USD"
+    },
+    {
       "ticker": "VXXV11",
       "name": "FII VX XVI",
       "assetClass": "FII",
@@ -7747,7 +8395,8 @@
       "ticker": "WALM34",
       "name": "Walmart Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Varejo (EUA)"
+      "sector": "Varejo (EUA)",
+      "currency": "BRL"
     },
     {
       "ticker": "WDCN3",
@@ -7759,7 +8408,8 @@
       "ticker": "WEGE3",
       "name": "WEG ON",
       "assetClass": "STOCK",
-      "sector": "Bens Industriais"
+      "sector": "Bens Industriais",
+      "currency": "BRL"
     },
     {
       "ticker": "WEST3",
@@ -7795,7 +8445,8 @@
       "ticker": "WIZC3",
       "name": "Wiz Co ON",
       "assetClass": "STOCK",
-      "sector": "Seguros e Serviços"
+      "sector": "Seguros e Serviços",
+      "currency": "BRL"
     },
     {
       "ticker": "WLMM3",
@@ -7819,7 +8470,8 @@
       "ticker": "WRLD11",
       "name": "Investo FTSE Global Equities (VT)",
       "assetClass": "ETF",
-      "sector": "ETF Global"
+      "sector": "ETF Global",
+      "currency": "BRL"
     },
     {
       "ticker": "WTSP11",
@@ -7842,7 +8494,7 @@
     {
       "ticker": "XBIT11",
       "name": "TREND BTC",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -7854,32 +8506,34 @@
     {
       "ticker": "XCAP11",
       "name": "TREND SMALL",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "XDIV11",
       "name": "TREND IDIV",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "XETH11",
       "name": "TREND ETH",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "XFIX11",
       "name": "Trend ETF IFIX",
       "assetClass": "ETF",
-      "sector": "ETF FIIs Brasil"
+      "sector": "ETF FIIs Brasil",
+      "currency": "BRL"
     },
     {
       "ticker": "XINA11",
       "name": "Trend ETF MSCI China",
       "assetClass": "ETF",
-      "sector": "ETF Internacional"
+      "sector": "ETF Internacional",
+      "currency": "BRL"
     },
     {
       "ticker": "XLPR11",
@@ -7891,19 +8545,22 @@
       "ticker": "XPBR31",
       "name": "XP Inc. BDR",
       "assetClass": "BDR",
-      "sector": "Serviços Financeiros"
+      "sector": "Serviços Financeiros",
+      "currency": "BRL"
     },
     {
       "ticker": "XPCA11",
       "name": "XP Crédito Agrícola Fiagro",
       "assetClass": "FII",
-      "sector": "Fiagro"
+      "sector": "Fiagro",
+      "currency": "BRL"
     },
     {
       "ticker": "XPCI11",
       "name": "XP Crédito Imobiliário FII",
       "assetClass": "FII",
-      "sector": "FII Papel (CRI)"
+      "sector": "FII Papel (CRI)",
+      "currency": "BRL"
     },
     {
       "ticker": "XPCM11",
@@ -7927,25 +8584,37 @@
       "ticker": "XPIN11",
       "name": "XP Industrial FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "XPLG11",
       "name": "XP Log FII",
       "assetClass": "FII",
-      "sector": "FII Logística"
+      "sector": "FII Logística",
+      "currency": "BRL"
     },
     {
       "ticker": "XPML11",
       "name": "XP Malls FII",
       "assetClass": "FII",
-      "sector": "FII Shoppings"
+      "sector": "FII Shoppings",
+      "currency": "BRL"
     },
     {
       "ticker": "XPSF11",
       "name": "XP Selection FOF FII",
       "assetClass": "FII",
-      "sector": "FII FoF"
+      "sector": "FII FoF",
+      "currency": "BRL"
+    },
+    {
+      "ticker": "XRP",
+      "name": "XRP",
+      "assetClass": "CRYPTO",
+      "sector": "Criptoativos",
+      "currency": "BRL",
+      "coingeckoId": "ripple"
     },
     {
       "ticker": "XRPH11",
@@ -7968,14 +8637,15 @@
     {
       "ticker": "XVAL11",
       "name": "TREND VALOR",
-      "assetClass": "FII",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "YDUQ3",
       "name": "Yduqs ON",
       "assetClass": "STOCK",
-      "sector": "Educação"
+      "sector": "Educação",
+      "currency": "BRL"
     },
     {
       "ticker": "ZAGH11",
@@ -7987,7 +8657,8 @@
       "ticker": "ZAMP3",
       "name": "Zamp ON",
       "assetClass": "STOCK",
-      "sector": "Restaurantes"
+      "sector": "Restaurantes",
+      "currency": "BRL"
     },
     {
       "ticker": "ZAVC11",

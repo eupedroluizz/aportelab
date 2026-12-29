@@ -1,0 +1,2215 @@
+{
+  "generatedAt": "2026-12-29T21:52:53.502Z",
+  "records": {
+    "TESOURO_SELIC_2027": {
+      "code": "TESOURO_SELIC_2027",
+      "title": "Tesouro Selic 2027",
+      "maturityDate": "2027-03-01",
+      "buyPrice": "20602.8",
+      "sellPrice": "20591.88",
+      "buyRatePct": "0.07",
+      "sellRatePct": "0.08",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2028": {
+      "code": "TESOURO_SELIC_2028",
+      "title": "Tesouro Selic 2028",
+      "maturityDate": "2028-03-01",
+      "buyPrice": "20593.92",
+      "sellPrice": "20580.95",
+      "buyRatePct": "0.05",
+      "sellRatePct": "0.06",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2029": {
+      "code": "TESOURO_SELIC_2029",
+      "title": "Tesouro Selic 2029",
+      "maturityDate": "2029-03-01",
+      "buyPrice": "20579.85",
+      "sellPrice": "20564.84",
+      "buyRatePct": "0.06",
+      "sellRatePct": "0.07",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2031": {
+      "code": "TESOURO_SELIC_2031",
+      "title": "Tesouro Selic 2031",
+      "maturityDate": "2031-03-01",
+      "buyPrice": "20513.52",
+      "sellPrice": "20494.47",
+      "buyRatePct": "0.11",
+      "sellRatePct": "0.12",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2027": {
+      "code": "TESOURO_PREFIXADO_2027",
+      "title": "Tesouro Prefixado 2027",
+      "maturityDate": "2027-01-01",
+      "buyPrice": "998.49",
+      "sellPrice": "997.97",
+      "buyRatePct": "13.48",
+      "sellRatePct": "13.6",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2029": {
+      "code": "TESOURO_PREFIXADO_2029",
+      "title": "Tesouro Prefixado 2029",
+      "maturityDate": "2029-01-01",
+      "buyPrice": "777.99",
+      "sellPrice": "775.96",
+      "buyRatePct": "13.43",
+      "sellRatePct": "13.55",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2032": {
+      "code": "TESOURO_PREFIXADO_2032",
+      "title": "Tesouro Prefixado 2032",
+      "maturityDate": "2032-01-01",
+      "buyPrice": "524.14",
+      "sellPrice": "521.13",
+      "buyRatePct": "13.85",
+      "sellRatePct": "13.97",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2031": {
+      "code": "TESOURO_PREFIXADO_2031",
+      "title": "Tesouro Prefixado 2031",
+      "maturityDate": "2031-01-01",
+      "buyPrice": "599.46",
+      "sellPrice": "596.64",
+      "buyRatePct": "13.72",
+      "sellRatePct": "13.84",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2028": {
+      "code": "TESOURO_PREFIXADO_2028",
+      "title": "Tesouro Prefixado 2028",
+      "maturityDate": "2028-01-01",
+      "buyPrice": "880.32",
+      "sellPrice": "878.94",
+      "buyRatePct": "13.48",
+      "sellRatePct": "13.6",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2037": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2037",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2037",
+      "maturityDate": "2037-05-15",
+      "buyPrice": "4405.32",
+      "sellPrice": "4365.59",
+      "buyRatePct": "7.34",
+      "sellRatePct": "7.46",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2055": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2055",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2055",
+      "maturityDate": "2055-05-15",
+      "buyPrice": "4183.1",
+      "sellPrice": "4121.41",
+      "buyRatePct": "7.2",
+      "sellRatePct": "7.32",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2045": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2045",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2045",
+      "maturityDate": "2045-05-15",
+      "buyPrice": "4277.13",
+      "sellPrice": "4223.64",
+      "buyRatePct": "7.23",
+      "sellRatePct": "7.35",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2060": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2060",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2060",
+      "maturityDate": "2060-08-15",
+      "buyPrice": "4209.83",
+      "sellPrice": "4146.25",
+      "buyRatePct": "7.22",
+      "sellRatePct": "7.34",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2032": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2032",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2032",
+      "maturityDate": "2032-08-15",
+      "buyPrice": "4642.94",
+      "sellPrice": "4616.19",
+      "buyRatePct": "7.3",
+      "sellRatePct": "7.42",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2035": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2035",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2035",
+      "maturityDate": "2035-05-15",
+      "buyPrice": "4469.42",
+      "sellPrice": "4434.54",
+      "buyRatePct": "7.33",
+      "sellRatePct": "7.45",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2050": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2050",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2050",
+      "maturityDate": "2050-08-15",
+      "buyPrice": "4280.74",
+      "sellPrice": "4222.27",
+      "buyRatePct": "7.23",
+      "sellRatePct": "7.35",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2040": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2040",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2040",
+      "maturityDate": "2040-08-15",
+      "buyPrice": "4420.35",
+      "sellPrice": "4373.82",
+      "buyRatePct": "7.26",
+      "sellRatePct": "7.38",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2030": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2030",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2030",
+      "maturityDate": "2030-08-15",
+      "buyPrice": "4764.57",
+      "sellPrice": "4745.04",
+      "buyRatePct": "7.05",
+      "sellRatePct": "7.17",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2035": {
+      "code": "TESOURO_IPCA_MAIS_2035",
+      "title": "Tesouro IPCA+ 2035",
+      "maturityDate": "2035-05-15",
+      "buyPrice": "2657.24",
+      "sellPrice": "2631.3",
+      "buyRatePct": "7.38",
+      "sellRatePct": "7.5",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2040": {
+      "code": "TESOURO_IPCA_MAIS_2040",
+      "title": "Tesouro IPCA+ 2040",
+      "maturityDate": "2040-08-15",
+      "buyPrice": "1858.47",
+      "sellPrice": "1829.57",
+      "buyRatePct": "7.26",
+      "sellRatePct": "7.38",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2032": {
+      "code": "TESOURO_IPCA_MAIS_2032",
+      "title": "Tesouro IPCA+ 2032",
+      "maturityDate": "2032-08-15",
+      "buyPrice": "3228.98",
+      "sellPrice": "3207.18",
+      "buyRatePct": "7.36",
+      "sellRatePct": "7.48",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2050": {
+      "code": "TESOURO_IPCA_MAIS_2050",
+      "title": "Tesouro IPCA+ 2050",
+      "maturityDate": "2050-08-15",
+      "buyPrice": "936.93",
+      "sellPrice": "912.17",
+      "buyRatePct": "7.21",
+      "sellRatePct": "7.33",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2029": {
+      "code": "TESOURO_IPCA_MAIS_2029",
+      "title": "Tesouro IPCA+ 2029",
+      "maturityDate": "2029-05-15",
+      "buyPrice": "4108.32",
+      "sellPrice": "4095.44",
+      "buyRatePct": "6.89",
+      "sellRatePct": "7.01",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2045": {
+      "code": "TESOURO_IPCA_MAIS_2045",
+      "title": "Tesouro IPCA+ 2045",
+      "maturityDate": "2045-05-15",
+      "buyPrice": "1347.36",
+      "sellPrice": "1319.43",
+      "buyRatePct": "7.21",
+      "sellRatePct": "7.33",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2031": {
+      "code": "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2031",
+      "title": "Tesouro IGPM+ com Juros Semestrais 2031",
+      "maturityDate": "2031-01-01",
+      "buyPrice": "8272.99",
+      "sellPrice": "8240.27",
+      "buyRatePct": "7.59",
+      "sellRatePct": "7.71",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2031": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2031",
+      "title": "Tesouro Prefixado com Juros Semestrais 2031",
+      "maturityDate": "2031-01-01",
+      "buyPrice": "945.43",
+      "sellPrice": "941.78",
+      "buyRatePct": "13.67",
+      "sellRatePct": "13.79",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2037": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2037",
+      "title": "Tesouro Prefixado com Juros Semestrais 2037",
+      "maturityDate": "2037-01-01",
+      "buyPrice": "848.41",
+      "sellPrice": "842.83",
+      "buyRatePct": "13.99",
+      "sellRatePct": "14.11",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2033": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2033",
+      "title": "Tesouro Prefixado com Juros Semestrais 2033",
+      "maturityDate": "2033-01-01",
+      "buyPrice": "901.7",
+      "sellPrice": "897.17",
+      "buyRatePct": "13.91",
+      "sellRatePct": "14.03",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2029": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2029",
+      "title": "Tesouro Prefixado com Juros Semestrais 2029",
+      "maturityDate": "2029-01-01",
+      "buyPrice": "995.62",
+      "sellPrice": "993.27",
+      "buyRatePct": "13.32",
+      "sellRatePct": "13.44",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2027": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2027",
+      "title": "Tesouro Prefixado com Juros Semestrais 2027",
+      "maturityDate": "2027-01-01",
+      "buyPrice": "1047.21",
+      "sellPrice": "1046.66",
+      "buyRatePct": "13.67",
+      "sellRatePct": "13.79",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2035": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2035",
+      "title": "Tesouro Prefixado com Juros Semestrais 2035",
+      "maturityDate": "2035-01-01",
+      "buyPrice": "871.06",
+      "sellPrice": "865.91",
+      "buyRatePct": "13.98",
+      "sellRatePct": "14.1",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2064": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2064",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2064",
+      "maturityDate": "2064-12-15",
+      "buyPrice": "750.53",
+      "sellPrice": "728.97",
+      "buyRatePct": "7.2",
+      "sellRatePct": "7.32",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2079": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2079",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2079",
+      "maturityDate": "2079-12-15",
+      "buyPrice": "265.15",
+      "sellPrice": "253.27",
+      "buyRatePct": "7.21",
+      "sellRatePct": "7.33",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2074": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2074",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2074",
+      "maturityDate": "2074-12-15",
+      "buyPrice": "376.04",
+      "sellPrice": "361.2",
+      "buyRatePct": "7.2",
+      "sellRatePct": "7.32",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2054": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2054",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2054",
+      "maturityDate": "2054-12-15",
+      "buyPrice": "1486.87",
+      "sellPrice": "1460.34",
+      "buyRatePct": "7.25",
+      "sellRatePct": "7.37",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2084": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2084",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2084",
+      "maturityDate": "2084-12-15",
+      "buyPrice": "187.6",
+      "sellPrice": "178.2",
+      "buyRatePct": "7.21",
+      "sellRatePct": "7.33",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2059": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2059",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2059",
+      "maturityDate": "2059-12-15",
+      "buyPrice": "1058.1",
+      "sellPrice": "1033.43",
+      "buyRatePct": "7.21",
+      "sellRatePct": "7.33",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2049": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2049",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2049",
+      "maturityDate": "2049-12-15",
+      "buyPrice": "2101.25",
+      "sellPrice": "2075.27",
+      "buyRatePct": "7.27",
+      "sellRatePct": "7.39",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2069": {
+      "code": "TESOURO_RENDA_MAIS_APOSENTADORIA_EXTRA_2069",
+      "title": "Tesouro Renda+ Aposentadoria Extra 2069",
+      "maturityDate": "2069-12-15",
+      "buyPrice": "532.78",
+      "sellPrice": "514.6",
+      "buyRatePct": "7.19",
+      "sellRatePct": "7.31",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2045": {
+      "code": "TESOURO_EDUCA_MAIS_2045",
+      "title": "Tesouro Educa+ 2045",
+      "maturityDate": "2045-12-15",
+      "buyPrice": "1536.23",
+      "sellPrice": "1507.76",
+      "buyRatePct": "7.23",
+      "sellRatePct": "7.35",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2048": {
+      "code": "TESOURO_EDUCA_MAIS_2048",
+      "title": "Tesouro Educa+ 2048",
+      "maturityDate": "2048-12-15",
+      "buyPrice": "1252.4",
+      "sellPrice": "1225.1",
+      "buyRatePct": "7.21",
+      "sellRatePct": "7.33",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2047": {
+      "code": "TESOURO_EDUCA_MAIS_2047",
+      "title": "Tesouro Educa+ 2047",
+      "maturityDate": "2047-12-15",
+      "buyPrice": "1339.68",
+      "sellPrice": "1311.93",
+      "buyRatePct": "7.22",
+      "sellRatePct": "7.34",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2036": {
+      "code": "TESOURO_EDUCA_MAIS_2036",
+      "title": "Tesouro Educa+ 2036",
+      "maturityDate": "2036-12-15",
+      "buyPrice": "2841.81",
+      "sellPrice": "2817.23",
+      "buyRatePct": "7.37",
+      "sellRatePct": "7.49",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2031": {
+      "code": "TESOURO_EDUCA_MAIS_2031",
+      "title": "Tesouro Educa+ 2031",
+      "maturityDate": "2031-12-15",
+      "buyPrice": "4089.92",
+      "sellPrice": "4077.12",
+      "buyRatePct": "6.9",
+      "sellRatePct": "7.02",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2039": {
+      "code": "TESOURO_EDUCA_MAIS_2039",
+      "title": "Tesouro Educa+ 2039",
+      "maturityDate": "2039-12-15",
+      "buyPrice": "2304.05",
+      "sellPrice": "2276.53",
+      "buyRatePct": "7.35",
+      "sellRatePct": "7.47",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2034": {
+      "code": "TESOURO_EDUCA_MAIS_2034",
+      "title": "Tesouro Educa+ 2034",
+      "maturityDate": "2034-12-15",
+      "buyPrice": "3286.96",
+      "sellPrice": "3265.78",
+      "buyRatePct": "7.29",
+      "sellRatePct": "7.41",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2044": {
+      "code": "TESOURO_EDUCA_MAIS_2044",
+      "title": "Tesouro Educa+ 2044",
+      "maturityDate": "2044-12-15",
+      "buyPrice": "1644.3",
+      "sellPrice": "1615.63",
+      "buyRatePct": "7.24",
+      "sellRatePct": "7.36",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2037": {
+      "code": "TESOURO_EDUCA_MAIS_2037",
+      "title": "Tesouro Educa+ 2037",
+      "maturityDate": "2037-12-15",
+      "buyPrice": "2645.86",
+      "sellPrice": "2620.06",
+      "buyRatePct": "7.38",
+      "sellRatePct": "7.5",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2035": {
+      "code": "TESOURO_EDUCA_MAIS_2035",
+      "title": "Tesouro Educa+ 2035",
+      "maturityDate": "2035-12-15",
+      "buyPrice": "3055.52",
+      "sellPrice": "3032.45",
+      "buyRatePct": "7.34",
+      "sellRatePct": "7.46",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2046": {
+      "code": "TESOURO_EDUCA_MAIS_2046",
+      "title": "Tesouro Educa+ 2046",
+      "maturityDate": "2046-12-15",
+      "buyPrice": "1435.62",
+      "sellPrice": "1407.45",
+      "buyRatePct": "7.22",
+      "sellRatePct": "7.34",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2040": {
+      "code": "TESOURO_EDUCA_MAIS_2040",
+      "title": "Tesouro Educa+ 2040",
+      "maturityDate": "2040-12-15",
+      "buyPrice": "2151.6",
+      "sellPrice": "2123.54",
+      "buyRatePct": "7.33",
+      "sellRatePct": "7.45",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2043": {
+      "code": "TESOURO_EDUCA_MAIS_2043",
+      "title": "Tesouro Educa+ 2043",
+      "maturityDate": "2043-12-15",
+      "buyPrice": "1760.43",
+      "sellPrice": "1731.66",
+      "buyRatePct": "7.25",
+      "sellRatePct": "7.37",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2041": {
+      "code": "TESOURO_EDUCA_MAIS_2041",
+      "title": "Tesouro Educa+ 2041",
+      "maturityDate": "2041-12-15",
+      "buyPrice": "2012.22",
+      "sellPrice": "1983.75",
+      "buyRatePct": "7.3",
+      "sellRatePct": "7.42",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2033": {
+      "code": "TESOURO_EDUCA_MAIS_2033",
+      "title": "Tesouro Educa+ 2033",
+      "maturityDate": "2033-12-15",
+      "buyPrice": "3535.69",
+      "sellPrice": "3516.81",
+      "buyRatePct": "7.22",
+      "sellRatePct": "7.34",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2042": {
+      "code": "TESOURO_EDUCA_MAIS_2042",
+      "title": "Tesouro Educa+ 2042",
+      "maturityDate": "2042-12-15",
+      "buyPrice": "1880.6",
+      "sellPrice": "1851.94",
+      "buyRatePct": "7.28",
+      "sellRatePct": "7.4",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2032": {
+      "code": "TESOURO_EDUCA_MAIS_2032",
+      "title": "Tesouro Educa+ 2032",
+      "maturityDate": "2032-12-15",
+      "buyPrice": "3802.39",
+      "sellPrice": "3786.28",
+      "buyRatePct": "7.11",
+      "sellRatePct": "7.23",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2038": {
+      "code": "TESOURO_EDUCA_MAIS_2038",
+      "title": "Tesouro Educa+ 2038",
+      "maturityDate": "2038-12-15",
+      "buyPrice": "2467.66",
+      "sellPrice": "2440.9",
+      "buyRatePct": "7.37",
+      "sellRatePct": "7.49",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_EDUCA_MAIS_2030": {
+      "code": "TESOURO_EDUCA_MAIS_2030",
+      "title": "Tesouro Educa+ 2030",
+      "maturityDate": "2030-12-15",
+      "buyPrice": "3385.59",
+      "sellPrice": "3376.69",
+      "buyRatePct": "6.75",
+      "sellRatePct": "6.87",
+      "referenceDate": "2026-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2026": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2026",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2026",
+      "maturityDate": "2026-08-15",
+      "buyPrice": "4879.9",
+      "sellPrice": "4880.39",
+      "buyRatePct": "13.32",
+      "sellRatePct": "13.44",
+      "referenceDate": "2026-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2026": {
+      "code": "TESOURO_IPCA_MAIS_2026",
+      "title": "Tesouro IPCA+ 2026",
+      "maturityDate": "2026-08-15",
+      "buyPrice": "4739.77",
+      "sellPrice": "4740.25",
+      "buyRatePct": "13.32",
+      "sellRatePct": "13.44",
+      "referenceDate": "2026-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2026": {
+      "code": "TESOURO_SELIC_2026",
+      "title": "Tesouro Selic 2026",
+      "maturityDate": "2026-03-01",
+      "buyPrice": "18488.85",
+      "sellPrice": "18478.6",
+      "buyRatePct": "0.13",
+      "sellRatePct": "0.14",
+      "referenceDate": "2026-02-27",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2026-02-27",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2026": {
+      "code": "TESOURO_PREFIXADO_2026",
+      "title": "Tesouro Prefixado 2026",
+      "maturityDate": "2026-01-01",
+      "buyPrice": "999.44",
+      "sellPrice": "998.88",
+      "buyRatePct": "14.94",
+      "sellRatePct": "15.06",
+      "referenceDate": "2025-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2025-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2025": {
+      "code": "TESOURO_SELIC_2025",
+      "title": "Tesouro Selic 2025",
+      "maturityDate": "2025-03-01",
+      "buyPrice": "16146.37",
+      "sellPrice": "16138.39",
+      "buyRatePct": "0.02",
+      "sellRatePct": "0.03",
+      "referenceDate": "2025-02-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2025-02-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2025": {
+      "code": "TESOURO_PREFIXADO_2025",
+      "title": "Tesouro Prefixado 2025",
+      "maturityDate": "2025-01-01",
+      "buyPrice": "999.54",
+      "sellPrice": "999.07",
+      "buyRatePct": "12.2",
+      "sellRatePct": "12.32",
+      "referenceDate": "2024-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2024-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2025": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2025",
+      "title": "Tesouro Prefixado com Juros Semestrais 2025",
+      "maturityDate": "2025-01-01",
+      "buyPrice": "1048.33",
+      "sellPrice": "1047.84",
+      "buyRatePct": "12.19",
+      "sellRatePct": "12.31",
+      "referenceDate": "2024-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2024-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2024": {
+      "code": "TESOURO_SELIC_2024",
+      "title": "Tesouro Selic 2024",
+      "maturityDate": "2024-09-01",
+      "buyPrice": "15288.26",
+      "sellPrice": "15282.19",
+      "buyRatePct": "0.05",
+      "sellRatePct": "0.06",
+      "referenceDate": "2024-08-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2024-08-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2024": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2024",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2024",
+      "maturityDate": "2024-08-15",
+      "buyPrice": "4443.07",
+      "sellPrice": "4441.48",
+      "buyRatePct": "5.97",
+      "sellRatePct": "6.09",
+      "referenceDate": "2024-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2024-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2024": {
+      "code": "TESOURO_IPCA_MAIS_2024",
+      "title": "Tesouro IPCA+ 2024",
+      "maturityDate": "2024-08-15",
+      "buyPrice": "4315.49",
+      "sellPrice": "4313.95",
+      "buyRatePct": "5.97",
+      "sellRatePct": "6.09",
+      "referenceDate": "2024-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2024-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2024": {
+      "code": "TESOURO_PREFIXADO_2024",
+      "title": "Tesouro Prefixado 2024",
+      "maturityDate": "2024-07-01",
+      "buyPrice": "1000",
+      "sellPrice": "999.6",
+      "buyRatePct": "10.44",
+      "sellRatePct": "10.56",
+      "referenceDate": "2024-06-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2024-06-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2023": {
+      "code": "TESOURO_SELIC_2023",
+      "title": "Tesouro Selic 2023",
+      "maturityDate": "2023-03-01",
+      "buyPrice": "12888.19",
+      "sellPrice": "12881.58",
+      "buyRatePct": "0.03",
+      "sellRatePct": "0.04",
+      "referenceDate": "2023-02-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2023-02-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2023": {
+      "code": "TESOURO_PREFIXADO_2023",
+      "title": "Tesouro Prefixado 2023",
+      "maturityDate": "2023-01-01",
+      "buyPrice": "999.47",
+      "sellPrice": "998.94",
+      "buyRatePct": "14.08",
+      "sellRatePct": "14.2",
+      "referenceDate": "2022-12-29",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2022-12-29",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2023": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2023",
+      "title": "Tesouro Prefixado com Juros Semestrais 2023",
+      "maturityDate": "2023-01-01",
+      "buyPrice": "0",
+      "sellPrice": "1047.7",
+      "buyRatePct": "14.08",
+      "sellRatePct": "14.2",
+      "referenceDate": "2022-12-29",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2022-12-29",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2022": {
+      "code": "TESOURO_PREFIXADO_2022",
+      "title": "Tesouro Prefixado 2022",
+      "maturityDate": "2022-01-01",
+      "buyPrice": "999.65",
+      "sellPrice": "999.29",
+      "buyRatePct": "9.22",
+      "sellRatePct": "9.34",
+      "referenceDate": "2021-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2021-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2021": {
+      "code": "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2021",
+      "title": "Tesouro IGPM+ com Juros Semestrais 2021",
+      "maturityDate": "2021-04-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "4.96",
+      "sellRatePct": "5.08",
+      "referenceDate": "2021-03-31",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2021-03-31",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2021": {
+      "code": "TESOURO_SELIC_2021",
+      "title": "Tesouro Selic 2021",
+      "maturityDate": "2021-03-01",
+      "buyPrice": "10791.31",
+      "sellPrice": "10791.31",
+      "buyRatePct": "0.07",
+      "sellRatePct": "0.07",
+      "referenceDate": "2021-02-26",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2021-02-26",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2021": {
+      "code": "TESOURO_PREFIXADO_2021",
+      "title": "Tesouro Prefixado 2021",
+      "maturityDate": "2021-01-01",
+      "buyPrice": "999.92",
+      "sellPrice": "999.91",
+      "buyRatePct": "1.96",
+      "sellRatePct": "2.08",
+      "referenceDate": "2020-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2020-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2021": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2021",
+      "title": "Tesouro Prefixado com Juros Semestrais 2021",
+      "maturityDate": "2021-01-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "2.23",
+      "sellRatePct": "2.35",
+      "referenceDate": "2020-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2020-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2020": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2020",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2020",
+      "maturityDate": "2020-08-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "-1.78",
+      "sellRatePct": "-1.66",
+      "referenceDate": "2020-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2020-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2020": {
+      "code": "TESOURO_PREFIXADO_2020",
+      "title": "Tesouro Prefixado 2020",
+      "maturityDate": "2020-01-01",
+      "buyPrice": "999.82",
+      "sellPrice": "999.81",
+      "buyRatePct": "4.53",
+      "sellRatePct": "4.65",
+      "referenceDate": "2019-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2019-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2019": {
+      "code": "TESOURO_IPCA_MAIS_2019",
+      "title": "Tesouro IPCA+ 2019",
+      "maturityDate": "2019-05-15",
+      "buyPrice": "3224.89",
+      "sellPrice": "3224.89",
+      "buyRatePct": "-0.94",
+      "sellRatePct": "-0.82",
+      "referenceDate": "2019-05-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2019-05-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2019": {
+      "code": "TESOURO_PREFIXADO_2019",
+      "title": "Tesouro Prefixado 2019",
+      "maturityDate": "2019-01-01",
+      "buyPrice": "999.74",
+      "sellPrice": "999.74",
+      "buyRatePct": "6.54",
+      "sellRatePct": "6.66",
+      "referenceDate": "2018-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2018-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2018": {
+      "code": "TESOURO_PREFIXADO_2018",
+      "title": "Tesouro Prefixado 2018",
+      "maturityDate": "2018-01-01",
+      "buyPrice": "999.47",
+      "sellPrice": "999.46",
+      "buyRatePct": "6.9",
+      "sellRatePct": "7.02",
+      "referenceDate": "2017-12-27",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2017-12-27",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2017": {
+      "code": "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2017",
+      "title": "Tesouro IGPM+ com Juros Semestrais 2017",
+      "maturityDate": "2017-07-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "7.92",
+      "sellRatePct": "8.04",
+      "referenceDate": "2017-06-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2017-06-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2017": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2017",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2017",
+      "maturityDate": "2017-05-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "9.1",
+      "sellRatePct": "9.22",
+      "referenceDate": "2017-05-12",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2017-05-12",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2017": {
+      "code": "TESOURO_SELIC_2017",
+      "title": "Tesouro Selic 2017",
+      "maturityDate": "2017-03-07",
+      "buyPrice": "8627.71",
+      "sellPrice": "8627.71",
+      "buyRatePct": "0",
+      "sellRatePct": "0.01",
+      "referenceDate": "2017-03-06",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2017-03-06",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2017": {
+      "code": "TESOURO_PREFIXADO_2017",
+      "title": "Tesouro Prefixado 2017",
+      "maturityDate": "2017-01-01",
+      "buyPrice": "998.98",
+      "sellPrice": "998.97",
+      "buyRatePct": "13.62",
+      "sellRatePct": "13.74",
+      "referenceDate": "2016-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2016-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2017": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2017",
+      "title": "Tesouro Prefixado com Juros Semestrais 2017",
+      "maturityDate": "2017-01-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "13.62",
+      "sellRatePct": "13.74",
+      "referenceDate": "2016-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2016-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2016": {
+      "code": "TESOURO_PREFIXADO_2016",
+      "title": "Tesouro Prefixado 2016",
+      "maturityDate": "2016-01-01",
+      "buyPrice": "998.94",
+      "sellPrice": "998.94",
+      "buyRatePct": "14.25",
+      "sellRatePct": "14.28",
+      "referenceDate": "2015-12-31",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2015-12-31",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2015": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2015",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2015",
+      "maturityDate": "2015-05-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "3.49",
+      "sellRatePct": "3.51",
+      "referenceDate": "2015-05-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2015-05-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_2015": {
+      "code": "TESOURO_IPCA_MAIS_2015",
+      "title": "Tesouro IPCA+ 2015",
+      "maturityDate": "2015-05-15",
+      "buyPrice": "2629.21",
+      "sellPrice": "2629.21",
+      "buyRatePct": "3.49",
+      "sellRatePct": "3.51",
+      "referenceDate": "2015-05-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2015-05-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2015": {
+      "code": "TESOURO_SELIC_2015",
+      "title": "Tesouro Selic 2015",
+      "maturityDate": "2015-03-07",
+      "buyPrice": "6671.02",
+      "sellPrice": "6671.01",
+      "buyRatePct": "0",
+      "sellRatePct": "0.01",
+      "referenceDate": "2015-03-06",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2015-03-06",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2015": {
+      "code": "TESOURO_PREFIXADO_2015",
+      "title": "Tesouro Prefixado 2015",
+      "maturityDate": "2015-01-01",
+      "buyPrice": "999.12",
+      "sellPrice": "999.12",
+      "buyRatePct": "11.69",
+      "sellRatePct": "11.72",
+      "referenceDate": "2014-12-31",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2014-12-31",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2014": {
+      "code": "TESOURO_SELIC_2014",
+      "title": "Tesouro Selic 2014",
+      "maturityDate": "2014-03-07",
+      "buyPrice": "5999.03",
+      "sellPrice": "5999.03",
+      "buyRatePct": "-0.01",
+      "sellRatePct": "0",
+      "referenceDate": "2014-03-06",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2014-03-06",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2014": {
+      "code": "TESOURO_PREFIXADO_2014",
+      "title": "Tesouro Prefixado 2014",
+      "maturityDate": "2014-01-01",
+      "buyPrice": "999.62",
+      "sellPrice": "999.62",
+      "buyRatePct": "9.92",
+      "sellRatePct": "9.95",
+      "referenceDate": "2013-12-31",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2013-12-31",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2014": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2014",
+      "title": "Tesouro Prefixado com Juros Semestrais 2014",
+      "maturityDate": "2014-01-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "9.93",
+      "sellRatePct": "9.96",
+      "referenceDate": "2013-12-31",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2013-12-31",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2013": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2013",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2013",
+      "maturityDate": "2013-05-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "0.57",
+      "sellRatePct": "0.59",
+      "referenceDate": "2013-05-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2013-05-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2013": {
+      "code": "TESOURO_SELIC_2013",
+      "title": "Tesouro Selic 2013",
+      "maturityDate": "2013-03-07",
+      "buyPrice": "5514.92",
+      "sellPrice": "5514.92",
+      "buyRatePct": "-0.01",
+      "sellRatePct": "0",
+      "referenceDate": "2013-03-06",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2013-03-06",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2013": {
+      "code": "TESOURO_PREFIXADO_2013",
+      "title": "Tesouro Prefixado 2013",
+      "maturityDate": "2013-01-01",
+      "buyPrice": "999.72",
+      "sellPrice": "999.72",
+      "buyRatePct": "7.15",
+      "sellRatePct": "7.18",
+      "referenceDate": "2012-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2012-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2013": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2013",
+      "title": "Tesouro Prefixado com Juros Semestrais 2013",
+      "maturityDate": "2013-01-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "7.16",
+      "sellRatePct": "7.19",
+      "referenceDate": "2012-12-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2012-12-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2012": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2012",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2012",
+      "maturityDate": "2012-08-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "3.03",
+      "sellRatePct": "3.05",
+      "referenceDate": "2012-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2012-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2012": {
+      "code": "TESOURO_SELIC_2012",
+      "title": "Tesouro Selic 2012",
+      "maturityDate": "2012-03-07",
+      "buyPrice": "5113.25",
+      "sellPrice": "5113.25",
+      "buyRatePct": "-0.01",
+      "sellRatePct": "0",
+      "referenceDate": "2012-03-06",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2012-03-06",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2012": {
+      "code": "TESOURO_PREFIXADO_2012",
+      "title": "Tesouro Prefixado 2012",
+      "maturityDate": "2012-01-01",
+      "buyPrice": "1000.41",
+      "sellPrice": "1000.41",
+      "buyRatePct": "10.92",
+      "sellRatePct": "10.95",
+      "referenceDate": "2011-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2011-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2012": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2012",
+      "title": "Tesouro Prefixado com Juros Semestrais 2012",
+      "maturityDate": "2012-01-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "10.92",
+      "sellRatePct": "10.95",
+      "referenceDate": "2011-12-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2011-12-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2011": {
+      "code": "TESOURO_PREFIXADO_2011",
+      "title": "Tesouro Prefixado 2011",
+      "maturityDate": "2011-07-01",
+      "buyPrice": "1000.91",
+      "sellPrice": "1000.91",
+      "buyRatePct": "12.23",
+      "sellRatePct": "12.26",
+      "referenceDate": "2011-06-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2011-06-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2011": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2011",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2011",
+      "maturityDate": "2011-05-15",
+      "buyPrice": "2102.48",
+      "sellPrice": "2102.47",
+      "buyRatePct": "1.15",
+      "sellRatePct": "1.17",
+      "referenceDate": "2011-05-12",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2011-05-12",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2011": {
+      "code": "TESOURO_SELIC_2011",
+      "title": "Tesouro Selic 2011",
+      "maturityDate": "2011-03-16",
+      "buyPrice": "4586.61",
+      "sellPrice": "4586.6",
+      "buyRatePct": "0",
+      "sellRatePct": "0.01",
+      "referenceDate": "2011-03-09",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2011-03-09",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2011": {
+      "code": "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2011",
+      "title": "Tesouro IGPM+ com Juros Semestrais 2011",
+      "maturityDate": "2011-03-01",
+      "buyPrice": "2568.49",
+      "sellPrice": "2568.49",
+      "buyRatePct": "1.79",
+      "sellRatePct": "1.81",
+      "referenceDate": "2011-02-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2011-02-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2011": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2011",
+      "title": "Tesouro Prefixado com Juros Semestrais 2011",
+      "maturityDate": "2011-01-01",
+      "buyPrice": "1047.96",
+      "sellPrice": "1047.96",
+      "buyRatePct": "10.64",
+      "sellRatePct": "10.67",
+      "referenceDate": "2010-12-29",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2010-12-29",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2010": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2010",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2010",
+      "maturityDate": "2010-08-15",
+      "buyPrice": "1982.96",
+      "sellPrice": "1982.95",
+      "buyRatePct": "10.54",
+      "sellRatePct": "10.56",
+      "referenceDate": "2010-08-12",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2010-08-12",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2010": {
+      "code": "TESOURO_PREFIXADO_2010",
+      "title": "Tesouro Prefixado 2010",
+      "maturityDate": "2010-07-01",
+      "buyPrice": "1000",
+      "sellPrice": "1000",
+      "buyRatePct": "10.14",
+      "sellRatePct": "10.17",
+      "referenceDate": "2010-06-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2010-06-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2010": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2010",
+      "title": "Tesouro Prefixado com Juros Semestrais 2010",
+      "maturityDate": "2010-07-01",
+      "buyPrice": "1048.8",
+      "sellPrice": "1048.8",
+      "buyRatePct": "10.14",
+      "sellRatePct": "10.17",
+      "referenceDate": "2010-06-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2010-06-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2010": {
+      "code": "TESOURO_SELIC_2010",
+      "title": "Tesouro Selic 2010",
+      "maturityDate": "2010-03-17",
+      "buyPrice": "4166.92",
+      "sellPrice": "4166.92",
+      "buyRatePct": "0",
+      "sellRatePct": "0.01",
+      "referenceDate": "2010-03-16",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2010-03-16",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2009": {
+      "code": "TESOURO_PREFIXADO_2009",
+      "title": "Tesouro Prefixado 2009",
+      "maturityDate": "2009-10-01",
+      "buyPrice": "1000",
+      "sellPrice": "1000",
+      "buyRatePct": "8.67",
+      "sellRatePct": "8.7",
+      "referenceDate": "2009-09-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2009-09-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2009": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2009",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2009",
+      "maturityDate": "2009-05-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "3.58",
+      "sellRatePct": "3.6",
+      "referenceDate": "2009-05-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2009-05-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2009": {
+      "code": "TESOURO_SELIC_2009",
+      "title": "Tesouro Selic 2009",
+      "maturityDate": "2009-03-18",
+      "buyPrice": "3820.75",
+      "sellPrice": "3820.75",
+      "buyRatePct": "-0.01",
+      "sellRatePct": "0",
+      "referenceDate": "2009-03-17",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2009-03-17",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2008": {
+      "code": "TESOURO_PREFIXADO_2008",
+      "title": "Tesouro Prefixado 2008",
+      "maturityDate": "2008-10-01",
+      "buyPrice": "1000",
+      "sellPrice": "1000",
+      "buyRatePct": "13.62",
+      "sellRatePct": "13.65",
+      "referenceDate": "2008-09-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2008-09-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2008": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2008",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2008",
+      "maturityDate": "2008-08-15",
+      "buyPrice": "1814.85",
+      "sellPrice": "1814.85",
+      "buyRatePct": "6.17",
+      "sellRatePct": "6.19",
+      "referenceDate": "2008-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2008-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2008": {
+      "code": "TESOURO_SELIC_2008",
+      "title": "Tesouro Selic 2008",
+      "maturityDate": "2008-06-18",
+      "buyPrice": "3480.53",
+      "sellPrice": "3480.54",
+      "buyRatePct": "-0.07",
+      "sellRatePct": "-0.06",
+      "referenceDate": "2008-06-17",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2008-06-17",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2008": {
+      "code": "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2008",
+      "title": "Tesouro IGPM+ com Juros Semestrais 2008",
+      "maturityDate": "2008-04-01",
+      "buyPrice": "2088.38",
+      "sellPrice": "2088.38",
+      "buyRatePct": "0",
+      "sellRatePct": "0",
+      "referenceDate": "2008-03-31",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2008-03-31",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2008": {
+      "code": "TESOURO_PREFIXADO_COM_JUROS_SEMESTRAIS_2008",
+      "title": "Tesouro Prefixado com Juros Semestrais 2008",
+      "maturityDate": "2008-01-01",
+      "buyPrice": "1047.93",
+      "sellPrice": "1047.92",
+      "buyRatePct": "11.12",
+      "sellRatePct": "11.15",
+      "referenceDate": "2007-12-27",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2007-12-27",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2007": {
+      "code": "TESOURO_PREFIXADO_2007",
+      "title": "Tesouro Prefixado 2007",
+      "maturityDate": "2007-10-01",
+      "buyPrice": "1000",
+      "sellPrice": "1000",
+      "buyRatePct": "11.13",
+      "sellRatePct": "11.16",
+      "referenceDate": "2007-09-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2007-09-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2007": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2007",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2007",
+      "maturityDate": "2007-05-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "7.6",
+      "sellRatePct": "7.62",
+      "referenceDate": "2007-05-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2007-05-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2007": {
+      "code": "TESOURO_SELIC_2007",
+      "title": "Tesouro Selic 2007",
+      "maturityDate": "2007-01-17",
+      "buyPrice": "2979.07",
+      "sellPrice": "2979.08",
+      "buyRatePct": "-0.01",
+      "sellRatePct": "0",
+      "referenceDate": "2007-01-16",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2007-01-16",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2006": {
+      "code": "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2006",
+      "title": "Tesouro IGPM+ com Juros Semestrais 2006",
+      "maturityDate": "2006-12-01",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "11.15",
+      "sellRatePct": "11.17",
+      "referenceDate": "2006-11-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2006-11-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2006": {
+      "code": "TESOURO_PREFIXADO_2006",
+      "title": "Tesouro Prefixado 2006",
+      "maturityDate": "2006-10-01",
+      "buyPrice": "999.47",
+      "sellPrice": "999.47",
+      "buyRatePct": "14.16",
+      "sellRatePct": "14.19",
+      "referenceDate": "2006-09-28",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2006-09-28",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2006": {
+      "code": "TESOURO_IPCA_MAIS_COM_JUROS_SEMESTRAIS_2006",
+      "title": "Tesouro IPCA+ com Juros Semestrais 2006",
+      "maturityDate": "2006-08-15",
+      "buyPrice": "0",
+      "sellPrice": "0",
+      "buyRatePct": "10.68",
+      "sellRatePct": "10.7",
+      "referenceDate": "2006-08-14",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2006-08-14",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2006": {
+      "code": "TESOURO_SELIC_2006",
+      "title": "Tesouro Selic 2006",
+      "maturityDate": "2006-01-18",
+      "buyPrice": "2595.14",
+      "sellPrice": "2595.14",
+      "buyRatePct": "-0.02",
+      "sellRatePct": "0",
+      "referenceDate": "2006-01-17",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2006-01-17",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2005": {
+      "code": "TESOURO_IGPM_MAIS_COM_JUROS_SEMESTRAIS_2005",
+      "title": "Tesouro IGPM+ com Juros Semestrais 2005",
+      "maturityDate": "2005-12-01",
+      "buyPrice": "1877.26",
+      "sellPrice": "1877.26",
+      "buyRatePct": "15.02",
+      "sellRatePct": "15.04",
+      "referenceDate": "2005-11-30",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2005-11-30",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_PREFIXADO_2005": {
+      "code": "TESOURO_PREFIXADO_2005",
+      "title": "Tesouro Prefixado 2005",
+      "maturityDate": "2005-10-01",
+      "buyPrice": "999.29",
+      "sellPrice": "999.29",
+      "buyRatePct": "19.56",
+      "sellRatePct": "19.59",
+      "referenceDate": "2005-09-29",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2005-09-29",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    },
+    "TESOURO_SELIC_2005": {
+      "code": "TESOURO_SELIC_2005",
+      "title": "Tesouro Selic 2005",
+      "maturityDate": "2005-02-16",
+      "buyPrice": "2205.89",
+      "sellPrice": "2205.9",
+      "buyRatePct": "0.01",
+      "sellRatePct": "0.03",
+      "referenceDate": "2005-02-15",
+      "freshness": {
+        "source": "ETL_SNAPSHOT",
+        "fetchedAt": "2026-12-29T21:52:53.502Z",
+        "referenceDate": "2005-02-15",
+        "isStale": false,
+        "label": "Tesouro Transparente (CSV oficial)"
+      }
+    }
+  }
+}

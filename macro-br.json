@@ -2,10 +2,10 @@
   "ibov": {
     "symbol": "IBOV",
     "label": "Ibovespa",
-    "value": "166996.88",
+    "value": "168224.94",
     "unit": "POINTS",
-    "changePct": "0.006",
-    "referenceDate": "2026-12-28",
+    "changePct": "0.735",
+    "referenceDate": "2026-12-29",
     "sparkline": [
       "169295",
       "169817",
@@ -34,16 +34,17 @@
       "167388",
       "165945",
       "166987",
-      "166996.875"
+      "166997",
+      "168224.9375"
     ]
   },
   "ifix": {
     "symbol": "IFIX",
     "label": "IFIX",
-    "value": "12.77",
+    "value": "12.86",
     "unit": "POINTS",
-    "changePct": "-0.312",
-    "referenceDate": "2026-12-28",
+    "changePct": "0.705",
+    "referenceDate": "2026-12-29",
     "isProxy": true,
     "proxyLabel": "IFIX (via ETF XFIX11)",
     "sparkline": [
@@ -74,16 +75,17 @@
       "12.53",
       "12.57",
       "12.81",
-      "12.77"
+      "12.77",
+      "12.86"
     ]
   },
   "sp500": {
     "symbol": "SP500",
     "label": "S&P 500",
-    "value": "7418.97",
+    "value": "7393.4",
     "unit": "POINTS",
-    "changePct": "-0.161",
-    "referenceDate": "2026-12-28",
+    "changePct": "-0.345",
+    "referenceDate": "2026-12-29",
     "sparkline": [
       "7416.5898",
       "7340.5298",
@@ -113,30 +115,31 @@
       "7318.0698",
       "7378.4399",
       "7430.9302",
-      "7418.9702"
+      "7418.9702",
+      "7393.3999"
     ]
   },
   "usdBrl": {
     "symbol": "USDBRL",
     "label": "Dólar (USD/BRL)",
-    "value": "5.6691",
+    "value": "5.6797",
     "unit": "BRL",
     "changePct": null,
-    "referenceDate": "2026-12-28"
+    "referenceDate": "2026-12-29"
   },
   "selic": {
     "symbol": "SELIC",
     "label": "Selic Meta",
     "value": "13.75",
     "unit": "PCT_AA",
-    "referenceDate": "2026-12-28"
+    "referenceDate": "2026-12-29"
   },
   "cdi": {
     "symbol": "CDI",
     "label": "CDI",
     "value": "13.65",
     "unit": "PCT_AA",
-    "referenceDate": "2026-12-24"
+    "referenceDate": "2026-12-28"
   },
   "ipcaMonthly": {
     "symbol": "IPCA_MONTHLY",
@@ -154,8 +157,8 @@
   },
   "freshness": {
     "source": "LIVE_YAHOO",
-    "fetchedAt": "2026-12-29T00:13:56.649Z",
-    "referenceDate": "2026-12-28",
+    "fetchedAt": "2026-12-29T21:52:19.683Z",
+    "referenceDate": "2026-12-29",
     "isStale": false
   }
 }
