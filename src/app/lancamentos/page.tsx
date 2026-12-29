@@ -164,7 +164,13 @@ function LancamentosContent() {
         </Button>
       </header>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={
+          tab === 'import'
+            ? 'hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-4'
+            : 'grid gap-2 sm:grid-cols-2 lg:grid-cols-4'
+        }
+      >
         <div className="rounded-xl border border-border-subtle bg-surface px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Wallet aria-hidden="true" className="size-3.5" />
@@ -198,20 +204,36 @@ function LancamentosContent() {
         onValueChange={(value) => handleTabChange(value as PageTab)}
         className="w-full"
       >
-        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 sm:inline-flex sm:w-auto">
-          <TabsTrigger value="transactions" data-testid="tab-lancamentos">
+        <TabsList className="mb-4 flex h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto sm:inline-flex sm:w-auto sm:flex-wrap sm:overflow-x-visible">
+          <TabsTrigger
+            value="transactions"
+            data-testid="tab-lancamentos"
+            className="flex-none sm:flex-1"
+          >
             <ReceiptText className="mr-1.5 h-4 w-4" />
             Extrato &amp; Aportes
           </TabsTrigger>
-          <TabsTrigger value="corporate" data-testid="tab-corporate">
-            <ArrowLeftRight className="mr-1.5 h-4 w-4" />
-            Eventos Corporativos
-          </TabsTrigger>
-          <TabsTrigger value="import" data-testid="tab-import">
+          <TabsTrigger
+            value="import"
+            data-testid="tab-import"
+            className="flex-none sm:flex-1"
+          >
             <FileUp className="mr-1.5 h-4 w-4" />
             Importar B3
           </TabsTrigger>
-          <TabsTrigger value="settings" data-testid="tab-settings">
+          <TabsTrigger
+            value="corporate"
+            data-testid="tab-corporate"
+            className="flex-none sm:flex-1"
+          >
+            <ArrowLeftRight className="mr-1.5 h-4 w-4" />
+            Eventos Corporativos
+          </TabsTrigger>
+          <TabsTrigger
+            value="settings"
+            data-testid="tab-settings"
+            className="flex-none sm:flex-1"
+          >
             <Settings2 className="mr-1.5 h-4 w-4" />
             Configurações &amp; Backup
           </TabsTrigger>

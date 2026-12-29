@@ -47,7 +47,9 @@ export type GlossaryTermKey =
   | 'tesouro_direto'
   | 'come_cotas'
   | 'importacao_b3'
-  | 'cnpj_fundo';
+  | 'cnpj_fundo'
+  | 'max_drawdown'
+  | 'concentracao_carteira';
 
 export type GlossaryCategory =
   | 'planejamento'
@@ -566,6 +568,30 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
       'Ex.: O CNPJ do fundo (00.000.000/0001-91) é a chave para a consulta de cota na CVM.',
     category: 'operacoes',
     keywords: ['cnpj', 'fundo', 'cvm', 'cotas', 'investimento'],
+  },
+  max_drawdown: {
+    key: 'max_drawdown',
+    term: 'Drawdown Máximo (Max Drawdown)',
+    shortDescription:
+      'Maior queda percentual entre um pico e o vale seguinte de uma carteira ou ativo em um período.',
+    detailedDescription:
+      'O drawdown mede, em porcentagem, a distância entre o valor mais alto atingido até determinado momento (pico) e o valor mais baixo registrado depois dele (vale). O drawdown máximo é a maior dessas quedas dentro do período observado. É uma descrição matemática do histórico registrado, sem prever movimentos futuros.',
+    example:
+      'Ex.: Se um valor sobe a 100 e depois cai a 82 antes de se recuperar, o drawdown desse trecho até o vale é de -18%.',
+    category: 'indicadores',
+    keywords: ['drawdown', 'maximo', 'queda', 'pico', 'vale', 'risco historico'],
+  },
+  concentracao_carteira: {
+    key: 'concentracao_carteira',
+    term: 'Concentração da Carteira',
+    shortDescription:
+      'Quanto do total da carteira está reunido em um único ativo ou em poucos ativos.',
+    detailedDescription:
+      'A concentração é descrita matematicamente pela parcela do total que cada ativo representa e, quando se somam os maiores pesos, pela parcela reunida nesses ativos. Peso atual e peso-alvo configurado podem ser comparados apenas como referência aritmética da composição registrada, sem indicar qual composição adotar.',
+    example:
+      'Ex.: Se a maior posição representa 40% do total, a concentração nesse ativo é de 40% no período observado.',
+    category: 'indicadores',
+    keywords: ['concentracao', 'peso', 'alocacao', 'maior posicao', 'carteira'],
   },
 };
 
