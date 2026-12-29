@@ -859,8 +859,8 @@ function CofrinhosPageInner() {
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Organize objetivos pessoais, reservas e o caixa de investimentos em
-            cofrinhos separados, com metas, pools de custódia conciliáveis e
-            transferências atômicas. Cofrinhos pessoais não interferem na
+            cofrinhos separados, com metas, saldos organizados por instituição e
+            transferências entre contas. Cofrinhos pessoais não interferem na
             rentabilidade da carteira.
           </p>
         </div>

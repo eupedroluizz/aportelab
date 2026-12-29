@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 
 import * as React from 'react';
 import { Progress as ProgressPrimitive } from 'radix-ui';
@@ -17,6 +17,7 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
+      value={zenValue}
       className={cn(
         'relative h-2 w-full overflow-hidden rounded-full bg-muted',
         className,

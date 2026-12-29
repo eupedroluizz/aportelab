@@ -343,17 +343,6 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
             Ordens, proventos e movimentos da Caixinha em ordem cronológica.
           </p>
         </div>
-        {onNew ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={onNew}
-            data-testid="transaction-list-new-btn"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            Novo lançamento
-          </Button>
-        ) : null}
       </div>
 
       <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

@@ -402,7 +402,11 @@ export function ChallengeGrid() {
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault();
-                      zenMode ? void setSelectedCellId(null) : void handleCycleBlur(event.currentTarget.value);
+                      if (zenMode) {
+                        setSelectedCellId(null);
+                      } else {
+                        void handleCycleBlur(event.currentTarget.value);
+                      }
                     }
                   }}
                   className="min-h-[44px]"
@@ -468,8 +472,8 @@ export function ChallengeGrid() {
                       <CircleAlert aria-hidden="true" className="size-3.5" />
                     )}
                     {invariantSatisfied
-                      ? 'Invariante contábil OK'
-                      : 'Invariante contábil pendente'}
+                      ? 'Saldo conferido com os aportes'
+                      : 'Aportes pendentes de conferência'}
                   </span>
                 </div>
 
@@ -481,8 +485,11 @@ export function ChallengeGrid() {
                 <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                   <div>
                     <dt className="text-muted-foreground">Casas concluídas</dt>
-                    <dd className="mt-0.5 font-semibold text-foreground">
-                      {summary.completedCount} / {summary.totalCount}
+                    <dd
+                      data-testid="challenge-completed-count"
+                      className="mt-0.5 font-semibold text-foreground"
+                    >
+                      {zenMode ? '••' : summary.completedCount} / {summary.totalCount}
                     </dd>
                   </div>
                   <div>
@@ -557,7 +564,7 @@ export function ChallengeGrid() {
                     Aberta
                   </span>
                   <span>
-                    {challenge.cells.length} casas · alvos táteis ≥ 44×44 px
+                    {challenge.cells.length} casas no desafio
                   </span>
                 </div>
 

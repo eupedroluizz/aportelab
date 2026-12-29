@@ -890,4 +890,63 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
     });
     expect(emptyCurve.metrics.maxDrawdownPct).toBe('0.00');
   });
+
+  it('converts USD holdings to BRL using quote.fxUsdBrl and order.fxRateToBrl fallbacks', () => {
+    const usdAsset = makeAsset({
+      ticker: 'USAFX',
+      id: asAssetId('asset-usafx'),
+      assetClass: 'INTERNATIONAL',
+      currency: 'USD',
+    });
+    const orderWithFx = {
+      ...order('o-fx', usdAsset.id, '2026-01-02', 'BUY', '2', '100.00'),
+      fxRateToBrl: asDecimalString('5.50'),
+    };
+    const state = makeState({
+      assets: [usdAsset],
+      orders: [orderWithFx],
+      cashLedger: [
+        cash('c1', '2026-01-02', 'DEPOSIT', '1100.00'),
+        cash('c2', '2026-01-02', 'BUY_DEBIT', '1100.00'),
+      ],
+    });
+
+    // Fallback 1: quote.fxUsdBrl when macro.usdBrl is absent
+    const baseMarket = makeMarket();
+    const marketWithQuoteFx: MarketContext = {
+      ...baseMarket,
+      macro: undefined,
+      quotes: {
+        USAFX: {
+          ticker: asTickerSymbol('USAFX'),
+          price: asDecimalString('110.00'),
+          currency: 'USD',
+          fxUsdBrl: asDecimalString('5.20'),
+          freshness: baseMarket.macro!.freshness,
+        },
+      },
+    };
+    const curveFromQuoteFx = buildDailyEquityCurve(state, marketWithQuoteFx, {
+      asOfDate: asCivilDate('2026-01-03'),
+    });
+    const intlSlice1 = curveFromQuoteFx.assetClassBreakdown.find(
+      (s) => s.assetClass === 'INTERNATIONAL',
+    );
+    expect(intlSlice1?.value).toBe('1144.00');
+
+    // Fallback 2: order.fxRateToBrl when both macro and quote FX are absent
+    const curveFromOrderFx = buildDailyEquityCurve(state, undefined, {
+      asOfDate: asCivilDate('2026-01-03'),
+      historyByTicker: {
+        USAFX: history('USAFX', [
+          ['2026-01-02', '100.00'],
+          ['2026-01-03', '105.00'],
+        ]),
+      },
+    });
+    const intlSlice2 = curveFromOrderFx.assetClassBreakdown.find(
+      (s) => s.assetClass === 'INTERNATIONAL',
+    );
+    expect(intlSlice2?.value).toBe('1155.00');
+  });
 });

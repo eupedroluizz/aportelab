@@ -52,7 +52,9 @@ function MacroValue({
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-medium text-muted-foreground">
-          {indicator.label}
+          {indicator.symbol === 'IFIX' && indicator.isProxy
+            ? 'XFIX11 (Proxy IFIX)'
+            : indicator.label}
         </p>
         {indicator.isProxy ? (
           <span

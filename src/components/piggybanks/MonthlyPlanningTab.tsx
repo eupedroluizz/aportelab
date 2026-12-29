@@ -1429,10 +1429,13 @@ export function MonthlyPlanningTab({
                   <div className="flex flex-wrap items-center gap-2">
                     <Input
                       aria-label={`Valor real de ${item.name}`}
+                      data-testid={`checklist-amount-input-${item.ruleId}`}
                       type="text"
                       inputMode="decimal"
                       className="h-8 w-28 text-xs"
-                      value={actualInputs[item.ruleId] ?? item.plannedAmount}
+                      value={zenMode ? '' : (actualInputs[item.ruleId] ?? item.plannedAmount)}
+                      placeholder={zenMode ? '•••••' : undefined}
+                      disabled={zenMode}
                       onChange={(e) =>
                         setActualInputs((prev) => ({ ...prev, [item.ruleId]: e.target.value }))
                       }

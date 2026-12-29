@@ -8,6 +8,7 @@ import type { BackupStatus as HeaderBackupStatus } from '@/components/layout/Hea
 import { BackupModal } from '@/components/shared/BackupModal';
 import { useMarketData, type UseMarketDataResult } from '@/hooks/useMarketData';
 import { usePortfolio, type UsePortfolioApi } from '@/hooks/usePortfolio';
+import { useZenMode } from '@/hooks/useZenMode';
 import { portfolioEvaluator } from '@/lib/finance';
 import type { PortfolioEvaluation } from '@/lib/finance/contracts';
 import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
@@ -102,40 +103,7 @@ export function AppWorkspaceProvider({
   const [isBackupModalOpen, setIsBackupModalOpen] = React.useState(false);
   const demoMarketContext = React.useMemo(() => createDemoMarketContext(), []);
 
-  // Read Zen Mode state from multiple sources, prioritizing localStorage
-  const readZenMode = React.useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      // Priority 1: explicit data-zen-mode attribute set by blocking script
-      const attribute = document.documentElement.dataset.zenMode;
-      if (attribute === 'true') return true;
-      if (attribute === 'false') return false;
-      // Priority 2: localStorage
-      const stored = window.localStorage.getItem('aportelab-zen-mode');
-      if (stored === 'true' || stored === 'false') return stored === 'true';
-      // Priority 3: sessionStorage (per-tab state)
-      const sessionStored = window.sessionStorage.getItem('aportelab-zen-mode');
-      if (sessionStored === 'true' || sessionStored === 'false') return sessionStored === 'true';
-      return false;
-    } catch {
-      return false;
-    }
-  }, []);
-
-  // Sync Zen Mode state to localStorage and sessionStorage
-  const setZenMode = React.useCallback((enabled: boolean) => {
-    try {
-      window.localStorage.setItem('aportelab-zen-mode', enabled ? 'true' : 'false');
-      window.sessionStorage.setItem('aportelab-zen-mode', enabled ? 'true' : 'false');
-    } catch {
-      // Ignore storage restrictions.
-    }
-    document.documentElement.dataset.zenMode = enabled ? 'true' : 'false';
-  }, []);
-
-  const toggleZenMode = React.useCallback(() => {
-    setZenMode(!readZenMode);
-  }, [setZenMode, readZenMode]);
+  const { zenMode, setZenMode, toggleZenMode } = useZenMode();
 
   const onboardingDone = React.useSyncExternalStore(
     subscribeOnboardingDone,
@@ -332,7 +300,7 @@ export function AppWorkspaceProvider({
       closeBackupModal,
       activateDemoMode,
       exitDemoMode,
-      zenMode: readZenMode,
+      zenMode,
       setZenMode,
       toggleZenMode,
     }),
@@ -348,7 +316,7 @@ export function AppWorkspaceProvider({
       closeBackupModal,
       activateDemoMode,
       exitDemoMode,
-      readZenMode,
+      zenMode,
       setZenMode,
       toggleZenMode,
     ],

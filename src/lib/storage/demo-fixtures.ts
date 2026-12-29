@@ -1200,7 +1200,7 @@ export function createDemoMarketContext(): MarketContext {
     ifix: {
       symbol: 'IFIX',
       label: 'XFIX11 (Proxy IFIX)',
-      value: d('3210.45'),
+      value: d('12.77'),
       unit: 'BRL',
       changePct: d('0.18'),
       referenceDate: c('2026-12-19'),

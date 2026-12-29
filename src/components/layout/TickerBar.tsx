@@ -1,21 +1,22 @@
 'use client';
 
 import * as React from 'react';
-import { Settings, Check, X } from 'lucide-react';
+import { Check, RotateCcw, Settings } from 'lucide-react';
 
 import { FreshnessBadge } from '@/components/shared/FreshnessBadge';
-import { TickerBarSkeleton } from '@/components/shared/Skeletons';
 import { MoneyValue } from '@/components/shared/MoneyValue';
+import { TickerBarSkeleton } from '@/components/shared/Skeletons';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
 import type {
   MacroIndicatorValue,
   MacroSnapshot,
@@ -24,6 +25,8 @@ import type {
 import { cn } from '@/lib/utils';
 
 const TICKERBAR_PREFS_KEY = 'aportelab_ticker_bar_prefs_v1';
+const TICKERBAR_PREFS_EVENT = 'aportelab:ticker-bar-prefs-change';
+const MAX_FAVORITE_ASSETS = 5;
 
 export interface TickerBarPrefs {
   visibleIndicators: string[];
@@ -31,19 +34,11 @@ export interface TickerBarPrefs {
 }
 
 const DEFAULT_PREFS: TickerBarPrefs = {
-  visibleIndicators: ['IBOV', 'IFIX', 'S&P 500', 'USD/BRL', 'SELIC', 'CDI', 'IPCA'],
+  visibleIndicators: ['IBOV', 'IFIX', 'SP500', 'USDBRL', 'SELIC', 'CDI', 'IPCA'],
   favoriteAssets: [],
 };
 
-const INDICATOR_LABELS: Record<string, string> = {
-  IBOV: 'IBOV',
-  IFIX: 'XFIX11 (Proxy IFIX)',
-  'S&P 500': 'S&P 500',
-  'USD/BRL': 'USD/BRL',
-  SELIC: 'SELIC',
-  CDI: 'CDI',
-  IPCA: 'IPCA 12m',
-};
+const DEFAULT_PREFS_JSON = JSON.stringify(DEFAULT_PREFS);
 
 interface TickerItem {
   key: string;
@@ -54,7 +49,7 @@ interface TickerItem {
 const FALLBACK_ITEMS: readonly Omit<TickerItem, 'indicator'>[] = [
   { key: 'IBOV', label: 'IBOV' },
   { key: 'IFIX', label: 'XFIX11 (Proxy IFIX)' },
-  { key: 'S&P 500', label: 'S&P 500' },
+  { key: 'SP500', label: 'S&P 500' },
   { key: 'USDBRL', label: 'USD/BRL' },
   { key: 'SELIC', label: 'SELIC' },
   { key: 'CDI', label: 'CDI' },
@@ -66,12 +61,68 @@ const numberFormatter = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 2,
 });
 
-const currencyFormatter = new Intl.NumberFormat('pt-BR', {
+const brlTwoDigitsFormatter = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const fxFormatter = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 4,
   maximumFractionDigits: 4,
 });
 
-function formatIndicatorValue(indicator: MacroIndicatorValue | null): string {
+function readStoredPrefsJson(): string {
+  if (typeof window === 'undefined') return DEFAULT_PREFS_JSON;
+  try {
+    return window.localStorage.getItem(TICKERBAR_PREFS_KEY) ?? DEFAULT_PREFS_JSON;
+  } catch {
+    return DEFAULT_PREFS_JSON;
+  }
+}
+
+function subscribePrefs(callback: () => void): () => void {
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== TICKERBAR_PREFS_KEY) return;
+    callback();
+  };
+  window.addEventListener(TICKERBAR_PREFS_EVENT, callback);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener(TICKERBAR_PREFS_EVENT, callback);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+function getServerPrefsJson(): string {
+  return DEFAULT_PREFS_JSON;
+}
+
+function parsePrefs(raw: string): TickerBarPrefs {
+  try {
+    const parsed = JSON.parse(raw) as Partial<TickerBarPrefs>;
+    const visibleIndicators = Array.isArray(parsed.visibleIndicators)
+      ? parsed.visibleIndicators.filter((v): v is string => typeof v === 'string')
+      : DEFAULT_PREFS.visibleIndicators;
+    const favoriteAssets = Array.isArray(parsed.favoriteAssets)
+      ? parsed.favoriteAssets
+          .filter(
+            (a): a is { ticker: string; enabled: boolean } =>
+              Boolean(a) &&
+              typeof a.ticker === 'string' &&
+              typeof a.enabled === 'boolean',
+          )
+          .slice(0, MAX_FAVORITE_ASSETS)
+      : [];
+    return { visibleIndicators, favoriteAssets };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+function formatIndicatorValue(
+  key: string,
+  indicator: MacroIndicatorValue | null,
+): string {
   if (!indicator || indicator.value === null) return '—';
 
   const numeric = Number(indicator.value);
@@ -79,7 +130,9 @@ function formatIndicatorValue(indicator: MacroIndicatorValue | null): string {
 
   switch (indicator.unit) {
     case 'BRL':
-      return `R$ ${currencyFormatter.format(numeric)}`;
+      return key === 'USDBRL'
+        ? `R$ ${fxFormatter.format(numeric)}`
+        : `R$ ${brlTwoDigitsFormatter.format(numeric)}`;
     case 'PCT_AA':
     case 'PCT_MONTHLY':
     case 'PCT_12M':
@@ -96,12 +149,12 @@ interface ChangeDescriptor {
   arrow: '▲' | '▼' | '';
 }
 
-function describeChange(indicator: MacroIndicatorValue | null): ChangeDescriptor {
-  if (!indicator || indicator.changePct === null || indicator.changePct === undefined) {
+function describeChangeValue(changePct: string | number | null | undefined): ChangeDescriptor {
+  if (changePct === null || changePct === undefined) {
     return { text: '—', tone: 'neutral', arrow: '' };
   }
 
-  const numeric = Number(indicator.changePct);
+  const numeric = Number(changePct);
   if (!Number.isFinite(numeric)) {
     return { text: '—', tone: 'neutral', arrow: '' };
   }
@@ -125,37 +178,57 @@ function describeChange(indicator: MacroIndicatorValue | null): ChangeDescriptor
   return { text: '0%', tone: 'neutral', arrow: '' };
 }
 
+function getMacroIndicator(
+  macro: MacroSnapshot | null | undefined,
+  key: string,
+): MacroIndicatorValue | null {
+  if (!macro) return null;
+  switch (key) {
+    case 'IBOV':
+      return macro.ibov;
+    case 'IFIX':
+      return macro.ifix;
+    case 'SP500':
+      return macro.sp500;
+    case 'USDBRL':
+      return macro.usdBrl;
+    case 'SELIC':
+      return macro.selic;
+    case 'CDI':
+      return macro.cdi;
+    case 'IPCA':
+      return macro.ipca12m;
+    default:
+      return null;
+  }
+}
+
 function buildItems(
   macro: MacroSnapshot | null,
   visibleKeys: Set<string>,
 ): TickerItem[] {
-  return FALLBACK_ITEMS.filter((item) => visibleKeys.has(item.key))
-    .map((fallback) => {
-      if (!macro) return { ...fallback, indicator: null };
-
-      const indicators: Record<string, MacroIndicatorValue> = {
-        IBOV: macro.ibov,
-        IFIX: macro.ifix,
-        SP500: macro.sp500,
-        USDBRL: macro.usdBrl,
-        SELIC: macro.selic,
-        CDI: macro.cdi,
-        IPCA: macro.ipca12m,
-      };
-
+  return FALLBACK_ITEMS.filter((item) => visibleKeys.has(item.key)).map(
+    (fallback) => {
+      const indicator = getMacroIndicator(macro, fallback.key);
+      const label =
+        fallback.key === 'IFIX'
+          ? indicator?.isProxy || indicator?.unit === 'BRL' || !indicator
+            ? 'XFIX11 (Proxy IFIX)'
+            : 'IFIX'
+          : fallback.label;
       return {
         key: fallback.key,
-        label: fallback.label,
-        indicator: indicators[fallback.key] ?? null,
+        label,
+        indicator,
       };
-    });
+    },
+  );
 }
 
 interface TickerBarCustomizeProps {
   macro?: MacroSnapshot | null;
   quotes?: Record<string, MarketQuote>;
-  visibleIndicators: Set<string>;
-  favoriteAssets: { ticker: string; enabled: boolean }[];
+  prefs: TickerBarPrefs;
   onSave: (prefs: TickerBarPrefs) => void;
   onReset: () => void;
 }
@@ -163,15 +236,11 @@ interface TickerBarCustomizeProps {
 function CustomizePopover({
   macro,
   quotes,
-  visibleIndicators,
-  favoriteAssets,
+  prefs,
   onSave,
   onReset,
 }: TickerBarCustomizeProps) {
-  const [localPrefs, setLocalPrefs] = React.useState<TickerBarPrefs>({
-    visibleIndicators: Array.from(visibleIndicators),
-    favoriteAssets: favoriteAssets.length > 0 ? favoriteAssets : [],
-  });
+  const [localPrefs, setLocalPrefs] = React.useState<TickerBarPrefs>(prefs);
 
   const handleIndicatorToggle = (key: string) => {
     setLocalPrefs((prev) => {
@@ -191,12 +260,11 @@ function CustomizePopover({
       if (existing) {
         return {
           ...prev,
-          favoriteAssets: prev.favoriteAssets.map((a) =>
-            a.ticker === ticker ? { ...a, enabled: !a.enabled } : a
-          ),
+          favoriteAssets: prev.favoriteAssets.filter((a) => a.ticker !== ticker),
         };
       }
-      if (prev.favoriteAssets.length >= 5) return prev;
+      const enabledCount = prev.favoriteAssets.filter((a) => a.enabled).length;
+      if (enabledCount >= MAX_FAVORITE_ASSETS) return prev;
       return {
         ...prev,
         favoriteAssets: [...prev.favoriteAssets, { ticker, enabled: true }],
@@ -204,16 +272,6 @@ function CustomizePopover({
     });
   };
 
-  const handleSave = () => {
-    onSave(localPrefs);
-  };
-
-  const handleReset = () => {
-    onReset();
-    setLocalPrefs(DEFAULT_PREFS);
-  };
-
-  // Get available tickers from quotes
   const availableTickers = React.useMemo(() => {
     if (!quotes) return [];
     return Object.values(quotes)
@@ -222,52 +280,64 @@ function CustomizePopover({
       .sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }, [quotes]);
 
+  const enabledFavoritesCount = localPrefs.favoriteAssets.filter(
+    (a) => a.enabled,
+  ).length;
+
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-medium text-foreground mb-2">Indicadores</h3>
-        <p className="text-xs text-muted-foreground mb-3">
-          Controle quais indicadores macro aparecem na barra superior.
+        <h3 className="mb-1 text-sm font-medium text-foreground">
+          Indicadores macro
+        </h3>
+        <p className="mb-2.5 text-xs text-muted-foreground">
+          Escolha quais indicadores aparecem na barra superior.
         </p>
-        <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
+        <div className="flex max-h-60 flex-col gap-2 overflow-y-auto pr-0.5">
           {FALLBACK_ITEMS.map((item) => {
             const checked = localPrefs.visibleIndicators.includes(item.key);
-            const indicator = macro?.[`${item.key.toLowerCase() as keyof typeof macro}`] as
-              | MacroIndicatorValue
-              | undefined;
-            const value = indicator ? formatIndicatorValue(indicator) : '';
-            const change = indicator ? describeChange(indicator) : { text: '', tone: 'neutral', arrow: '' };
+            const indicator = getMacroIndicator(macro, item.key);
+            const value = formatIndicatorValue(item.key, indicator);
+            const change = describeChangeValue(indicator?.changePct);
+            const switchId = `ticker-toggle-${item.key.toLowerCase()}`;
 
             return (
-              <label
+              <div
                 key={item.key}
-                className="flex items-center justify-between rounded-lg border border-border bg-surface-muted/30 px-3 py-2 hover:bg-accent/20"
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-muted/40 px-3 py-2"
               >
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-muted-foreground w-16">
-                    {INDICATOR_LABELS[item.key] || item.key}
+                <label
+                  htmlFor={switchId}
+                  className="flex flex-1 cursor-pointer items-center gap-2"
+                >
+                  <span className="min-w-28 text-xs font-medium text-foreground">
+                    {item.label}
                   </span>
-                  <span className="text-xs tabular-nums text-foreground">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {value}
                   </span>
-                  <span
-                    className={cn(
-                      'text-[11px]',
-                      change.tone === 'positive' && 'text-positive',
-                      change.tone === 'negative' && 'text-negative',
-                      change.tone === 'neutral' && 'text-muted-foreground',
-                    )}
-                  >
-                    {change.arrow}
-                    {change.text}
-                  </span>
-                </div>
+                  {change.text !== '—' ? (
+                    <span
+                      className={cn(
+                        'text-[11px] tabular-nums',
+                        change.tone === 'positive' && 'text-positive',
+                        change.tone === 'negative' && 'text-negative',
+                        change.tone === 'neutral' && 'text-muted-foreground',
+                      )}
+                    >
+                      {change.arrow}
+                      {change.text}
+                    </span>
+                  ) : null}
+                </label>
                 <Switch
+                  id={switchId}
+                  data-testid={`tickerbar-toggle-${item.key}`}
                   checked={checked}
-                  onCheckedChange={(checked) => handleIndicatorToggle(item.key)}
+                  onCheckedChange={() => handleIndicatorToggle(item.key)}
                   aria-label={`Mostrar ${item.label}`}
                 />
-              </label>
+              </div>
             );
           })}
         </div>
@@ -275,46 +345,86 @@ function CustomizePopover({
 
       {availableTickers.length > 0 ? (
         <div>
-          <h3 className="text-sm font-medium text-foreground mb-2">Favoritos</h3>
-          <p className="text-xs text-muted-foreground mb-3">
-            Adicione até 5 ativos da carteira para monitorar sua cotação.
+          <div className="mb-1 flex items-center justify-between">
+            <h3 className="text-sm font-medium text-foreground">
+              Ativos da carteira
+            </h3>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {enabledFavoritesCount}/{MAX_FAVORITE_ASSETS}
+            </span>
+          </div>
+          <p className="mb-2.5 text-xs text-muted-foreground">
+            Fixe até {MAX_FAVORITE_ASSETS} ativos para acompanhar a cotação pública na barra.
           </p>
-          <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
+          <div className="flex max-h-40 flex-col gap-2 overflow-y-auto pr-0.5">
             {availableTickers.map((ticker) => {
-              const favorite = localPrefs.favoriteAssets.find((a) => a.ticker === ticker);
+              const favorite = localPrefs.favoriteAssets.find(
+                (a) => a.ticker === ticker && a.enabled,
+              );
               const quote = quotes?.[ticker];
               if (!quote) return null;
+              const isChecked = Boolean(favorite);
+              const disabled =
+                !isChecked && enabledFavoritesCount >= MAX_FAVORITE_ASSETS;
+              const switchId = `ticker-fav-${ticker.toLowerCase()}`;
 
               return (
-                <label
+                <div
                   key={ticker}
-                  className="flex items-center justify-between rounded-lg border border-border bg-surface-muted/30 px-3 py-2 hover:bg-accent/20"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-muted/40 px-3 py-2"
                 >
-                  <div className="flex items-center gap-2">
-                    <Badge variant="muted" className="text-xs">{ticker}</Badge>
-                    <span className="text-xs tabular-nums text-foreground">
-                      <MoneyValue value={quote.price} kind="currency" sensitive={true} />
+                  <label
+                    htmlFor={switchId}
+                    className="flex flex-1 cursor-pointer items-center gap-2"
+                  >
+                    <Badge variant="muted" className="text-xs">
+                      {ticker}
+                    </Badge>
+                    <span className="text-xs text-foreground tabular-nums">
+                      <MoneyValue
+                        value={quote.price}
+                        kind="currency"
+                        currency={quote.currency === 'USD' ? 'USD' : 'BRL'}
+                        sensitive={false}
+                      />
                     </span>
-                  </div>
+                  </label>
                   <Switch
-                    checked={favorite?.enabled ?? false}
+                    id={switchId}
+                    data-testid={`tickerbar-fav-${ticker}`}
+                    checked={isChecked}
+                    disabled={disabled}
                     onCheckedChange={() => handleFavoriteToggle(ticker)}
-                    aria-label={`Monitorar ${ticker}`}
+                    aria-label={`Fixar ${ticker} na barra`}
                   />
-                </label>
+                </div>
               );
             })}
           </div>
         </div>
       ) : null}
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-border">
-        <Button variant="ghost" size="sm" onClick={handleReset}>
-          <X className="size-4 mr-1.5" />
+      <div className="flex justify-between gap-2 border-t border-border pt-3">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-testid="tickerbar-reset-btn"
+          onClick={() => {
+            onReset();
+            setLocalPrefs(DEFAULT_PREFS);
+          }}
+        >
+          <RotateCcw className="mr-1.5 size-3.5" aria-hidden="true" />
           Restaurar padrão
         </Button>
-        <Button size="sm" onClick={handleSave}>
-          <Check className="size-4 mr-1.5" />
+        <Button
+          type="button"
+          size="sm"
+          data-testid="tickerbar-save-btn"
+          onClick={() => onSave(localPrefs)}
+        >
+          <Check className="mr-1.5 size-3.5" aria-hidden="true" />
           Salvar
         </Button>
       </div>
@@ -323,50 +433,64 @@ function CustomizePopover({
 }
 
 /**
- * Horizontal, snap-scrolling macro strip with customizable popover.
+ * Horizontal, snap-scrolling macro strip with customizable modal.
  * Public market data is never masked by Zen Mode.
  */
-export function TickerBar({ macro = null, loading = false, className }: {
+export function TickerBar({
+  macro = null,
+  loading = false,
+  className,
+  quotes,
+}: {
   macro?: MacroSnapshot | null;
   loading?: boolean;
   className?: string;
   quotes?: Record<string, MarketQuote>;
 }) {
-  const [prefs, setPrefs] = React.useState<TickerBarPrefs>(DEFAULT_PREFS);
+  const prefsJson = React.useSyncExternalStore(
+    subscribePrefs,
+    readStoredPrefsJson,
+    getServerPrefsJson,
+  );
+  const prefs = React.useMemo(() => parsePrefs(prefsJson), [prefsJson]);
   const [customizeOpen, setCustomizeOpen] = React.useState(false);
 
-  React.useEffect(() => {
+  const handlePrefsChange = React.useCallback((newPrefs: TickerBarPrefs) => {
     try {
-      const stored = localStorage.getItem(TICKERBAR_PREFS_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as TickerBarPrefs;
-        setPrefs(parsed);
-      }
+      window.localStorage.setItem(TICKERBAR_PREFS_KEY, JSON.stringify(newPrefs));
     } catch {
-      // Use defaults
+      // Storage unavailable
     }
+    window.dispatchEvent(new Event(TICKERBAR_PREFS_EVENT));
+    setCustomizeOpen(false);
   }, []);
 
-  const handlePrefsChange = (newPrefs: TickerBarPrefs) => {
-    setPrefs(newPrefs);
+  const handleResetPrefs = React.useCallback(() => {
     try {
-      localStorage.setItem(TICKERBAR_PREFS_KEY, JSON.stringify(newPrefs));
+      window.localStorage.removeItem(TICKERBAR_PREFS_KEY);
     } catch {
       // Storage unavailable
     }
-  };
+    window.dispatchEvent(new Event(TICKERBAR_PREFS_EVENT));
+  }, []);
 
-  const handleResetPrefs = () => {
-    setPrefs(DEFAULT_PREFS);
-    try {
-      localStorage.removeItem(TICKERBAR_PREFS_KEY);
-    } catch {
-      // Storage unavailable
-    }
-  };
+  const visibleKeys = React.useMemo(
+    () => new Set(prefs.visibleIndicators),
+    [prefs.visibleIndicators],
+  );
+  const items = React.useMemo(
+    () => buildItems(macro, visibleKeys),
+    [macro, visibleKeys],
+  );
 
-  const visibleKeys = React.useMemo(() => new Set(prefs.visibleIndicators), [prefs.visibleIndicators]);
-  const items = buildItems(macro, visibleKeys);
+  const pinnedQuotes = React.useMemo(() => {
+    if (!quotes) return [];
+    return prefs.favoriteAssets
+      .filter((a) => a.enabled)
+      .slice(0, MAX_FAVORITE_ASSETS)
+      .map((a) => quotes[a.ticker])
+      .filter((q): q is MarketQuote => Boolean(q));
+  }, [prefs.favoriteAssets, quotes]);
 
   if (loading) {
     return <TickerBarSkeleton className={className} />;
@@ -378,14 +502,14 @@ export function TickerBar({ macro = null, loading = false, className }: {
       role="group"
       aria-label="Indicadores de mercado"
       className={cn(
-        'flex h-11 min-w-0 items-center overflow-x-auto overscroll-x-contain border-b border-border bg-surface [scrollbar-width:none] md:overflow-x-visible [&::-webkit-scrollbar]:hidden',
+        'flex h-11 min-w-0 items-center border-b border-border bg-surface',
         className,
       )}
     >
-      <div className="flex shrink-0 snap-x snap-mandatory items-center gap-1.5 pr-4 pl-3 md:min-w-0 md:flex-1 md:shrink md:overflow-x-auto md:overscroll-x-contain md:pr-8 md:[mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] md:[scrollbar-width:none] md:[-webkit-mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] md:[&::-webkit-scrollbar]:hidden">
+      <div className="flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-1.5 overflow-x-auto overscroll-x-contain pr-4 pl-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => {
-          const change = describeChange(item.indicator);
-          const value = formatIndicatorValue(item.indicator);
+          const change = describeChangeValue(item.indicator?.changePct);
+          const value = formatIndicatorValue(item.key, item.indicator);
           const proxy = item.indicator?.isProxy === true;
 
           return (
@@ -398,7 +522,7 @@ export function TickerBar({ macro = null, loading = false, className }: {
               <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                 {item.label}
               </span>
-              <span className="text-xs font-semibold tabular-nums text-foreground">
+              <span className="text-xs font-semibold text-foreground tabular-nums">
                 {value}
               </span>
               <span
@@ -424,38 +548,81 @@ export function TickerBar({ macro = null, loading = false, className }: {
             </div>
           );
         })}
+
+        {pinnedQuotes.map((quote) => {
+          const change = describeChangeValue(quote.changePct);
+          return (
+            <div
+              key={`fav-${quote.ticker}`}
+              data-testid={`ticker-fav-${quote.ticker}`}
+              className="flex shrink-0 snap-start items-center gap-1.5 border-r border-border px-2.5 last:border-r-0"
+            >
+              <span className="text-[11px] font-semibold tracking-wide text-primary uppercase">
+                {quote.ticker}
+              </span>
+              <span className="text-xs font-semibold text-foreground tabular-nums">
+                <MoneyValue
+                  value={quote.price}
+                  kind="currency"
+                  currency={quote.currency === 'USD' ? 'USD' : 'BRL'}
+                  sensitive={false}
+                />
+              </span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'flex items-center gap-0.5 text-[11px] font-medium tabular-nums',
+                  change.tone === 'positive' && 'text-positive',
+                  change.tone === 'negative' && 'text-negative',
+                  change.tone === 'neutral' && 'text-muted-foreground',
+                )}
+              >
+                {change.arrow ? <span>{change.arrow}</span> : null}
+                <span>{change.text}</span>
+              </span>
+            </div>
+          );
+        })}
       </div>
 
-      <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}>
-        <DialogTrigger asChild>
-          <button
-            data-testid="tickerbar-customize-btn"
-            aria-label="Personalizar barra de indicadores"
-            title="Personalizar"
-            className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            <Settings className="size-4" />
-          </button>
-        </DialogTrigger>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Personalizar Barra de Indicadores</DialogTitle>
-          </DialogHeader>
-          <CustomizePopover
-            macro={macro}
-            visibleIndicators={visibleKeys}
-            favoriteAssets={prefs.favoriteAssets}
-            onSave={handlePrefsChange}
-            onReset={handleResetPrefs}
-          />
-        </DialogContent>
-      </Dialog>
+      <div className="flex shrink-0 items-center gap-1 border-l border-border bg-surface px-2">
+        <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}>
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              data-testid="tickerbar-customize-btn"
+              aria-label="Personalizar barra de indicadores"
+              title="Personalizar"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <Settings className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Personalizar</span>
+            </button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md border border-border bg-surface shadow-xl">
+            <DialogHeader>
+              <DialogTitle>Personalizar barra de indicadores</DialogTitle>
+              <DialogDescription>
+                Suas preferências ficam salvas apenas neste navegador.
+              </DialogDescription>
+            </DialogHeader>
+            <CustomizePopover
+              key={prefsJson}
+              macro={macro}
+              quotes={quotes}
+              prefs={prefs}
+              onSave={handlePrefsChange}
+              onReset={handleResetPrefs}
+            />
+          </DialogContent>
+        </Dialog>
 
-      {macro ? (
-        <div className="ml-auto flex shrink-0 items-center pr-4 pl-2 md:ml-0 md:border-l md:border-border md:bg-surface md:pr-3 md:pl-3">
-          <FreshnessBadge meta={macro.freshness} />
-        </div>
-      ) : null}
+        {macro ? (
+          <div className="flex shrink-0 items-center border-l border-border pl-2">
+            <FreshnessBadge meta={macro.freshness} />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
