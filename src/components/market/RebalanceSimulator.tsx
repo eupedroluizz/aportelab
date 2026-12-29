@@ -44,7 +44,7 @@ const SKIP_REASON_LABELS: Record<SimulationSkippedAsset['reason'], string> = {
   PAUSED_BY_USER_LIMIT: 'Pausado pelo seu limite',
   PRICE_EXCEEDS_BUDGET: 'Cota excede o orçamento',
   NO_MARKET_PRICE: 'Sem cotação disponível',
-  GOAL_COMPLETED: 'Meta concluída',
+  GOAL_COMPLETED: 'Sem meta definida',
 };
 
 const FLAG_LABELS: Record<SimulationPlanFlag, string> = {
@@ -430,16 +430,16 @@ export function RebalanceSimulator() {
                     className="mt-1 text-sm text-foreground"
                   >
                     Casa elegível para marcar:{' '}
-                    <span className="font-semibold">
-                      #{plan.challengeCellToMark}
+                    <span className={zenMode ? 'font-medium text-muted-foreground' : 'font-semibold'}>
+                      {zenMode ? '•••••' : `#{plan.challengeCellToMark}`}
                     </span>
                     {plan.challengeCellNominalValue !== null ? (
                       <>
                         {' '}
                         — valor da casa{' '}
                         <MoneyValue
-                          value={plan.challengeCellNominalValue}
-                          className="font-semibold"
+                          value={zenMode ? '' : plan.challengeCellNominalValue}
+                          className={zenMode ? 'font-semibold text-muted-foreground' : 'font-semibold'}
                         />
                       </>
                     ) : null}

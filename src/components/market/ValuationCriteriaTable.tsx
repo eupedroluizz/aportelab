@@ -526,6 +526,7 @@ export function ValuationCriteriaTable() {
                               value={position.valuation.currentPrice}
                               kind="currency"
                               sensitive={false}
+                              currency={asset?.currency ?? "BRL"} 
                               className="font-medium"
                             />
                           </dd>
@@ -548,6 +549,7 @@ export function ValuationCriteriaTable() {
                               value={position.valuation.activeCeiling}
                               kind="currency"
                               sensitive={false}
+                              currency={asset?.currency ?? "BRL"} 
                               className="font-medium"
                             />
                           </dd>
@@ -592,6 +594,7 @@ export function ValuationCriteriaTable() {
                           <dd>
                             <MoneyValue
                               value={position.remainingToGoalAmount}
+                              currency={asset?.currency ?? "BRL"} 
                               className="font-medium"
                             />
                           </dd>
@@ -751,6 +754,7 @@ export function ValuationCriteriaTable() {
                             value={position.valuation.currentPrice}
                             kind="currency"
                             sensitive={false}
+                            currency={asset?.currency ?? "BRL"}
                             className="font-medium"
                           />
                         </td>
@@ -765,6 +769,7 @@ export function ValuationCriteriaTable() {
                             value={position.valuation.activeCeiling}
                             kind="currency"
                             sensitive={false}
+                            currency={asset?.currency ?? "BRL"}
                             className="font-medium"
                           />
                         </td>
@@ -788,7 +793,8 @@ export function ValuationCriteriaTable() {
                         <td className="py-3 pr-3 tabular-nums">
                           <MoneyValue
                             value={position.remainingToGoalAmount}
-                            className="font-medium"
+                            currency={asset?.currency ?? "BRL"} 
+                              className="font-medium"
                           />
                         </td>
                         <td className="py-3 pr-3">
