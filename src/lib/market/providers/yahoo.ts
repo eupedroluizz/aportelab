@@ -50,7 +50,7 @@ export const YAHOO_INDEX_SYMBOLS = {
 } as const;
 
 export const YAHOO_IFIX_PROXY_SYMBOL = 'XFIX11.SA';
-export const YAHOO_IFIX_PROXY_LABEL = 'IFIX (via ETF XFIX11)';
+export const YAHOO_IFIX_PROXY_LABEL = 'XFIX11 (ETF proxy do IFIX na B3)';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -533,7 +533,7 @@ export async function getYahooIndexIndicator(
   const labels: Record<YahooMacroIndex, string> = {
     IBOV: 'Ibovespa',
     SP500: 'S&P 500',
-    IFIX: 'IFIX',
+    IFIX: 'XFIX11 (Proxy IFIX)',
     USDBRL: 'Dólar (USD/BRL)',
   };
 
@@ -545,7 +545,7 @@ export async function getYahooIndexIndicator(
     symbol: index,
     label: labels[index],
     value: formatDecimalRequired(priceRaw, 4),
-    unit: index === 'USDBRL' ? 'BRL' : 'POINTS',
+    unit: index === 'USDBRL' || index === 'IFIX' ? 'BRL' : 'POINTS',
     changePct,
     referenceDate: latestBar?.date ?? todayCivilDate(now),
     ...(isIfix

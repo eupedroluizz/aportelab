@@ -598,6 +598,52 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
     expect(renamedCurve.points[0]?.holdingsValue).toBe('24.00');
   });
 
+  it('converts USD assets to BRL in asset class breakdown (marketValue em BRL)', () => {
+    const assetUsd = makeAsset({
+      ticker: 'USD3',
+      id: asAssetId('asset-usd3'),
+      assetClass: 'INTERNATIONAL',
+      currency: 'USD',
+    });
+    const state = makeState({
+      assets: [assetUsd],
+      orders: [
+        {
+          ...order(
+            'o1',
+            assetUsd.id,
+            '2026-01-02',
+            'BUY',
+            '2',
+            '100.00',
+          ),
+          currency: 'USD',
+          fxRateToBrl: asDecimalString('5.40'),
+        },
+      ],
+      cashLedger: [
+        cash('c1', '2026-01-02', 'DEPOSIT', '225.00'),
+        cash('c2', '2026-01-02', 'BUY_DEBIT', '225.00'),
+      ],
+    });
+    const result = buildDailyEquityCurve(
+      state,
+      makeMarket(),
+      {
+        asOfDate: asCivilDate('2026-01-02'),
+        historyByTicker: {
+          USD3: history('USD3', [['2026-01-02', '112.50']]),
+        },
+      },
+    );
+
+    // 2 cotas x US$ 112,50 x R$ 5,42 (macro.usdBrl) = R$ 1.219,50
+    expect(result.points[0]?.holdingsValue).toBe('1219.50');
+    expect(result.assetClassBreakdown).toEqual([
+      { assetClass: 'INTERNATIONAL', value: '1219.50', weightPct: '100.00' },
+    ]);
+  });
+
   it('handles empty state, invalid XIRR, startDate clamps, pre-start orders and multiple asset classes', () => {
     const empty = buildDailyEquityCurve(makeState(), undefined, {
       asOfDate: asCivilDate('2026-01-10'),
