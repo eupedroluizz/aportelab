@@ -42,7 +42,7 @@ export async function GET(
     return validationErrorResponse(
       EVENT,
       'INVALID_MACRO_SERIES',
-      'Allowed macro series are: cdi, ipca, ibov',
+      'Allowed macro series are: cdi, ipca, ibov, usdbrl',
       startedAt,
     );
   }

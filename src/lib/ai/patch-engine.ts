@@ -20,12 +20,14 @@ import {
   asDecimalString,
   type AppliedPatchRecord,
   type AssetConfig,
+  type AssetCurrency,
   type CashLedgerEntry,
   type ChallengeCell,
   type CivilDate,
   type CorporateAction,
   type CustodyPool,
   type CustomGoal,
+  type DecimalString,
   type DividendEvent,
   type IncomeSource,
   type IncomeOriginKind,
@@ -38,7 +40,7 @@ import {
   type TickerSymbol,
   type MonthlyExecutionRecord,
 } from '@/lib/domain/types';
-import { portfolioEvaluator } from '@/lib/finance';
+import { D, ZERO, portfolioEvaluator } from '@/lib/finance';
 import type { PortfolioEvaluation, PortfolioEvaluator } from '@/lib/finance/contracts';
 import { computeWaterfallAllocation } from '@/lib/finance/monthly-planner';
 import {
@@ -709,6 +711,18 @@ function applyAddOrder(
   const asset = index >= 0 ? draft.assets[index] : undefined;
   if (!asset) throw new OperationRejected(`Asset ${operation.ticker} was not found.`);
 
+  // M5: ordem em USD (operacao ou ativo) exige fxRateToBrl > 0, evitando
+  // custo fiscal distorcido em 1 USD = 1 BRL.
+  const opUsd = operation.currency === 'USD' || asset?.currency === 'USD';
+  if (opUsd) {
+    const fxRate = D(operation.fxRateToBrl ?? '0');
+    if (!fxRate.isFinite() || fxRate.lte(ZERO)) {
+      throw new OperationRejected(
+        `ADD_ORDER ${operation.ticker} em USD requer fxRateToBrl > 0 (moeda USD ausente ou invalida).`,
+      );
+    }
+  }
+
   const qty = new Decimal(operation.qty);
   if (operation.side === 'SELL') {
     const available = positionQty(draft, asset.id);
@@ -841,6 +855,18 @@ function applyAddDividend(
   const index = findAssetIndex(draft, operation);
   const asset = index >= 0 ? draft.assets[index] : undefined;
   if (!asset) throw new OperationRejected(`Asset ${operation.ticker} was not found.`);
+
+  // M5: dividendo em USD (operacao ou ativo) exige fxRateToBrl > 0, evitando
+  // custo fiscal distorcido em 1 USD = 1 BRL.
+  const opUsd = operation.currency === 'USD' || asset?.currency === 'USD';
+  if (opUsd) {
+    const fxRate = D(operation.fxRateToBrl ?? '0');
+    if (!fxRate.isFinite() || fxRate.lte(ZERO)) {
+      throw new OperationRejected(
+        `ADD_DIVIDEND ${operation.ticker} em USD requer fxRateToBrl > 0 (moeda USD ausente ou invalida).`,
+      );
+    }
+  }
 
   const gross = new Decimal(operation.grossAmount);
   const withholding = new Decimal(operation.withholdingTax);

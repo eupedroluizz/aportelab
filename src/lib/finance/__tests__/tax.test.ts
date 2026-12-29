@@ -1071,6 +1071,109 @@ describe('computeBensEDireitos (v1.2a)', () => {
     expect(mex34.fiscalCostBasisBrl).toBe(d('1000.00')); // 10 * 20 * 5.00
     expect(mex34.averagePrice).toBe(d('100.00')); // 1000/10
   });
+
+  it('M1: CRYPTO com quantidade em satoshis preserva ate 8 casas em qty e discriminationText', () => {
+    const cryptoId = asAssetId('a-crypto');
+    const state: PortfolioState = {
+      portfolio: {
+        id: 'be-m1',
+        name: 'BE M1',
+        goalMode: 'percentage',
+        toleranceBandPct: d('3'),
+        currency: 'BRL',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-12-20T00:00:00Z',
+      },
+      assets: [
+        {
+          id: cryptoId,
+          ticker: asTickerSymbol('SHIB'),
+          tickerHistory: [],
+          assetClass: 'CRYPTO',
+          status: 'portfolio',
+          valuationProfile: 'GENERIC_DCA',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('25'),
+          currency: 'BRL',
+        },
+        {
+          id: asAssetId('a-doge'),
+          ticker: asTickerSymbol('DOGE'),
+          tickerHistory: [],
+          assetClass: 'CRYPTO',
+          status: 'portfolio',
+          valuationProfile: 'GENERIC_DCA',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('25'),
+          currency: 'BRL',
+        },
+      ],
+      cashLedger: [],
+      contributionSessions: [],
+      orders: [
+        // SHIB: 0.0025 (2500 satoshis) - nao deve truncar para '0.00'
+        {
+          id: 'o1',
+          assetId: cryptoId,
+          date: asCivilDate('2026-01-10'),
+          side: 'BUY',
+          qty: d('0.0025'),
+          unitPrice: d('0.000025'),
+          fees: d('0.00'),
+          isEstimatedPrice: false,
+          fundedBy: 'NEW_CASH',
+        },
+        // DOGE: 0.00001234 - sinais de 5-8 casas devem ser preservados
+        {
+          id: 'o2',
+          assetId: asAssetId('a-doge'),
+          date: asCivilDate('2026-01-10'),
+          side: 'BUY',
+          qty: d('0.00001234'),
+          unitPrice: d('0.10'),
+          fees: d('0.00'),
+          isEstimatedPrice: false,
+          fundedBy: 'NEW_CASH',
+        },
+      ],
+      corporateActions: [],
+      dividends: [],
+      challenge: {
+        enabled: false,
+        preset: '60_aportes',
+        cycleNumber: 1,
+        enforceFloorRule: true,
+        cells: [],
+      },
+      customGoals: [],
+      piggyBanks: [],
+      custodyPools: [],
+      piggyBankEntries: [],
+      monthlyPlanning: {
+        enabled: false,
+        defaultWithdrawalDay: 1,
+        incomeSources: [],
+        waterfalls: [],
+        expenseRules: [],
+        planTemplates: [],
+        executions: [],
+      },
+      appliedPatches: [],
+    };
+
+    const items = computeBensEDireitos(state, 2026);
+    const byTicker = new Map(items.map((i) => [i.ticker, i]));
+
+    const shib = byTicker.get(asTickerSymbol('SHIB'))!;
+    expect(shib.assetClass).toBe('CRYPTO');
+    // 0.0025 preservado com ate 8 casas (nao '0.00' nem truncado a 4).
+    expect(shib.qty).toBe(d('0.00250000'));
+    expect(shib.discriminationText).toContain('Quantidade: 0.00250000');
+
+    const doge = byTicker.get(asTickerSymbol('DOGE'))!;
+    expect(doge.qty).toBe(d('0.00001234'));
+    expect(doge.discriminationText).toContain('Quantidade: 0.00001234');
+  });
 });
 
 describe('evaluateDividendTaxAlerts (v1.2a)', () => {
@@ -1204,6 +1307,68 @@ describe('evaluateDividendTaxAlerts (v1.2a)', () => {
     expect(
       summary.alerts.some((a) => a.kind === 'DIVIDEND_50K_THRESHOLD'),
     ).toBe(false);
+  });
+
+  it('A1: dividendo USD (USADEMO/INTERNATIONAL) converte para BRL, soma foreignDividendsGrossBrl e fica fora da isencao de 50k', () => {
+    const usdemoId = asAssetId('a-usademo');
+    const base = dividendState([]);
+    const state: PortfolioState = {
+      ...base,
+      assets: [
+        ...base.assets,
+        {
+          id: usdemoId,
+          ticker: asTickerSymbol('USADEMO'),
+          tickerHistory: [],
+          assetClass: 'INTERNATIONAL',
+          status: 'portfolio',
+          valuationProfile: 'GENERIC_DCA',
+          valuationRule: { type: 'DCA_ONLY' },
+          targetWeightPct: d('25'),
+          currency: 'USD',
+        },
+      ],
+      dividends: [
+        {
+          id: 'd1',
+          assetId: usdemoId,
+          exDate: asCivilDate('2026-03-01'),
+          payDate: asCivilDate('2026-03-10'),
+          type: 'DIVIDEND',
+          grossAmount: d('10.00'),
+          withholdingTax: d('1.50'),
+          foreignWithholdingTax: d('1.50'),
+          netAmount: d('8.50'),
+          taxRate: d('0.15'),
+          currency: 'USD',
+          fxRateToBrl: d('5.00'),
+        },
+        // Dividendo de empresa brasileira abaixo de R$ 50k ainda conta como isento.
+        {
+          id: 'd2',
+          assetId: asAssetId('a-bank'),
+          exDate: asCivilDate('2026-03-05'),
+          payDate: asCivilDate('2026-03-10'),
+          type: 'DIVIDEND',
+          grossAmount: d('30000.00'),
+          withholdingTax: d('0'),
+          netAmount: d('30000.00'),
+          taxRate: d('0'),
+        },
+      ],
+    };
+    const summary = evaluateDividendTaxAlerts(state, 2026);
+    // US$ 10,00 * fx 5,00 = R$ 50,00 apurados separadamente (exterior).
+    expect(summary.foreignDividendsGrossBrl).toBe(d('50.00'));
+    // Retencao estrangeira tambem convertida: 1,50 * 5,00 = 7,50.
+    expect(summary.foreignWithholdingTotal).toBe(d('7.50'));
+    // Dividendo do exterior NAO entra na isencao mensal de empresas BR.
+    expect(summary.exemptDividendsTotal).toBe(d('30000.00'));
+    // Nenhum gatilho de 50k para o ativo do exterior.
+    expect(
+      summary.alerts.some((a) => a.kind === 'DIVIDEND_50K_THRESHOLD'),
+    ).toBe(false);
+    expect(summary.alerts.some((a) => a.ticker === 'USADEMO')).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@ import type {
   AssetConfig,
   CivilDate,
   CustomGoal,
+  DecimalString,
   PortfolioState,
 } from '@/lib/domain/types';
 import type {
@@ -599,7 +600,7 @@ export function evaluatePortfolio(
       assetClass: asset.assetClass,
       status: asset.status,
       qty: toDecimalString(pos.qty),
-      averagePrice: roundMoney(pos.averagePrice),
+      averagePrice: (formatUnitPrice(pos.averagePrice) ?? '0.00') as DecimalString,
       fiscalCostBasis: roundMoney(pos.fiscalCostBasis),
       netExternalCostBasis: roundMoney(pos.netExternalCostBasis),
       currentPrice: formatUnitPrice(currentPrice),

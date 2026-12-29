@@ -12,6 +12,7 @@ import {
 } from '@/lib/domain/constants';
 import {
   AssetClassSchema,
+  AssetCurrencySchema,
   AssetGoalBasisSchema,
   AssetIdSchema,
   AssetManualOverridesSchema,
@@ -43,7 +44,7 @@ import {
   WaterfallStepSchema,
   YearMonthSchema,
 } from '@/lib/domain/schemas';
-import type { DecimalString, TickerSymbol } from '@/lib/domain/types';
+import type { AssetCurrency, DecimalString, TickerSymbol } from '@/lib/domain/types';
 import type { PortfolioEvaluation } from '@/lib/finance/contracts';
 
 /**
@@ -115,6 +116,8 @@ export const AddOrderOpSchema = z.strictObject({
   fees: NonNegativeDecimalStringSchema,
   isEstimatedPrice: z.boolean(),
   fundedBy: OrderFundingSourceSchema,
+  currency: AssetCurrencySchema.optional(),
+  fxRateToBrl: NonNegativeDecimalStringSchema.optional(),
   note: z.string().max(500).optional(),
 });
 
@@ -149,6 +152,8 @@ export const AddDividendOpSchema = z.strictObject({
   taxRate: NonNegativeDecimalStringSchema,
   qtyAtExDate: NonNegativeDecimalStringSchema.optional(),
   perUnitGross: NonNegativeDecimalStringSchema.optional(),
+  currency: AssetCurrencySchema.optional(),
+  fxRateToBrl: NonNegativeDecimalStringSchema.optional(),
   note: z.string().max(500).optional(),
 });
 
