@@ -348,6 +348,14 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
   const supportsMarketHistory =
     asset?.assetClass !== 'FIXED_INCOME' && asset?.assetClass !== 'FUND';
 
+  const isCrypto = asset?.assetClass === 'CRYPTO';
+  const isInternational = asset?.assetClass === 'INTERNATIONAL';
+  const historyMarketParam = isInternational
+    ? 'US'
+    : isCrypto
+      ? 'CRYPTO'
+      : undefined;
+
   React.useEffect(() => {
     if (portfolio.isDemoMode || !hasAsset || !supportsMarketHistory) return;
     const controller = new AbortController();
@@ -356,7 +364,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
     const load = async () => {
       try {
         const response = await fetch(
-          `/api/market/history/${encodeURIComponent(normalizedTicker)}?range=${range}`,
+          `/api/market/history/${encodeURIComponent(normalizedTicker)}?range=${range}${historyMarketParam ? `&market=${historyMarketParam}` : ''}`,
           {
             signal: controller.signal,
             headers: { Accept: 'application/json' },
@@ -399,6 +407,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
     normalizedTicker,
     range,
     requestKey,
+    historyMarketParam,
   ]);
 
   if (portfolio.isLoading) {
@@ -614,6 +623,16 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
               >
                 {asset.status === 'watchlist' ? 'Watchlist' : 'Carteira'}
               </Badge>
+              {(isCrypto || isInternational) && (
+                <Badge variant="outline">
+                  {isCrypto ? 'Custódia: ' : 'Custódia: '}
+                  {asset.custodyJurisdiction === 'BR_EXCHANGE'
+                    ? 'Corretora no Brasil'
+                    : asset.custodyJurisdiction === 'FOREIGN_EXCHANGE'
+                      ? 'Corretora no Exterior'
+                      : 'Autocustódia / Carteira'}
+                </Badge>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">
               {asset.name ?? 'Ativo monitorado'}
@@ -630,13 +649,46 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <AssetKpiCard testId="asset-kpi-quote" title={'Cotação & Variação'}>
             <div>
-              <p className="text-xl font-semibold tracking-tight tabular-nums">
-                <MoneyValue
-                  value={currentPrice}
-                  kind="currency"
-                  sensitive={isFixedIncomeOrFund}
-                />
-              </p>
+              {isInternational ? (
+                <>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Preço unitário (US$) ·
+                    <span className="text-xs text-muted-foreground">
+                      Câmbio:{' '}
+                      <MoneyValue
+                        value={snapshot.fxRateUsed ?? null}
+                        kind="plain"
+                        sensitive={false}
+                        maximumFractionDigits={4}
+                      />
+                      BRL
+                    </span>
+                  </p>
+                  <p className="text-xl font-semibold tracking-tight tabular-nums">
+                    <MoneyValue
+                      value={snapshot.nativePrice ?? currentPrice}
+                      currency="USD"
+                      kind="currency"
+                      sensitive={false}
+                    />
+                  </p>
+                  <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+                    Equivalente patrimonial: <MoneyValue
+                      value={snapshot.marketValue}
+                      kind="currency"
+                      className="font-semibold"
+                    />
+                  </p>
+                </>
+              ) : (
+                <p className="text-xl font-semibold tracking-tight tabular-nums">
+                  <MoneyValue
+                    value={currentPrice}
+                    kind="currency"
+                    sensitive={isFixedIncomeOrFund}
+                  />
+                </p>
+              )}
               <p
                 className={cn(
                   'mt-0.5 flex flex-wrap items-baseline gap-1.5 text-xs font-medium tabular-nums',
@@ -723,7 +775,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
             </div>
           </AssetKpiCard>
 
-          {!isFixedIncomeOrFund ? (
+          {!isFixedIncomeOrFund && !isCrypto && !isInternational ? (
           <AssetKpiCard testId="asset-kpi-criteria" title={'Critério & Teto'}>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -822,7 +874,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   </span>
                 </div>
               </div>
-              {!isFixedIncomeOrFund ? (
+              {!isFixedIncomeOrFund && !isCrypto && !isInternational ? (
               <div className="border-t border-border-subtle pt-2">
                 <div className="flex items-baseline justify-between gap-2 text-xs">
                   <span className="text-muted-foreground">Magic Number</span>
@@ -895,6 +947,76 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           </AssetKpiCard>
         </div>
       </section>
+
+      {(isCrypto || isInternational) && (
+        <section
+          data-testid="asset-fiscal-enquadramento"
+          aria-label="Enquadramento fiscal do ativo"
+          className="rounded-xl border border-border bg-surface p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Enquadramento fiscal
+            </h2>
+            <Badge variant="neutral">Informação educativa</Badge>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Regras tributárias aplicáveis ao ativo, com base no seu cadastro.
+            Não constitui cálculo tributário nem recomendação.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {isCrypto && (
+              <div
+                className="rounded-lg border border-border-subtle bg-background p-3"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  Criptoativos no Brasil (DARF 4600)
+                </p>
+                <p className="mt-1 text-sm font-medium text-foreground">
+                  Isenção de ganho de capital em vendas de até R$ 35 mil por
+                  mês; acima do limite, alíquota inicial de 15% apurada
+                  mensalmente via DARF 4600.
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  <GlossaryHelp termKey="darf_4600" />
+                </p>
+              </div>
+            )}
+            {isCrypto || isInternational ? (
+              <div
+                className="rounded-lg border border-border-subtle bg-background p-3"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  Ativos no Exterior / Offshore (Lei 14.754/2023)
+                </p>
+                <p className="mt-1 text-sm font-medium text-foreground">
+                  Tributação anual de 15% sobre ganhos e rendimentos de ativos
+                  mantidos no exterior (incluindo cripto em exchanges
+                  estrangeiras), apurada na Declaração de Ajuste Anual do IRPF.
+                  Sem isenção mensal de R$ 35 mil.
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  <GlossaryHelp termKey="lei_14754_offshore" />
+                </p>
+              </div>
+            ) : null}
+            {isInternational ? (
+              <div
+                className="rounded-lg border border-border-subtle bg-background p-3"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  Retenção na fonte EUA (Withholding)
+                </p>
+                <p className="mt-1 text-sm font-medium text-foreground">
+                  Dividendos pagos por empresas dos EUA podem estar sujeitos à
+                  retenção de 30% na fonte antes do crédito do valor líquido,
+                  conforme as regras tributárias americanas.
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      )}
 
       {fixedIncomeValuation ? (
         <section
@@ -1000,7 +1122,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
         </section>
       ) : null}
 
-      {!isFixedIncomeOrFund ? (
+      {!isFixedIncomeOrFund && !isCrypto ? (
       <section
         aria-label={`Quanto recebo e quando — ${asset.ticker}`}
         data-testid="asset-income-when"

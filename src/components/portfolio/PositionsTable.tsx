@@ -14,7 +14,6 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { AssetClass } from '@/lib/domain/types';
 import type { PositionSnapshot } from '@/lib/finance/contracts';
 import type { MarketQuotesMap } from '@/lib/market/contracts';
 
@@ -35,17 +34,13 @@ type PositionClassFilter =
   | 'BDR'
   | 'FIXED_INCOME'
   | 'FUND'
-  | 'OTHER';
+  | 'CRYPTO'
+  | 'INTERNATIONAL';
 type PositionSortKey =
   | 'ticker'
   | 'marketValue'
   | 'totalReturnPct'
   | 'actualWeightPct';
-
-const OTHER_ASSET_CLASSES: readonly AssetClass[] = [
-  'INTERNATIONAL',
-  'CRYPTO',
-];
 
 const toolbarSelectClass =
   'h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-auto';
@@ -140,11 +135,7 @@ export function PositionsTable({
       }
 
       if (classFilter !== 'ALL') {
-        if (classFilter === 'OTHER') {
-          if (!OTHER_ASSET_CLASSES.includes(position.assetClass)) return false;
-        } else if (position.assetClass !== classFilter) {
-          return false;
-        }
+        if (position.assetClass !== classFilter) return false;
       }
 
       return true;
@@ -229,7 +220,8 @@ export function PositionsTable({
             <option value="BDR">BDRs</option>
             <option value="FIXED_INCOME">Renda Fixa</option>
             <option value="FUND">Fundo</option>
-            <option value="OTHER">Outras</option>
+            <option value="CRYPTO">Cripto</option>
+            <option value="INTERNATIONAL">Exterior</option>
           </select>
         </div>
 
@@ -370,6 +362,17 @@ export function PositionsTable({
                         className="font-medium text-foreground"
                       />
                     </div>
+                    {position.currency === 'USD' || position.assetClass === 'INTERNATIONAL' ? (
+                      <div>
+                        <p className="text-muted-foreground">Valor nativo (US$)</p>
+                        <MoneyValue
+                          value={position.nativeCurrentValue ?? position.marketValue}
+                          currency="USD"
+                          kind="currency"
+                          className="font-medium text-foreground"
+                        />
+                      </div>
+                    ) : null}
                     <div>
                       <p className="text-muted-foreground">Retorno Total</p>
                       <span className="flex flex-wrap items-baseline gap-1">
@@ -459,6 +462,14 @@ export function PositionsTable({
                 <th scope="col" className="px-3 py-2.5 text-right font-medium">
                   Valor de Mercado
                 </th>
+                {positions.some(
+                  (p) =>
+                    p.currency === 'USD' || p.assetClass === 'INTERNATIONAL',
+                ) ? (
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                    Valor Nativo (US$)
+                  </th>
+                ) : null}
                 <th scope="col" className="px-3 py-2.5 text-right font-medium">
                   Retorno Total
                 </th>
@@ -525,6 +536,16 @@ export function PositionsTable({
                     <td className="px-3 py-2.5 text-right">
                       <MoneyValue value={position.marketValue} kind="currency" />
                     </td>
+                    {position.currency === 'USD' || position.assetClass === 'INTERNATIONAL' ? (
+                      <td className="px-3 py-2.5 text-right">
+                        <MoneyValue
+                          value={position.nativeCurrentValue ?? position.marketValue}
+                          currency="USD"
+                          kind="currency"
+                          className="font-medium text-foreground"
+                        />
+                      </td>
+                    ) : null}
                     <td className="px-3 py-2.5 text-right">
                       <div
                         className={cn(

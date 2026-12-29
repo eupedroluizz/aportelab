@@ -33,7 +33,9 @@ import {
   asTickerSymbol,
   type AssetClass,
   type AssetConfig,
+  type AssetCurrency,
   type AssetStatus,
+  type CustodyJurisdiction,
   type ValuationProfile,
   type ValuationRuleType,
   type FixedIncomeSpec,
@@ -142,6 +144,10 @@ export function AddAssetDialog({
   const [sector, setSector] = React.useState('');
   const [status, setStatus] = React.useState<AssetStatus>(defaultStatus);
   const [assetClass, setAssetClass] = React.useState<AssetClass>('STOCK');
+  const [currency, setCurrency] = React.useState<AssetCurrency>('BRL');
+  const [custodyJurisdiction, setCustodyJurisdiction] = React.useState<
+    CustodyJurisdiction | undefined
+  >(undefined);
   const [profile, setProfile] = React.useState<ValuationProfile>(
     DEFAULT_PROFILE_BY_CLASS.STOCK,
   );
@@ -229,6 +235,8 @@ export function AddAssetDialog({
     setSector('');
     setStatus(defaultStatus);
     setAssetClass('STOCK');
+    setCurrency('BRL');
+    setCustodyJurisdiction(undefined);
     setProfile('STOCK_DIVIDEND');
     setRuleType('BAZIN');
     setTargetWeightPct('0');
@@ -269,6 +277,16 @@ export function AddAssetDialog({
     const nextProfile = DEFAULT_PROFILE_BY_CLASS[nextClass];
     setProfile(nextProfile);
     setRuleType(DEFAULT_RULE_BY_PROFILE[nextProfile]);
+    if (nextClass === 'CRYPTO') {
+      setCurrency('BRL');
+      setCustodyJurisdiction('BR_EXCHANGE');
+    } else if (nextClass === 'INTERNATIONAL') {
+      setCurrency('USD');
+      setCustodyJurisdiction('FOREIGN_EXCHANGE');
+    } else {
+      setCurrency('BRL');
+      setCustodyJurisdiction(undefined);
+    }
   };
 
   const handleProfileChange = (nextProfile: ValuationProfile) => {
@@ -495,6 +513,8 @@ export function AddAssetDialog({
       valuationProfile: profile,
       valuationRule: built.rule,
       targetWeightPct: asDecimalString(weightRaw),
+      ...(currency && currency !== 'BRL' ? { currency } : {}),
+      ...(custodyJurisdiction ? { custodyJurisdiction } : {}),
       ...(status === 'portfolio' && nextPriority !== undefined
         ? { priorityOrder: nextPriority }
         : {}),
@@ -569,6 +589,18 @@ export function AddAssetDialog({
                   setName(entry.name);
                   handleClassChange(entry.assetClass as AssetClass);
                   setSector(entry.sector);
+                  if (entry.currency) setCurrency(entry.currency);
+                  if (
+                    (entry.assetClass === 'CRYPTO' ||
+                      entry.assetClass === 'INTERNATIONAL') &&
+                    !custodyJurisdiction
+                  ) {
+                    setCustodyJurisdiction(
+                      entry.assetClass === 'CRYPTO'
+                        ? 'BR_EXCHANGE'
+                        : 'FOREIGN_EXCHANGE',
+                    );
+                  }
                 }}
                 aria-invalid={Boolean(errors.ticker)}
               />
@@ -663,6 +695,62 @@ export function AddAssetDialog({
                 )}
               </select>
             </div>
+
+            {(
+              assetClass === 'CRYPTO' || assetClass === 'INTERNATIONAL'
+            ) && (
+              <div className="space-y-1.5">
+                <Label htmlFor="add-asset-currency">Moeda</Label>
+                <select
+                  id="add-asset-currency"
+                  data-testid="add-asset-currency"
+                  className={selectClass}
+                  value={currency}
+                  onChange={(event) =>
+                    setCurrency(event.target.value as AssetCurrency)
+                  }
+                >
+                  <option value="BRL">BRL — Real brasileiro</option>
+                  <option value="USD">USD — Dólar americano</option>
+                </select>
+                <p className="text-[11px] text-muted-foreground">
+                  Define a moeda de cotação e de registro do ativo. Criptoativos
+                  são cadastrados em BRL por padrão; ativos do Exterior em USD.
+                </p>
+              </div>
+            )}
+
+            {(
+              assetClass === 'CRYPTO' || assetClass === 'INTERNATIONAL'
+            ) && (
+              <div className="space-y-1.5">
+                <Label htmlFor="add-asset-custody">Custódia</Label>
+                <select
+                  id="add-asset-custody"
+                  data-testid="add-asset-custody"
+                  className={selectClass}
+                  value={custodyJurisdiction ?? ''}
+                  onChange={(event) =>
+                    setCustodyJurisdiction(
+                      (event.target.value as CustodyJurisdiction) || undefined,
+                    )
+                  }
+                >
+                  <option value="BR_EXCHANGE">Corretora no Brasil</option>
+                  <option value="FOREIGN_EXCHANGE">
+                    Corretora no Exterior
+                  </option>
+                  <option value="SELF_CUSTODY">
+                    Autocustódia / Carteira
+                  </option>
+                </select>
+                <p className="text-[11px] text-muted-foreground">
+                  Onde as custódias dos ativos estão mantidas. Isso afeta o
+                  enquadramento fiscal (DARF 4600 para cripto no Brasil vs. Lei
+                  14.754/2023 para o exterior).
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -705,6 +793,31 @@ export function AddAssetDialog({
               ) : null}
             </div>
           </div>
+
+          {(
+            assetClass === 'CRYPTO' || assetClass === 'INTERNATIONAL'
+          ) && (
+            <div
+              className="space-y-2 rounded-lg border border-border-subtle bg-muted/50 p-3"
+            >
+              <p className="text-xs font-semibold text-foreground">
+                Enquadramento fiscal (educativo)
+              </p>
+              <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
+                <li>
+                  Criptoativos no Brasil: isenção de ganho de capital em vendas
+                  de até R$ 35 mil por mês; acima, 15% via DARF 4600.
+                  <GlossaryHelp termKey="darf_4600" />
+                </li>
+                <li>
+                  Ativos no Exterior / Offshore: tributação anual de 15% sobre
+                  ganhos e rendimentos (Lei 14.754/2023), apurados na declaração
+                  de ajuste anual.
+                  <GlossaryHelp termKey="lei_14754_offshore" />
+                </li>
+              </ul>
+            </div>
+          )}
 
           {ruleType === 'BAZIN' ? (
             <div className="grid gap-3 sm:grid-cols-2">
