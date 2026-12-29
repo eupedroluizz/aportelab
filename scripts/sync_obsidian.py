@@ -269,11 +269,42 @@ def compute_piggy_bank_balance(state: Dict[str, Any], pb: Dict[str, Any]) -> Dec
     return balance
 
 
+def format_crypto_qty(value: Any) -> str:
+    """Format a CRYPTO quantity with up to 8 decimal places, no trailing zeros.
+
+    Integers render with 0 decimal places (minimum precision). Rounding uses
+    ROUND_HALF_UP at the 8th decimal place, mirroring the Decimal precision
+    contract of the app (e.g. '0.00250000' -> '0.0025', '2.00000000' -> '2').
+    """
+    qty = _to_decimal(value).quantize(Decimal("1e-8"), rounding=ROUND_HALF_UP)
+    if qty == qty.to_integral_value():
+        return str(int(qty))
+    return format(qty.normalize(), "f")
+
+
+_CUSTODY_JURISDICTION_LABELS = {
+    "BR_EXCHANGE": "Corretora no Brasil",
+    "FOREIGN_EXCHANGE": "Corretora no Exterior",
+    "SELF_CUSTODY": "Autocustódia",
+}
+
+
+def _format_custody_jurisdiction(asset: Dict[str, Any]) -> str:
+    """Humanize custodyJurisdiction for CRYPTO/INTERNATIONAL assets."""
+    raw = _clean_text(asset.get("custodyJurisdiction"))
+    if not raw:
+        return ""
+    return _CUSTODY_JURISDICTION_LABELS.get(raw.upper(), raw)
+
+
 def compute_asset_qty(state: Dict[str, Any], asset: Dict[str, Any]) -> Optional[str]:
     """Derive asset quantity from orders (BUY/SUBSCRIPTION positive, SELL negative).
 
     Falls back to asset.get('qty') only when the state has no orders list.
+    CRYPTO quantities are quantized to at most 8 decimal places (trailing
+    zeros stripped) in both paths.
     """
+    is_crypto = _clean_text(asset.get("assetClass")).upper() == "CRYPTO"
     orders = state.get("orders")
     if isinstance(orders, list) and len(orders) > 0:
         asset_id = asset.get("id")
@@ -287,11 +318,15 @@ def compute_asset_qty(state: Dict[str, Any], asset: Dict[str, Any]) -> Optional[
                 qty += amount
             elif side == "SELL":
                 qty -= amount
+        if is_crypto:
+            return format_crypto_qty(qty)
         if qty == qty.to_integral_value():
             return str(int(qty))
         return format(qty.normalize(), "f")
     raw_qty = asset.get("qty")
-    return str(raw_qty) if raw_qty is not None else None
+    if raw_qty is None:
+        return None
+    return format_crypto_qty(raw_qty) if is_crypto else str(raw_qty)
 
 
 # ---------------------------------------------------------------------------
@@ -473,6 +508,19 @@ def generate_markdown(
             lines.append(f"  - Status: {status}")
             if target_weight != "":
                 lines.append(f"  - Peso alvo: {target_weight}%")
+
+            # v1.2c: CRYPTO / INTERNATIONAL currency + custody metadata.
+            # Currency code and custody venue are classification metadata (like
+            # the FI/FUND spec lines below), so they render in zen mode too;
+            # zen mode still suppresses Preço/Valor/Quantidade entirely.
+            asset_class = _clean_text(asset.get("assetClass")).upper()
+            if asset_class in ("CRYPTO", "INTERNATIONAL"):
+                currency = _clean_text(asset.get("currency")).upper()
+                if currency:
+                    lines.append(f"  - Moeda: {currency}")
+                custody_label = _format_custody_jurisdiction(asset)
+                if custody_label:
+                    lines.append(f"  - Custódia: {custody_label}")
 
             # v1.2b: FIXED_INCOME / FUND spec details (no R$ values; safe in zen mode)
             fi_spec = asset.get("fixedIncomeSpec")

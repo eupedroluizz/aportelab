@@ -348,6 +348,81 @@ export function HelpTutorialPage() {
               </Link>
             </div>
           </div>
+
+          {/* Step 8 */}
+          <div className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5 shadow-sm transition-all hover:border-primary/40">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  8
+                </span>
+                <Badge variant="secondary" className="text-[11px]">
+                  Cripto &amp; Exterior v1.2c
+                </Badge>
+              </div>
+              <h3 className="text-base font-semibold text-foreground">
+                Criptoativos &amp; Exterior (EUA)
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Criptoativos admitem frações com até <strong>8 casas decimais</strong>{' '}
+                (ex.: <strong>0,0025</strong>) e três formas de custódia: corretora no
+                Brasil, corretora no exterior ou <strong>autocustódia</strong>. No
+                Brasil, alienações seguem o <strong>DARF 4600</strong> (isenção de
+                R$ 35 mil/mês); em corretora estrangeira, o domínio é o da{' '}
+                <strong>Lei 14.754/2023</strong> (apuração anual de 15%). Ativos nos
+                EUA são lançados em <strong>USD</strong>, com conversão{' '}
+                <strong>USD/BRL (PTAX)</strong> registrada na cotação e retenção de{' '}
+                <strong>30%</strong> sobre dividendos na fonte.
+              </p>
+            </div>
+            <div className="mt-5 flex items-center justify-between pt-3 border-t border-border-subtle/60 text-xs">
+              <span className="text-muted-foreground">Área relacionada</span>
+              <Link
+                href="/impostos"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                Ir para Impostos <ChevronRight className="size-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Step 9 */}
+          <div className="flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-5 shadow-sm transition-all hover:border-primary/40">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  9
+                </span>
+                <Badge variant="secondary" className="text-[11px]">
+                  MCP Local v1.2c
+                </Badge>
+              </div>
+              <h3 className="text-base font-semibold text-foreground">
+                Ecossistema MCP Local
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                O servidor <strong>aportelab-mcp</strong> lê seu backup e um snapshot
+                offline de mercado localmente:{' '}
+                <code className="rounded bg-surface-muted px-1 py-0.5 text-xs">
+                  aportelab-mcp --file carteira.json --market snapshot.json --zen
+                </code>{' '}
+                — com <strong>--zen</strong>, nenhum valor em R$ ou US$ sai do
+                dispositivo. O snapshot pode ser montado a partir de MCPs abertos
+                como <strong>Dados B3 MCP</strong>, <strong>CoinGecko MCP</strong> e{' '}
+                <strong>Yahoo Finance MCP</strong>, compondo o ecossistema sem
+                chamadas de rede a partir do AporteLab.
+              </p>
+            </div>
+            <div className="mt-5 flex items-center justify-between pt-3 border-t border-border-subtle/60 text-xs">
+              <span className="text-muted-foreground">Área relacionada</span>
+              <Link
+                href="/ia"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                Ir para Central de IA <ChevronRight className="size-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -32,6 +32,7 @@ from scripts.sync_obsidian import (
     extract_goals,
     extract_piggy_banks,
     extract_portfolio_name,
+    format_crypto_qty,
     generate_markdown,
     load_backup,
     replace_marker_block,
@@ -554,6 +555,139 @@ class TestSyncObsidian(unittest.TestCase):
         self.assertIn("Come-Cotas: Sim", md)
         self.assertNotIn("R$", md)
         self.assertNotIn("Quantidade:", md)
+
+    # --- Tests for v1.2c CRYPTO / INTERNATIONAL assets (8dp, moeda/custódia, --zen) ---
+
+    def _make_v4_envelope_with_crypto_and_international(self) -> dict:
+        payload = {
+            "portfolio": {
+                "id": "demo-portfolio",
+                "name": "Carteira v1.2c",
+                "goalMode": "percentage",
+                "toleranceBandPct": "3",
+                "currency": "BRL",
+            },
+            "assets": [
+                {
+                    "id": "asset-btcdemo",
+                    "ticker": "BTCDEMO",
+                    "name": "Bitcoin Demo (Fictício)",
+                    "status": "portfolio",
+                    "targetWeightPct": "0",
+                    "assetClass": "CRYPTO",
+                    "currency": "BRL",
+                    "custodyJurisdiction": "SELF_CUSTODY",
+                    "currentPrice": "R$ 520000.00",
+                    "marketValue": "R$ 1300.00",
+                },
+                {
+                    "id": "asset-usademo",
+                    "ticker": "USADEMO",
+                    "name": "ETF S&P 500 Exterior Demo",
+                    "status": "portfolio",
+                    "targetWeightPct": "0",
+                    "assetClass": "INTERNATIONAL",
+                    "currency": "USD",
+                    "custodyJurisdiction": "FOREIGN_EXCHANGE",
+                    "currentPrice": "US$ 112.50",
+                    "marketValue": "US$ 225.00",
+                },
+            ],
+            "orders": [
+                {
+                    "id": "ord-btc",
+                    "assetId": "asset-btcdemo",
+                    "date": "2026-01-12",
+                    "side": "BUY",
+                    "qty": "0.00250000",
+                    "unitPrice": "480000.00",
+                    "fees": "0.00",
+                },
+                {
+                    "id": "ord-usa",
+                    "assetId": "asset-usademo",
+                    "date": "2026-01-12",
+                    "side": "BUY",
+                    "qty": "2",
+                    "unitPrice": "100.00",
+                    "fees": "0.00",
+                },
+            ],
+        }
+        return {
+            "schemaVersion": 4,
+            "app": "aportelab",
+            "exportedAt": "2026-12-29T10:00:00Z",
+            "checksumSha256": compute_canonical_sha256(payload),
+            "payload": payload,
+        }
+
+    def test_format_crypto_qty_up_to_8dp_no_trailing_zeros(self):
+        self.assertEqual(format_crypto_qty("0.00250000"), "0.0025")
+        self.assertEqual(format_crypto_qty("2.00000000"), "2")
+        self.assertEqual(format_crypto_qty("0.123456789"), "0.12345679")
+        self.assertEqual(format_crypto_qty("0.00000001"), "0.00000001")
+        self.assertEqual(format_crypto_qty("1.50000000"), "1.5")
+
+    def test_compute_asset_qty_crypto_8dp_from_orders_and_fallback(self):
+        state = {
+            "orders": [
+                {
+                    "id": "o1",
+                    "assetId": "a1",
+                    "date": "2026-01-12",
+                    "side": "BUY",
+                    "qty": "0.123456789",
+                    "unitPrice": "100.00",
+                    "fees": "0.00",
+                }
+            ]
+        }
+        crypto_asset = {"id": "a1", "ticker": "BTCDEMO", "assetClass": "CRYPTO"}
+        self.assertEqual(compute_asset_qty(state, crypto_asset), "0.12345679")
+        # Fallback path (no orders) also strips trailing zeros for CRYPTO
+        self.assertEqual(
+            compute_asset_qty({}, {"id": "a2", "assetClass": "CRYPTO", "qty": "0.00250000"}),
+            "0.0025",
+        )
+        # Non-crypto fallback stays raw (existing contract preserved)
+        self.assertEqual(
+            compute_asset_qty({}, {"id": "a3", "assetClass": "STOCK", "qty": "105"}),
+            "105",
+        )
+
+    def test_generate_markdown_crypto_and_international_currency_custody(self):
+        envelope = self._make_v4_envelope_with_crypto_and_international()
+        md = generate_markdown(envelope, zen_mode=False)
+        self.assertIn("Quantidade: 0.0025", md)
+        self.assertIn("Quantidade: 2", md)
+        self.assertIn("Moeda: BRL", md)
+        self.assertIn("Custódia: Autocustódia", md)
+        self.assertIn("Moeda: USD", md)
+        self.assertIn("Custódia: Corretora no Exterior", md)
+
+    def test_generate_markdown_crypto_br_exchange_label(self):
+        envelope = self._make_v4_envelope_with_crypto_and_international()
+        envelope["payload"]["assets"][0]["custodyJurisdiction"] = "BR_EXCHANGE"
+        md = generate_markdown(envelope, zen_mode=False)
+        self.assertIn("Custódia: Corretora no Brasil", md)
+
+    def test_generate_markdown_crypto_international_zen_no_monetary_leak(self):
+        envelope = self._make_v4_envelope_with_crypto_and_international()
+        md = generate_markdown(envelope, zen_mode=True)
+        # Zero currency amounts, prices, values and sensitive quantities in zen
+        self.assertNotIn("R$", md)
+        self.assertNotIn("US$", md)
+        self.assertNotIn("Quantidade:", md)
+        self.assertNotIn("0.0025", md)
+        self.assertNotIn("520000.00", md)
+        self.assertNotIn("112.50", md)
+        self.assertNotIn("1300.00", md)
+        self.assertNotIn("225.00", md)
+        # Classification metadata (currency code / custody venue) remains
+        self.assertIn("Moeda: USD", md)
+        self.assertIn("Custódia: Corretora no Exterior", md)
+        self.assertIn("Custódia: Autocustódia", md)
 
     # --- Integration-style CLI tests ---
 

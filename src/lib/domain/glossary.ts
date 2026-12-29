@@ -49,7 +49,11 @@ export type GlossaryTermKey =
   | 'importacao_b3'
   | 'cnpj_fundo'
   | 'max_drawdown'
-  | 'concentracao_carteira';
+  | 'concentracao_carteira'
+  | 'custodia_cripto'
+  | 'lei_14754'
+  | 'withholding_tax_eua'
+  | 'cambio_ptax';
 
 export type GlossaryCategory =
   | 'planejamento'
@@ -592,6 +596,54 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
       'Ex.: Se a maior posição representa 40% do total, a concentração nesse ativo é de 40% no período observado.',
     category: 'indicadores',
     keywords: ['concentracao', 'peso', 'alocacao', 'maior posicao', 'carteira'],
+  },
+  custodia_cripto: {
+    key: 'custodia_cripto',
+    term: 'Custódia de Criptoativos',
+    shortDescription:
+      'Onde o criptoativo fica guardado: em corretora no Brasil, em corretora no exterior ou em autocustódia (carteira própria).',
+    detailedDescription:
+      'A custódia define onde as chaves de acesso ficam e qual regra fiscal se aplica ao domínio: corretora brasileira e autocustódia seguem a apuração mensal isolada (DARF 4600), enquanto corretora estrangeira segue a Lei 14.754/2023. Na autocustódia, a responsabilidade pelas chaves e pela guarda dos registros é exclusivamente do titular. Como criptoativos são fracionáveis, as quantidades usam até 8 casas decimais.',
+    example:
+      'Ex.: 0,0025 unidade de um criptoativo em autocustódia, registrada com 8 casas decimais (0.00250000).',
+    category: 'operacoes',
+    keywords: ['custodia', 'cripto', 'autocustodia', 'corretora', 'carteira propria', '8 casas decimais'],
+  },
+  lei_14754: {
+    key: 'lei_14754',
+    term: 'Lei 14.754/2023 (Tributação Anual no Exterior)',
+    shortDescription:
+      'Apuração anual de 15% sobre rendimentos e ganhos de ativos no exterior e de criptoativos em corretoras estrangeiras.',
+    detailedDescription:
+      'Pela Lei nº 14.754/2023, os resultados no exterior são apurados uma vez por ano na Declaração de Ajuste Anual, à alíquota fixa de 15%, sem a isenção mensal de R$ 35 mil aplicável aos criptoativos no Brasil. A compensação de perdas fica restrita ao próprio domínio exterior e não se mistura com o DARF 6015 (bolsa brasileira) nem com o DARF 4600 (cripto no Brasil).',
+    example:
+      'Ex.: Rendimento líquido anual de R$ 2.000 no exterior apura 15% (R$ 300) na declaração anual.',
+    category: 'operacoes',
+    keywords: ['14754', 'exterior', 'offshore', 'anual', '15%', 'cripto estrangeiro'],
+  },
+  withholding_tax_eua: {
+    key: 'withholding_tax_eua',
+    term: 'Retenção na Fonte nos EUA (30% sobre Dividendos)',
+    shortDescription:
+      'Imposto de 30% descontado automaticamente na fonte sobre dividendos de ações e ETFs listados nos Estados Unidos.',
+    detailedDescription:
+      'Dividendos pagos por empresas e ETFs domiciliados nos EUA sofrem retenção de 30% no momento do crédito, de modo que apenas o valor líquido entra na conta. Essa retenção é distinta do imposto anual de 15% da Lei 14.754/2023 sobre ganhos de capital no exterior: são dois fatos geradores diferentes, registrados em domínios separados na apuração informativa.',
+    example:
+      'Ex.: Dividendo bruto de US$ 10,00 com retenção de 30% resulta em crédito líquido de US$ 7,00.',
+    category: 'operacoes',
+    keywords: ['withholding', '30%', 'eua', 'dividendos', 'retencao', 'fonte'],
+  },
+  cambio_ptax: {
+    key: 'cambio_ptax',
+    term: 'Câmbio PTAX (USD/BRL de Referência)',
+    shortDescription:
+      'Taxa de referência diária do Banco Central para conversão entre dólar (USD) e real (BRL).',
+    detailedDescription:
+      'A PTAX é a taxa média diária calculada pelo Banco Central a partir das operações do mercado de câmbio. Ela serve como referência para converter valores em USD para BRL nas datas definidas pela regra fiscal de cada domínio (por exemplo, a data do evento ou do encerramento do período). A conversão é uma operação aritmética sobre uma taxa pública de referência.',
+    example:
+      'Ex.: US$ 100,00 convertidos a uma PTAX de 5,40 equivalem a R$ 540,00.',
+    category: 'operacoes',
+    keywords: ['ptax', 'cambio', 'usd brl', 'dolar', 'conversao', 'banco central'],
   },
 };
 
