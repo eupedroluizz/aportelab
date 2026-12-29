@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { AlertTriangle, Plus, X } from 'lucide-react';
 
 import { AllocationComparisonChart } from '@/components/charts/AllocationComparisonChart';
 import { GoalDeficitBarChart } from '@/components/charts/GoalDeficitBarChart';
@@ -16,10 +17,12 @@ import {
 import type { AllocationChartItem } from '@/components/charts/chart-types';
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { AddAssetDialog } from '@/components/market/AddAssetDialog';
+import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { WelcomeGate } from '@/components/onboarding/WelcomeGate';
 import { EducationalTooltip } from '@/components/shared/EducationalTooltip';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MoneyValue } from '@/components/shared/MoneyValue';
+import { StatusBadge, STATUS_BADGE_CONFIG } from '@/components/shared/StatusBadge';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
 import {
   ChartSkeleton,
@@ -28,10 +31,21 @@ import {
 } from '@/components/shared/Skeletons';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import type { HomeGoalDisplay, UiPreferences } from '@/lib/domain/types';
-import { AlertTriangle, Plus } from 'lucide-react';
-
+import type { HomeGoalDisplay, UiPreferences, AssetClass } from '@/lib/domain/types';
 import { PositionsTable } from './PositionsTable';
+import type { PositionSnapshot } from '@/lib/finance/contracts';
+
+const HOME_CLASS_FILTER_OPTIONS: readonly { id: 'ALL' | AssetClass; label: string }[] = [
+  { id: 'ALL', label: 'Todas as classes' },
+  { id: 'STOCK', label: 'Ações' },
+  { id: 'FII', label: 'FIIs' },
+  { id: 'ETF', label: 'ETFs' },
+  { id: 'BDR', label: 'BDRs' },
+  { id: 'FIXED_INCOME', label: 'Renda Fixa' },
+  { id: 'FUND', label: 'Fundos' },
+  { id: 'INTERNATIONAL', label: 'Internacional' },
+  { id: 'CRYPTO', label: 'Cripto' },
+];
 
 const HOME_GOAL_DISPLAY_OPTIONS: readonly {
   id: HomeGoalDisplay;
@@ -41,6 +55,9 @@ const HOME_GOAL_DISPLAY_OPTIONS: readonly {
   { id: 'shares', label: 'Cotas' },
   { id: 'both', label: 'Ambos' },
 ];
+
+const selectClass =
+  'h-9 w-full rounded-md border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 interface KpiCardProps {
   testId: string;
@@ -68,6 +85,133 @@ function KpiCard({ testId, title, tooltip, value, footer }: KpiCardProps) {
           <div className="text-xs text-muted-foreground tabular-nums">{footer}</div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function HomeClassFilteredPositionsTable({ positions, quotes, assetNames }: {
+  positions: PositionSnapshot[];
+  quotes?: Record<string, { price?: string | null }>;
+  assetNames?: Record<string, string>;
+}) {
+  const [classFilter, setClassFilter] = React.useState<'ALL' | AssetClass>('ALL');
+
+  const filteredPositions = React.useMemo(() => {
+    return positions.filter((pos) => {
+      if (classFilter !== 'ALL' && pos.assetClass !== classFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [positions, classFilter]);
+
+  const handleClearFilters = () => {
+    setClassFilter('ALL');
+  };
+
+  const hasActiveFilters = classFilter !== 'ALL';
+
+  return (
+    <div className="space-y-3">
+      {/* Class filter for Home Dashboard - includes FIXED_INCOME and FUND */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div>
+          <label htmlFor="home-class-filter" className="sr-only">
+            Filtrar por classe de ativo
+          </label>
+          <select
+            id="home-class-filter"
+            data-testid="home-class-filter"
+            className={selectClass}
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value as typeof classFilter)}
+          >
+            {HOME_CLASS_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {hasActiveFilters ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-testid="home-clear-filters-btn"
+            onClick={handleClearFilters}
+          >
+            <X className="size-3.5" />
+            Limpar
+          </Button>
+        ) : null}
+      </div>
+
+      {filteredPositions.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border bg-surface/60 p-4 text-center text-sm text-muted-foreground">
+          Nenhuma posição corresponde ao filtro selecionado.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3">
+          {filteredPositions.map((pos) => {
+            const name = assetNames?.[pos.assetId];
+            const statusConfig = STATUS_BADGE_CONFIG[pos.valuation.status];
+            return (
+              <Link
+                key={pos.assetId}
+                href={`/ativos/${encodeURIComponent(pos.ticker)}`}
+                data-testid={`home-position-row-${pos.ticker}`}
+                className="block rounded-xl border border-border bg-popover p-3 transition-colors outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-foreground">
+                        {pos.ticker}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium">
+                        {ASSET_CLASS_LABELS[pos.assetClass]}
+                      </span>
+                    </div>
+                    {name ? (
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {name}
+                      </p>
+                    ) : null}
+                  </div>
+                  <StatusBadge status={pos.valuation.status} />
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <div>
+                    <p className="text-muted-foreground">Qtd</p>
+                    <MoneyValue value={pos.qty} kind="quantity" className="font-medium text-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Valor de Mercado</p>
+                    <MoneyValue value={pos.marketValue} className="font-medium text-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">PM</p>
+                    <MoneyValue value={pos.averagePrice} className="font-medium text-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Cotação</p>
+                    <MoneyValue value={pos.currentPrice} sensitive={false} className="font-medium text-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">YoC</p>
+                    <MoneyValue value={pos.yieldOnCostPct} kind="percent" sensitive={false} className="font-medium text-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Progresso Meta</p>
+                    <MoneyValue value={pos.goalProgressPct} kind="percent" sensitive={false} className="font-medium text-foreground" />
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -429,11 +573,10 @@ export function HomeDashboard() {
             {positions.length} {positions.length === 1 ? 'ativo' : 'ativos'}
           </span>
         </div>
-        <PositionsTable
+        <HomeClassFilteredPositionsTable
           positions={positions}
           quotes={market.quotes}
           assetNames={assetNames}
-          showFilters
         />
         </section>
       ) : null}
