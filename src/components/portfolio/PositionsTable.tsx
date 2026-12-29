@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import Decimal from 'decimal.js';
 import { X } from 'lucide-react';
 
-import { SparklineSvg } from '@/components/charts/SparklineSvg';
-import { buildSparklineValues } from '@/components/charts/sparkline-data';
+import {
+  buildSparklineValues,
+  getChangePctFromQuote,
+} from '@/components/charts/sparkline-data';
 import { ASSET_CLASS_LABELS } from '@/components/market/market-utils';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -111,18 +113,66 @@ export function PositionsTable({
     const map: Record<string, number[]> = {};
     for (const position of positions) {
       const quote = quotes?.[position.ticker];
+      const changePct = quote?.changePct ?? null;
+      // Build honest 2-point sparkline for daily variation display
       map[position.ticker] = buildSparklineValues({
         price: quote?.price ?? position.currentPrice,
         previousClose: quote?.previousClose,
-        changePct: quote?.changePct,
-        seed: position.ticker,
+        changePct,
+        points: 2,
       });
+    }
+    return map;
+  }, [positions, quotes]);
+
+  // Build a map of daily change percentages from quotes for honest indicators
+  const dailyChanges = React.useMemo(() => {
+    const map: Record<string, number | null> = {};
+    for (const position of positions) {
+      const quote = quotes?.[position.ticker];
+      const change = getChangePctFromQuote(quote?.changePct);
+      map[position.ticker] = change;
     }
     return map;
   }, [positions, quotes]);
 
   const hasActiveFilters =
     showFilters && (holdingFilter !== 'ALL' || classFilter !== 'ALL');
+
+  // Helper to get the tone class for a change value
+  const getChangeTone = (change: number | null | undefined): string => {
+    if (change === null || change === undefined) return 'text-muted-foreground';
+    return change > 0 ? 'text-positive' : change < 0 ? 'text-negative' : 'text-muted-foreground';
+  };
+
+  // Helper to format daily variation display
+  const formatDailyChange = (position: PositionSnapshot) => {
+    const change = dailyChanges[position.ticker];
+    if (change === null || change === undefined) {
+      return <span className="text-muted-foreground">—</span>;
+    }
+    const numericChange = Number(change);
+    const tone = numericChange > 0 ? 'positive' : numericChange < 0 ? 'negative' : 'neutral';
+    const ArrowIcon = numericChange > 0 ? '▲' : numericChange < 0 ? '▼' : '';
+    return (
+      <span
+        className={cn(
+          'flex items-center gap-0.5 text-xs font-medium',
+          tone === 'positive' && 'text-positive',
+          tone === 'negative' && 'text-negative',
+          tone === 'neutral' && 'text-muted-foreground',
+        )}
+      >
+        {ArrowIcon}
+        <MoneyValue
+          value={numericChange}
+          kind="percent"
+          sensitive={true}
+          showSign
+        />
+      </span>
+    );
+  };
 
   const visiblePositions = React.useMemo(() => {
     if (!showFilters) return positions;
@@ -316,13 +366,12 @@ export function PositionsTable({
                         </p>
                       ) : null}
                     </div>
-                    <SparklineSvg
-                      values={sparklines[position.ticker] ?? []}
-                      width={72}
-                      height={24}
-                      className="shrink-0"
-                      ariaLabel={`Mini tendência de ${position.ticker}`}
-                    />
+                    <span
+                      className={getChangeTone(dailyChanges[position.ticker])}
+                      aria-label={`Variação de ${position.ticker}`}
+                    >
+                      {formatDailyChange(position)}
+                    </span>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
@@ -479,7 +528,7 @@ export function PositionsTable({
                 </th>
                 <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
                 <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                  Tendência
+                  Variação do Dia
                 </th>
               </tr>
             </thead>
@@ -577,7 +626,7 @@ export function PositionsTable({
                         <MoneyValue
                           value={position.totalReturnPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           showSign
                         />
                       </div>
@@ -586,14 +635,14 @@ export function PositionsTable({
                       <MoneyValue
                         value={position.yieldOnCostPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                       />
                     </td>
                     <td className="px-3 py-2.5 text-right whitespace-nowrap">
                       <MoneyValue
                         value={position.actualWeightPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                         minimumFractionDigits={1}
                         maximumFractionDigits={1}
                       />
@@ -601,7 +650,7 @@ export function PositionsTable({
                       <MoneyValue
                         value={position.targetWeightPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                         minimumFractionDigits={1}
                         maximumFractionDigits={1}
                         className="text-muted-foreground"
@@ -611,13 +660,12 @@ export function PositionsTable({
                       <StatusBadge status={position.valuation.status} />
                     </td>
                     <td className="px-3 py-2.5 text-right">
-                      <SparklineSvg
-                        values={sparklines[position.ticker] ?? []}
-                        width={88}
-                        height={26}
-                        className="ml-auto"
-                        ariaLabel={`Mini tendência de ${position.ticker}`}
-                      />
+                      <span
+                        className={getChangeTone(dailyChanges[position.ticker])}
+                        aria-label={`Variação de ${position.ticker}`}
+                      >
+                        {formatDailyChange(position)}
+                      </span>
                     </td>
                   </tr>
                 );
