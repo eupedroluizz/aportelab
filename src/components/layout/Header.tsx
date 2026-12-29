@@ -167,7 +167,7 @@ export function Header({
         </DialogContent>
       </Dialog>
 
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2 rounded-md px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:hidden"
@@ -189,7 +189,7 @@ export function Header({
           <span
             data-testid="portfolio-name-badge"
             title={displayPortfolioName}
-            className="inline-flex max-w-[140px] min-w-0 items-center rounded-full border border-border-subtle bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground sm:max-w-[200px] md:max-w-[260px]"
+            className="inline-flex min-w-0 shrink max-w-[76px] items-center overflow-hidden rounded-full border border-border-subtle bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground min-[420px]:max-w-[110px] sm:max-w-[200px] md:max-w-[260px]"
           >
             <span className="truncate">{displayPortfolioName}</span>
           </span>
@@ -200,7 +200,7 @@ export function Header({
         </span>
       </div>
 
-      <div className="ml-auto flex items-center gap-0.5 md:gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-0.5 md:gap-1">
         {actions}
 
         <AddAssetDialog

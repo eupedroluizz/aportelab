@@ -846,4 +846,91 @@ describe('Action Patch engine', () => {
     const addedCash = roundedCash.nextState.cashLedger[roundedCash.nextState.cashLedger.length - 1];
     expect(addedCash?.amount).toBe('100.46');
   });
+
+  it('M5: rejeita ADD_ORDER e ADD_DIVIDEND em USD sem fxRateToBrl ou com fxRateToBrl <= 0', () => {
+    const state = createDemoPortfolioState();
+    // USADEMO e INTERNATIONAL + currency USD no estado de demostracao.
+
+    const usdOrderBase = {
+      op: 'ADD_ORDER' as const,
+      ticker: 'USADEMO',
+      date: '2026-12-22',
+      side: 'BUY' as const,
+      qty: '1',
+      unitPrice: '100',
+      fees: '0',
+      isEstimatedPrice: false,
+      fundedBy: 'NEW_CASH' as const,
+      currency: 'USD' as const,
+    };
+
+    // sem fxRateToBrl -> rejeitado
+    const noFxOrder = simulatePatch(
+      state,
+      buildPatch([usdOrderBase]),
+      evaluator,
+    );
+    expect(noFxOrder.isValid).toBe(false);
+    expect(noFxOrder.operations[0]?.status).toBe('REJECTED');
+    expect(noFxOrder.operations[0]?.error).toContain('fxRateToBrl > 0');
+
+    // fxRateToBrl = 0 -> rejeitado
+    const zeroFxOrder = simulatePatch(
+      state,
+      buildPatch([{ ...usdOrderBase, fxRateToBrl: '0' }]),
+      evaluator,
+    );
+    expect(zeroFxOrder.isValid).toBe(false);
+    expect(zeroFxOrder.operations[0]?.status).toBe('REJECTED');
+    expect(zeroFxOrder.operations[0]?.error).toContain('fxRateToBrl > 0');
+
+    // fxRateToBrl valido -> aceito
+    const validOrder = simulatePatch(
+      state,
+      buildPatch([{ ...usdOrderBase, fxRateToBrl: '5.50' }]),
+      evaluator,
+    );
+    expect(validOrder.isValid).toBe(true);
+    expect(validOrder.validCount).toBe(1);
+
+    const usdDivBase = {
+      op: 'ADD_DIVIDEND' as const,
+      ticker: 'USADEMO',
+      payDate: '2026-12-22',
+      type: 'DIVIDEND' as const,
+      grossAmount: '10',
+      withholdingTax: '0',
+      netAmount: '10',
+      taxRate: '0',
+      currency: 'USD' as const,
+    };
+
+    // sem fxRateToBrl -> rejeitado
+    const noFxDiv = simulatePatch(
+      state,
+      buildPatch([usdDivBase]),
+      evaluator,
+    );
+    expect(noFxDiv.isValid).toBe(false);
+    expect(noFxDiv.operations[0]?.status).toBe('REJECTED');
+    expect(noFxDiv.operations[0]?.error).toContain('fxRateToBrl > 0');
+
+    // fxRateToBrl = 0 -> rejeitado
+    const zeroFxDiv = simulatePatch(
+      state,
+      buildPatch([{ ...usdDivBase, fxRateToBrl: '0' }]),
+      evaluator,
+    );
+    expect(zeroFxDiv.isValid).toBe(false);
+    expect(zeroFxDiv.operations[0]?.status).toBe('REJECTED');
+
+    // fxRateToBrl valido -> aceito
+    const validDiv = simulatePatch(
+      state,
+      buildPatch([{ ...usdDivBase, fxRateToBrl: '5.50' }]),
+      evaluator,
+    );
+    expect(validDiv.isValid).toBe(true);
+    expect(validDiv.validCount).toBe(1);
+  });
 });

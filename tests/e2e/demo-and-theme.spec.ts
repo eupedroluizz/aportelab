@@ -24,7 +24,7 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
 
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('home-dashboard')).toBeVisible();
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.822,40');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('6.341,90');
     await expect(page.getByTestId('kpi-retorno-total')).toBeVisible();
     await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
 
@@ -41,7 +41,7 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
 
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page.getByTestId('home-dashboard')).toBeVisible();
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.822,40');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('6.341,90');
     await expect(page.getByTestId('kpi-retorno-total')).toBeVisible();
     await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
     await expect(page.getByTestId('asset-row-FIIP11')).toBeVisible();
@@ -79,7 +79,7 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
     await waitForAppReady(page);
 
     // Confirm real demo monetary figures are visible before activating Zen Mode.
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.822,40');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('6.341,90');
     await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
 
     const zenToggle = page.getByTestId('zen-mode-toggle');
@@ -105,7 +105,7 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
         const text = (await page.getByTestId(testId).innerText()).trim();
         expect(text).toContain('••••');
         expect(text).not.toMatch(/R\$\s*\d/);
-        expect(text).not.toContain('3.822,40');
+        expect(text).not.toContain('6.341,90');
         expect(text).not.toContain('2.339,15');
         expect(text).not.toContain('1.525,35');
         expect(text).not.toContain('3.700,00');

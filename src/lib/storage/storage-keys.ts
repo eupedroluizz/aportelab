@@ -18,7 +18,7 @@ export const META_KEYS = {
  * existing browser demo databases from older app releases to auto-reseed with
  * the latest demo fixtures on next visit.
  */
-export const CURRENT_DEMO_FIXTURE_VERSION = 6;
+export const CURRENT_DEMO_FIXTURE_VERSION = 7;
 
 /** Primary key used by the live `PortfolioState` snapshot. */
 export const CURRENT_SNAPSHOT_KEY = 'current';

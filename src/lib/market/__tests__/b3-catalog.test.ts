@@ -115,9 +115,13 @@ describe('Glossary domain contract', () => {
     'cnpj_fundo',
     'max_drawdown',
     'concentracao_carteira',
+    'custodia_cripto',
+    'lei_14754',
+    'withholding_tax_eua',
+    'cambio_ptax',
   ];
 
-  it('defines all 43 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 47 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 

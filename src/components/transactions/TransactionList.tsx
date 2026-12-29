@@ -205,6 +205,20 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
   const assets = new Map<string, string>(
     state.assets.map((asset) => [asset.id, asset.ticker]),
   );
+  const assetById = new Map<string, (typeof state.assets)[number]>(
+    state.assets.map((asset) => [asset.id, asset] as const),
+  );
+  const entryCurrency = (
+    assetId: string,
+    currency?: string,
+  ): 'USD' | 'BRL' => {
+    const asset = assetById.get(assetId) as
+      | { currency?: string; assetClass?: string }
+      | undefined;
+    return currency === 'USD' || asset?.currency === 'USD' || asset?.assetClass === 'INTERNATIONAL'
+      ? 'USD'
+      : 'BRL';
+  };
 
   function isManualCashItem(item: Extract<ListItem, { kind: 'cash' }>): boolean {
     return (
@@ -410,6 +424,7 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
               const { order } = item;
               const ticker = assets.get(order.assetId) ?? 'Ativo removido';
               const isSell = order.side === 'SELL';
+              const orderCurrency = entryCurrency(order.assetId, order.currency);
               return (
                 <li
                   key={item.key}
@@ -442,17 +457,18 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                         <span className="inline-flex items-center gap-1">
                           <MoneyValue value={order.qty} kind="quantity" />
                           <span className="text-muted-foreground">cotas ×</span>
-                          <MoneyValue value={order.unitPrice} />
+                          <MoneyValue value={order.unitPrice} currency={orderCurrency} />
                         </span>
                         <span className="inline-flex items-center gap-1 text-muted-foreground">
                           {isSell ? 'Líquido:' : 'Total:'}
                           <MoneyValue
                             value={orderTotal(order)}
+                            currency={orderCurrency}
                             className="font-medium text-foreground"
                           />
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          Custos: <MoneyValue value={order.fees} />
+                          Custos: <MoneyValue value={order.fees} currency={orderCurrency} />
                         </span>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -498,6 +514,10 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
             if (item.kind === 'dividend') {
               const { dividend } = item;
               const ticker = assets.get(dividend.assetId) ?? 'Ativo removido';
+              const dividendCurrency = entryCurrency(
+                dividend.assetId,
+                dividend.currency,
+              );
               return (
                 <li
                   key={item.key}
@@ -523,16 +543,17 @@ export function TransactionList({ onEdit, onNew }: TransactionListProps) {
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                         <span className="inline-flex items-center gap-1">
                           <span className="text-muted-foreground">Bruto:</span>
-                          <MoneyValue value={dividend.grossAmount} />
+                          <MoneyValue value={dividend.grossAmount} currency={dividendCurrency} />
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <span className="text-muted-foreground">IRRF:</span>
-                          <MoneyValue value={dividend.withholdingTax} />
+                          <MoneyValue value={dividend.withholdingTax} currency={dividendCurrency} />
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <span className="text-muted-foreground">Líquido:</span>
                           <MoneyValue
                             value={dividend.netAmount}
+                            currency={dividendCurrency}
                             className="font-medium text-positive"
                           />
                         </span>

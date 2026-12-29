@@ -129,6 +129,10 @@ export interface PositionSnapshot {
   netExternalCostBasis: DecimalString;
   currentPrice: DecimalString | null;
   marketValue: DecimalString;
+  currency?: AssetCurrency;
+  nativePrice?: DecimalString | null;
+  nativeCurrentValue?: DecimalString | null;
+  fxRateUsed?: DecimalString | null;
   unrealizedPnL: DecimalString;
   unrealizedPnLPct: DecimalString | null;
   realizedPnL: DecimalString;
@@ -357,6 +361,7 @@ export interface DividendAnnualSummary {
   jcpGrossTotal: DecimalString;
   jcpWithholdingTotal: DecimalString;
   jcpNetTotal: DecimalString;
+  foreignDividendsGrossBrl?: DecimalString;
   foreignWithholdingTotal: DecimalString;
   alerts: DividendTaxAlert[];
 }

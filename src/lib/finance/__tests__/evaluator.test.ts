@@ -365,3 +365,58 @@ describe('evaluator — existing classes untouched', () => {
     expect(JSON.stringify(state.piggyBankEntries)).toBe(entriesBefore);
   });
 });
+
+describe('evaluator — B1 crypto unit price < 1', () => {
+  it('averagePrice < 1 em CRYPTO preserva ate 8 casas; >= 1 mantem 2 casas', () => {
+    const shib = {
+      id: asAssetId('asset-shib'),
+      ticker: asTickerSymbol('SHIB'),
+      tickerHistory: [],
+      assetClass: 'CRYPTO' as const,
+      status: 'portfolio' as const,
+      valuationProfile: 'GENERIC_DCA' as const,
+      valuationRule: { type: 'DCA_ONLY' } as const,
+      targetWeightPct: ds('25'),
+    };
+    const state = baseState([shib]);
+    // 1.000.000 SHIB @ 0.000025 = custo 25.00 -> averagePrice 0.000025
+    state.orders = [buyOrder(shib.id, cd('2026-01-10'), '1000000', '0.000025')];
+
+    const market: MarketContext = {
+      quotes: {
+        SHIB: {
+          ticker: asTickerSymbol('SHIB'),
+          currency: 'BRL',
+          price: ds('0.000030'),
+          freshness: { source: 'DEMO_FIXTURE', fetchedAt: '2026-12-28T12:00:00Z', isStale: false },
+        },
+      },
+    };
+
+    const result = evaluatePortfolio(state, market, AS_OF);
+    const pos = result.positions.find((p) => p.ticker === 'SHIB')!;
+    expect(pos.qty).toBe(ds('1000000'));
+    expect(pos.fiscalCostBasis).toBe(ds('25.00'));
+    // B1: averagePrice = 0.000025 preservado com ate 8 casas (nao '0.00').
+    // formatUnitPrice usa toDecimalString (sem casas fixas), então '0.000025'.
+    expect(pos.averagePrice).toBe('0.000025');
+
+    // Compatibilidade: valor >= 1 mantem 2 casas (roundMoney).
+    const stock = stockAsset('WEGE3');
+    const state2 = baseState([stock]);
+    state2.orders = [buyOrder(stock.id, cd('2026-01-10'), '10', '100')];
+    const market2: MarketContext = {
+      quotes: {
+        WEGE3: {
+          ticker: asTickerSymbol('WEGE3'),
+          currency: 'BRL',
+          price: ds('150.00'),
+          freshness: { source: 'DEMO_FIXTURE', fetchedAt: '2026-12-28T12:00:00Z', isStale: false },
+        },
+      },
+    };
+    const result2 = evaluatePortfolio(state2, market2, AS_OF);
+    const pos2 = result2.positions.find((p) => p.ticker === 'WEGE3')!;
+    expect(pos2.averagePrice).toBe('100.00');
+  });
+});

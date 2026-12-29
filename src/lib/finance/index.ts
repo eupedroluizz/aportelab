@@ -4,6 +4,7 @@
 
 export * from './contracts';
 export * from './decimal';
+export * from './format';
 export * from './position';
 export * from './returns';
 export * from './valuation';

@@ -100,7 +100,7 @@ type TimelineEvent =
     };
 
 export interface ComputePositionParams {
-  asset: Pick<AssetConfig, 'id' | 'ticker' | 'tickerHistory'>;
+  asset: Pick<AssetConfig, 'id' | 'ticker' | 'tickerHistory' | 'currency'>;
   orders: ReadonlyArray<Order>;
   corporateActions: ReadonlyArray<CorporateAction>;
   dividends: ReadonlyArray<DividendEvent>;
@@ -230,8 +230,21 @@ export function computeAssetPosition(
         );
       }
 
+      // Resolve USD -> BRL fx rate.
+      // - order.currency === 'USD' with fxRateToBrl -> use it.
+      // - order.currency === 'USD' without fxRateToBrl -> defensive factor 1 (never invent, never NaN).
+      // - asset.currency === 'USD' with fxRateToBrl -> use it.
+      let fxRate = ONE;
+      if (order.currency === 'USD') {
+        fxRate = order.fxRateToBrl ? D(order.fxRateToBrl) : ONE;
+      } else if (asset.currency === 'USD' && order.fxRateToBrl) {
+        fxRate = D(order.fxRateToBrl);
+      }
+
       if (order.side === 'BUY' || order.side === 'SUBSCRIPTION') {
-        const totalCost = q.times(p).plus(f);
+        // totalCost in native currency, converted to BRL when USD.
+        const totalCostNative = q.times(p).plus(f);
+        const totalCost = totalCostNative.times(fxRate);
         qty = qty.plus(q);
         fiscalCostBasis = fiscalCostBasis.plus(totalCost);
         netExternalCostBasis = netExternalCostBasis.plus(totalCost);
@@ -241,7 +254,9 @@ export function computeAssetPosition(
         if (q.gt(qty)) {
           throw new InsufficientPositionError(asset.id, q, qty, order.date);
         }
-        const netProceeds = q.times(p).minus(f);
+        // netProceeds in native currency, converted to BRL when USD.
+        const netProceedsNative = q.times(p).minus(f);
+        const netProceeds = netProceedsNative.times(fxRate);
         if (q.equals(qty)) {
           // Full zero-out: exact reset with zero floating/decimal residual.
           const costOut = fiscalCostBasis;
@@ -406,7 +421,12 @@ export function computeAssetPosition(
     } else {
       // DIVIDEND
       const { dividend } = event;
-      const net = D(dividend.netAmount);
+      // netAmount is already net in the event's currency; never subtract
+      // foreignWithholdingTax twice. Convert to BRL when currency is USD.
+      let net = D(dividend.netAmount);
+      if (dividend.currency === 'USD' && dividend.fxRateToBrl) {
+        net = net.times(D(dividend.fxRateToBrl));
+      }
       netDividendsReceived = netDividendsReceived.plus(net);
 
       const isIn12mWindow =

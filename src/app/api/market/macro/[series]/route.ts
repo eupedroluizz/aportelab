@@ -23,8 +23,8 @@ export const dynamic = 'force-dynamic';
 
 const EVENT = 'market.api.macro_series';
 
-const ALLOWED_SERIES = new Set(['cdi', 'ipca', 'ibov'] as const);
-type AllowedMacroSeries = 'cdi' | 'ipca' | 'ibov';
+const ALLOWED_SERIES = new Set(['cdi', 'ipca', 'ibov', 'usdbrl'] as const);
+type AllowedMacroSeries = 'cdi' | 'ipca' | 'ibov' | 'usdbrl';
 
 function isAllowedSeries(value: string): value is AllowedMacroSeries {
   return (ALLOWED_SERIES as ReadonlySet<string>).has(value);
@@ -42,7 +42,7 @@ export async function GET(
     return validationErrorResponse(
       EVENT,
       'INVALID_MACRO_SERIES',
-      'Allowed macro series are: cdi, ipca, ibov',
+      'Allowed macro series are: cdi, ipca, ibov, usdbrl',
       startedAt,
     );
   }
@@ -65,6 +65,7 @@ export async function GET(
     const startDate = shiftCivilDate(endDate, -HISTORY_RANGE_DAYS[range]);
     let points: BcbSeriesPoint[] = [];
     let label = '';
+    let source: 'LIVE_YAHOO' | 'CACHE_EDGE' = 'CACHE_EDGE';
 
     if (series === 'cdi') {
       points = await fetchBcbSeries({
@@ -90,9 +91,29 @@ export async function GET(
         );
         label = 'IBGE SIDRA 1737 (IPCA mensal)';
       }
+    } else if (series === 'usdbrl') {
+      // USD/BRL daily via Yahoo BRL=X with fallback BCB SGS 1 PTAX.
+      try {
+        points = await getYahooIndexHistory('USDBRL', range, { now });
+        label = 'Yahoo Finance (BRL=X diário)';
+        source = 'LIVE_YAHOO';
+      } catch {
+        const ptaxPoints = await fetchBcbSeries({
+          series: '1',
+          startDate,
+          endDate,
+          now,
+        });
+        points = ptaxPoints.filter(
+          (point) => point.date >= startDate && point.date <= endDate,
+        );
+        label = 'BCB SGS 1 (PTAX diário)';
+        source = 'CACHE_EDGE';
+      }
     } else {
       points = await getYahooIndexHistory('IBOV', range, { now });
       label = 'Yahoo Finance (^BVSP diário)';
+      source = 'LIVE_YAHOO';
     }
 
     if (points.length === 0) {
@@ -125,7 +146,7 @@ export async function GET(
         range,
         points,
         freshness: {
-          source: series === 'ibov' ? 'LIVE_YAHOO' : 'CACHE_EDGE',
+          source,
           fetchedAt: now.toISOString(),
           referenceDate: latest?.date ?? endDate,
           isStale: false,

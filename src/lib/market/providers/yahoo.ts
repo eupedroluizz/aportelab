@@ -266,50 +266,71 @@ function parseBars(result: YahooChartResult): ParsedBar[] {
 }
 
 /**
- * Fetches the daily historical series for a B3 ticker via `chart()`.
+ * Fetches the daily historical series for a B3 ticker via `chart()` (appends `.SA`).
  */
 export async function getYahooHistory(
   ticker: string,
   range: HistoryRange,
   options: { now?: Date } = {},
 ): Promise<AssetHistorySeries> {
+  return getYahooHistoryWithSuffix(ticker, range, '.SA', options);
+}
+
+/**
+ * Fetches the daily historical series for a US ticker via `chart()` (no `.SA` suffix).
+ * Currency is preserved as USD from Yahoo meta.
+ */
+export async function getYahooHistoryUs(
+  ticker: string,
+  range: HistoryRange,
+  options: { now?: Date } = {},
+): Promise<AssetHistorySeries> {
+  return getYahooHistoryWithSuffix(ticker, range, '', options);
+}
+
+function getYahooHistoryWithSuffix(
+  ticker: string,
+  range: HistoryRange,
+  suffix: string,
+  options: { now?: Date },
+): Promise<AssetHistorySeries> {
   const now = options.now ?? new Date();
   const period1 = new Date(now.getTime() - HISTORY_RANGE_DAYS[range] * DAY_MS);
-  const symbol = `${ticker}.SA`;
-  const result = await callYahooChart(symbol, {
+  const symbol = `${ticker}${suffix}`;
+  return callYahooChart(symbol, {
     period1,
     period2: now,
     interval: '1d',
     events: 'div|split',
+  }).then((result) => {
+    const parsedBars = parseBars(result);
+    const bars = parsedBars.map((entry) => entry.bar);
+    const splits = parseSplits(result);
+    const dividends = parseDividends(result);
+
+    const firstBarDate = bars[0]?.date;
+    const hasSplitAfterStart = firstBarDate
+      ? splits.some((split) => split.date >= firstBarDate)
+      : splits.length > 0;
+
+    const referenceDate: CivilDate =
+      bars[bars.length - 1]?.date ?? todayCivilDate(now);
+
+    return {
+      ticker: ticker as TickerSymbol,
+      interval: '1d',
+      bars,
+      splits,
+      dividends,
+      hasSplitAfterStart,
+      freshness: {
+        source: 'LIVE_YAHOO',
+        fetchedAt: now.toISOString(),
+        referenceDate,
+        isStale: false,
+      },
+    };
   });
-
-  const parsedBars = parseBars(result);
-  const bars = parsedBars.map((entry) => entry.bar);
-  const splits = parseSplits(result);
-  const dividends = parseDividends(result);
-
-  const firstBarDate = bars[0]?.date;
-  const hasSplitAfterStart = firstBarDate
-    ? splits.some((split) => split.date >= firstBarDate)
-    : splits.length > 0;
-
-  const referenceDate: CivilDate =
-    bars[bars.length - 1]?.date ?? todayCivilDate(now);
-
-  return {
-    ticker: ticker as TickerSymbol,
-    interval: '1d',
-    bars,
-    splits,
-    dividends,
-    hasSplitAfterStart,
-    freshness: {
-      source: 'LIVE_YAHOO',
-      fetchedAt: now.toISOString(),
-      referenceDate,
-      isStale: false,
-    },
-  };
 }
 
 /**
@@ -319,94 +340,137 @@ export async function getYahooQuote(
   ticker: string,
   options: { now?: Date } = {},
 ): Promise<MarketQuote> {
+  return getYahooQuoteWithSuffix(ticker, '.SA', 'BRL', options);
+}
+
+/**
+ * Fetches a US quote via `chart()` meta + daily bars (no `.SA` suffix).
+ * Currency is preserved as USD from Yahoo meta.
+ */
+export async function getYahooQuoteUs(
+  ticker: string,
+  options: { now?: Date } = {},
+): Promise<MarketQuote> {
+  return getYahooQuoteWithSuffix(ticker, '', 'USD', options);
+}
+
+/**
+ * Fetches a quote via `chart()` without appending any suffix.
+ * Used by the CoinGecko Yahoo fallback for CRYPTO symbols like `<SYM>-BRL`.
+ */
+export async function getYahooQuoteRaw(
+  ticker: string,
+  options: { now?: Date } = {},
+): Promise<MarketQuote> {
+  return getYahooQuoteWithSuffix(ticker, '', 'BRL', options);
+}
+
+/**
+ * Fetches a history series via `chart()` without appending any suffix.
+ * Used by the CoinGecko Yahoo fallback for CRYPTO symbols like `<SYM>-BRL`.
+ */
+export async function getYahooHistoryRaw(
+  ticker: string,
+  range: HistoryRange,
+  options: { now?: Date } = {},
+): Promise<AssetHistorySeries> {
+  return getYahooHistoryWithSuffix(ticker, range, '', options);
+}
+
+function getYahooQuoteWithSuffix(
+  ticker: string,
+  suffix: string,
+  defaultCurrency: string,
+  options: { now?: Date },
+): Promise<MarketQuote> {
   const now = options.now ?? new Date();
   const period1 = new Date(now.getTime() - 366 * DAY_MS);
-  const symbol = `${ticker}.SA`;
-  const result = await callYahooChart(symbol, {
+  const symbol = `${ticker}${suffix}`;
+  return callYahooChart(symbol, {
     period1,
     period2: now,
     interval: '1d',
     events: 'div|split',
-  });
+  }).then((result) => {
+    const parsedBars = parseBars(result);
+    const latestBar = parsedBars[parsedBars.length - 1];
+    const previousBar = parsedBars[parsedBars.length - 2];
 
-  const parsedBars = parseBars(result);
-  const latestBar = parsedBars[parsedBars.length - 1];
-  const previousBar = parsedBars[parsedBars.length - 2];
-
-  const priceRaw =
-    typeof result.meta?.regularMarketPrice === 'number' &&
-    Number.isFinite(result.meta.regularMarketPrice)
-      ? result.meta.regularMarketPrice
-      : latestBar?.bar.close !== undefined
-        ? Number(latestBar.bar.close)
-        : null;
-  if (priceRaw === null || !Number.isFinite(priceRaw)) {
-    throw new Error(`Yahoo returned no price for ${symbol}`);
-  }
-  const price = formatDecimalRequired(priceRaw, 4);
-
-  const prevRaw =
-    previousBar?.bar.close !== undefined
-      ? Number(previousBar.bar.close)
-      : typeof result.meta?.previousClose === 'number'
-        ? result.meta.previousClose
-        : typeof result.meta?.chartPreviousClose === 'number'
-          ? result.meta.chartPreviousClose
+    const priceRaw =
+      typeof result.meta?.regularMarketPrice === 'number' &&
+      Number.isFinite(result.meta.regularMarketPrice)
+        ? result.meta.regularMarketPrice
+        : latestBar?.bar.close !== undefined
+          ? Number(latestBar.bar.close)
           : null;
-  const previousClose = formatDecimal(prevRaw, 4);
-
-  const changeAmount =
-    prevRaw !== null && Number.isFinite(prevRaw)
-      ? formatDecimal(priceRaw - prevRaw, 4)
-      : null;
-  const changePct =
-    typeof result.meta?.regularMarketChangePercent === 'number' &&
-    Number.isFinite(result.meta.regularMarketChangePercent)
-      ? formatDecimal(result.meta.regularMarketChangePercent, 4)
-      : prevRaw !== null && prevRaw !== 0
-        ? formatDecimal(((priceRaw - prevRaw) / prevRaw) * 100, 4)
-        : null;
-
-  const dividends = parseDividends(result);
-  const cutoff = shiftCivilDate(todayCivilDate(now), -365);
-  const dividends12m = dividends.filter((event) => event.date >= cutoff);
-  let dpaSum = 0;
-  for (const event of dividends12m) {
-    const amount = Number(event.amount);
-    if (Number.isFinite(amount)) {
-      dpaSum += amount;
+    if (priceRaw === null || !Number.isFinite(priceRaw)) {
+      throw new Error(`Yahoo returned no price for ${symbol}`);
     }
-  }
-  const dpa12m = formatDecimal(dpaSum, 6);
-  const dy12mPct =
-    priceRaw > 0 ? formatDecimal((dpaSum / priceRaw) * 100, 4) : null;
+    const price = formatDecimalRequired(priceRaw, 4);
 
-  const name = result.meta?.longName ?? result.meta?.shortName;
+    const prevRaw =
+      previousBar?.bar.close !== undefined
+        ? Number(previousBar.bar.close)
+        : typeof result.meta?.previousClose === 'number'
+          ? result.meta.previousClose
+          : typeof result.meta?.chartPreviousClose === 'number'
+            ? result.meta.chartPreviousClose
+            : null;
+    const previousClose = formatDecimal(prevRaw, 4);
 
-  return {
-    ticker: ticker as TickerSymbol,
-    name: name ?? undefined,
-    currency: result.meta?.currency ?? 'BRL',
-    price,
-    previousClose,
-    changeAmount,
-    changePct,
-    high52w: formatDecimal(result.meta?.fiftyTwoWeekHigh, 4),
-    low52w: formatDecimal(result.meta?.fiftyTwoWeekLow, 4),
-    marketCap: null,
-    volume: formatDecimal(result.meta?.regularMarketVolume, 2),
-    fundamentals: {
-      dy12mPct,
-      dpa12m,
-      isGrossDividendEstimate: true,
-    },
-    freshness: {
-      source: 'LIVE_YAHOO',
-      fetchedAt: now.toISOString(),
-      referenceDate: latestBar?.date ?? todayCivilDate(now),
-      isStale: false,
-    },
-  };
+    const changeAmount =
+      prevRaw !== null && Number.isFinite(prevRaw)
+        ? formatDecimal(priceRaw - prevRaw, 4)
+        : null;
+    const changePct =
+      typeof result.meta?.regularMarketChangePercent === 'number' &&
+      Number.isFinite(result.meta.regularMarketChangePercent)
+        ? formatDecimal(result.meta.regularMarketChangePercent, 4)
+        : prevRaw !== null && prevRaw !== 0
+          ? formatDecimal(((priceRaw - prevRaw) / prevRaw) * 100, 4)
+          : null;
+
+    const dividends = parseDividends(result);
+    const cutoff = shiftCivilDate(todayCivilDate(now), -365);
+    const dividends12m = dividends.filter((event) => event.date >= cutoff);
+    let dpaSum = 0;
+    for (const event of dividends12m) {
+      const amount = Number(event.amount);
+      if (Number.isFinite(amount)) {
+        dpaSum += amount;
+      }
+    }
+    const dpa12m = formatDecimal(dpaSum, 6);
+    const dy12mPct =
+      priceRaw > 0 ? formatDecimal((dpaSum / priceRaw) * 100, 4) : null;
+
+    const name = result.meta?.longName ?? result.meta?.shortName;
+
+    return {
+      ticker: ticker as TickerSymbol,
+      name: name ?? undefined,
+      currency: result.meta?.currency ?? defaultCurrency,
+      price,
+      previousClose,
+      changeAmount,
+      changePct,
+      high52w: formatDecimal(result.meta?.fiftyTwoWeekHigh, 4),
+      low52w: formatDecimal(result.meta?.fiftyTwoWeekLow, 4),
+      marketCap: null,
+      volume: formatDecimal(result.meta?.regularMarketVolume, 2),
+      fundamentals: {
+        dy12mPct,
+        dpa12m,
+        isGrossDividendEstimate: true,
+      },
+      freshness: {
+        source: 'LIVE_YAHOO',
+        fetchedAt: now.toISOString(),
+        referenceDate: latestBar?.date ?? todayCivilDate(now),
+        isStale: false,
+      },
+    };
+  });
 }
 
 export type YahooMacroIndex = 'IBOV' | 'SP500' | 'IFIX' | 'USDBRL';

@@ -28,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useZenMode } from '@/hooks/useZenMode';
 import { getJcpTaxRate } from '@/lib/domain/constants';
 import { asCivilDate, type AssetClass } from '@/lib/domain/types';
+import { formatAssetQty } from '@/lib/finance/format';
 import { evaluateFullTaxReport } from '@/lib/finance/tax';
 import type { TaxBucket } from '@/lib/finance/contracts';
 
@@ -143,6 +144,7 @@ export function TaxesPage() {
   const proventosTotal = new Decimal(report.dividendsSummary.exemptDividendsTotal)
     .plus(report.dividendsSummary.fiiYieldsTotal)
     .plus(report.dividendsSummary.jcpNetTotal)
+    .plus(report.dividendsSummary.foreignDividendsGrossBrl ?? '0.00')
     .toFixed(2);
   const bensCount = report.bensEDireitos.length;
 
@@ -233,7 +235,8 @@ export function TaxesPage() {
               <MoneyValue value={proventosTotal} kind="currency" />
             </p>
             <p className="mt-0.5 text-[10px] text-muted-foreground">
-              Dividendos isentos + rendimentos de FIIs + JCP líquido
+              Dividendos isentos + rendimentos de FIIs + JCP líquido + proventos no exterior
+              (bruto BRL)
             </p>
           </div>
           <div className="rounded-lg border p-3">
@@ -529,7 +532,7 @@ export function TaxesPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="rounded-lg border border-border bg-muted/20 p-3">
                 <p className="text-[11px] text-muted-foreground">Dividendos isentos</p>
                 <p className="mt-1 text-base font-semibold text-foreground">
@@ -555,6 +558,23 @@ export function TaxesPage() {
                 <p className="text-[11px] text-muted-foreground">IR retido no exterior</p>
                 <p className="mt-1 text-base font-semibold text-foreground">
                   <MoneyValue value={report.dividendsSummary.foreignWithholdingTotal} kind="currency" />
+                </p>
+              </div>
+              <div
+                className="rounded-lg border border-border bg-muted/20 p-3"
+                data-testid="foreign-dividends-gross-brl"
+              >
+                <p className="text-[11px] text-muted-foreground">
+                  Proventos no exterior (bruto BRL)
+                </p>
+                <p className="mt-1 text-base font-semibold text-foreground">
+                  <MoneyValue
+                    value={report.dividendsSummary.foreignDividendsGrossBrl ?? '0.00'}
+                    kind="currency"
+                  />
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Valor bruto convertido, distinto dos dividendos isentos.
                 </p>
               </div>
             </div>
@@ -654,8 +674,12 @@ export function TaxesPage() {
                         <td className="py-2.5 pr-3 text-foreground">
                           {ASSET_CLASS_PT[item.assetClass]}
                         </td>
-                        <td className="py-2.5 pr-3 text-right">
-                          <MoneyValue value={item.qty} kind="quantity" />
+                        <td className="py-2.5 pr-3 text-right tabular-nums">
+                          {zenMode ? (
+                            <MoneyValue value={item.qty} kind="quantity" />
+                          ) : (
+                            formatAssetQty(item.qty, item.assetClass)
+                          )}
                         </td>
                         <td className="py-2.5 pr-3 text-right">
                           <MoneyValue value={item.averagePrice} kind="currency" />

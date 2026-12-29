@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
+import { useZenMode } from '@/hooks/useZenMode';
 import {
   Popover,
   PopoverContent,
@@ -194,6 +195,7 @@ function clampPctDecimal(value: string): number {
  */
 export function WalletPage() {
   const { portfolio, evaluation } = useAppWorkspace();
+  const { zenMode } = useZenMode();
   const state = portfolio.state;
 
   const layout: WalletLayout =
@@ -658,8 +660,8 @@ export function WalletPage() {
               onClick={() => setTab(item.id)}
               className={
                 active
-                  ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground sm:flex-none'
-                  : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex-none'
+                  ? 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground sm:flex-none whitespace-nowrap'
+                  : 'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex-none whitespace-nowrap'
               }
             >
               {item.label}
@@ -1174,6 +1176,15 @@ export function WalletPage() {
                 <th scope="col" className="px-3 py-2.5 text-right font-medium">
                   Valor de Mercado
                 </th>
+                {visibleRows.some(
+                  (row) =>
+                    row.snapshot.currency === 'USD' ||
+                    row.snapshot.assetClass === 'INTERNATIONAL',
+                ) ? (
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                    Valor Nativo (US$)
+                  </th>
+                ) : null}
                 {showColumn('averagePrice') ? (
                   <th scope="col" className="px-3 py-2.5 text-right font-medium">
                     Preço Médio
@@ -1256,6 +1267,31 @@ export function WalletPage() {
                       className="font-medium text-foreground"
                     />
                   </td>
+                  {visibleRows.some(
+                    (row) =>
+                      row.snapshot.currency === 'USD' ||
+                      row.snapshot.assetClass === 'INTERNATIONAL',
+                  ) ? (
+                    <td className="px-3 py-2.5 text-right">
+                      {snapshot.currency === 'USD' ||
+                      snapshot.assetClass === 'INTERNATIONAL' ? (
+                        zenMode ? (
+                          <span className="text-xs font-medium text-foreground">
+                            US$ •••••
+                          </span>
+                        ) : (
+                          <MoneyValue
+                            value={snapshot.nativeCurrentValue}
+                            currency="USD"
+                            kind="currency"
+                            className="text-xs font-medium text-foreground"
+                          />
+                        )
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </td>
+                  ) : null}
                   {showColumn('averagePrice') ? (
                     <td className="px-3 py-2.5 text-right">
                       <MoneyValue value={snapshot.averagePrice} />
@@ -1403,6 +1439,25 @@ export function WalletPage() {
                       />
                     </dd>
                   </div>
+                  {snapshot.currency === 'USD' || snapshot.assetClass === 'INTERNATIONAL' ? (
+                    <div>
+                      <dt className="text-[11px] text-muted-foreground">
+                        Valor nativo (US$)
+                      </dt>
+                      <dd>
+                        {zenMode ? (
+                          <span className="font-medium text-foreground">US$ •••••</span>
+                        ) : (
+                          <MoneyValue
+                            value={snapshot.nativeCurrentValue ?? snapshot.marketValue}
+                            currency="USD"
+                            kind="currency"
+                            className="font-medium text-foreground"
+                          />
+                        )}
+                      </dd>
+                    </div>
+                  ) : null}
                   {showColumn('averagePrice') ? (
                     <div>
                       <dt className="text-[11px] text-muted-foreground">
@@ -1579,6 +1634,21 @@ export function WalletPage() {
                       className="font-medium text-foreground"
                     />
                   </div>
+                  {snapshot.currency === 'USD' || snapshot.assetClass === 'INTERNATIONAL' ? (
+                    <div>
+                      <p className="text-muted-foreground">Valor nativo (US$)</p>
+                      {zenMode ? (
+                        <span className="font-medium text-foreground">US$ •••••</span>
+                      ) : (
+                        <MoneyValue
+                          value={snapshot.nativeCurrentValue ?? snapshot.marketValue}
+                          currency="USD"
+                          kind="currency"
+                          className="font-medium text-foreground"
+                        />
+                      )}
+                    </div>
+                  ) : null}
                   <div>
                     <p className="text-muted-foreground">Progresso da Meta</p>
                     <MoneyValue

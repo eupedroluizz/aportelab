@@ -15,6 +15,7 @@ import type {
   MarketContext,
   MarketQuotesMap,
 } from '@/lib/market/contracts';
+import { B3_CATALOG_SEED } from '@/lib/market/b3-catalog-seed';
 
 export interface UseMarketDataParams {
   tickers?: string[];
@@ -37,6 +38,48 @@ export interface UseMarketDataResult {
 }
 
 type HookOptions = Omit<UseMarketDataParams, 'tickers'>;
+
+/** Ticker → seed entry lookup (case-insensitive). */
+const SEED_LOOKUP = new Map<string, (typeof B3_CATALOG_SEED)[number]>();
+for (const entry of B3_CATALOG_SEED) {
+  SEED_LOOKUP.set(entry.ticker.toUpperCase(), entry);
+}
+
+interface TickerBuckets {
+  b3: string[];
+  crypto: string[];
+  international: string[];
+}
+
+/**
+ * Classify tickers from the offline seed so each market route is only hit
+ * with the tickers that belong to it. Unknown tickers (not in the seed) fall
+ * back to the B3 quotes route, matching the pre-v1.2 behavior.
+ */
+function classifyTickers(tickers: string[]): TickerBuckets {
+  const b3: string[] = [];
+  const crypto: string[] = [];
+  const international: string[] = [];
+  for (const raw of tickers) {
+    const t = raw.trim().toUpperCase();
+    if (!t) continue;
+    const cls = SEED_LOOKUP.get(t)?.assetClass;
+    if (cls === 'CRYPTO') crypto.push(t);
+    else if (cls === 'INTERNATIONAL') international.push(t);
+    else b3.push(t);
+  }
+  return { b3, crypto, international };
+}
+
+/** Infer the crypto route currency from the seed entries (default BRL). */
+function inferCryptoCurrency(tickers: string[]): 'BRL' | 'USD' {
+  for (const raw of tickers) {
+    const t = raw.trim().toUpperCase();
+    const entry = SEED_LOOKUP.get(t);
+    if (entry?.currency === 'USD') return 'USD';
+  }
+  return 'BRL';
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -104,56 +147,112 @@ export function useMarketData(
       setError(null);
       const failures: string[] = [];
 
-      const macroRequest = includeMacro
-        ? fetchJson('/api/market/macro', controller.signal)
-        : Promise.resolve(null);
-      const quotesRequest =
-        tickersKey.length > 0
-          ? fetchJson(
-              `/api/market/quotes?tickers=${encodeURIComponent(tickersKey)}`,
-              controller.signal,
-            )
-          : Promise.resolve(null);
-      const fiiRequest = includeFiiCvm
-        ? fetchJson('/api/market/fii-cvm', controller.signal)
-        : Promise.resolve(null);
+      const tickersArray = tickersKey.length > 0 ? tickersKey.split(',') : [];
+      const { b3, crypto, international } = classifyTickers(tickersArray);
 
-      const [macroResult, quotesResult, fiiResult] = await Promise.allSettled([
-        macroRequest,
-        quotesRequest,
-        fiiRequest,
+      const requests: Array<[string, Promise<unknown>]> = [
+        [
+          'macro',
+          includeMacro
+            ? fetchJson('/api/market/macro', controller.signal)
+            : Promise.resolve(null),
+        ],
+      ];
+
+      if (b3.length > 0) {
+        requests.push([
+          'quotes',
+          fetchJson(
+            `/api/market/quotes?tickers=${encodeURIComponent(b3.join(','))}`,
+            controller.signal,
+          ),
+        ]);
+      }
+
+      if (crypto.length > 0) {
+        const currency = inferCryptoCurrency(crypto);
+        requests.push([
+          'crypto',
+          fetchJson(
+            `/api/market/crypto?symbols=${encodeURIComponent(
+              crypto.join(','),
+            )}&currency=${currency}`,
+            controller.signal,
+          ),
+        ]);
+      }
+
+      if (international.length > 0) {
+        requests.push([
+          'international',
+          fetchJson(
+            `/api/market/quotes?tickers=${encodeURIComponent(
+              international.join(','),
+            )}&market=US`,
+            controller.signal,
+          ),
+        ]);
+      }
+
+      requests.push([
+        'fii-cvm',
+        includeFiiCvm
+          ? fetchJson('/api/market/fii-cvm', controller.signal)
+          : Promise.resolve(null),
       ]);
+
+      const settled = await Promise.allSettled(
+        requests.map(([, promise]) => promise),
+      );
 
       if (cancelled) {
         return;
       }
 
-      if (macroResult.status === 'fulfilled') {
-        const data = macroResult.value;
-        if (isRecord(data) && 'freshness' in data) {
-          setMacro(data as unknown as MacroSnapshot);
+      let mergedQuotes: MarketQuotesMap = {};
+      for (const [index, [label, promise]] of requests.entries()) {
+        const outcome = settled[index];
+        const useful = outcome?.status === 'fulfilled' ? outcome.value : null;
+
+        if (label === 'macro') {
+          if (useful === null) {
+            // includeMacro === false → silent skip.
+            continue;
+          }
+          if (isRecord(useful) && 'freshness' in useful) {
+            setMacro(useful as unknown as MacroSnapshot);
+          } else {
+            failures.push('macro');
+          }
+          continue;
         }
-      } else {
-        failures.push('macro');
+
+        if (label === 'fii-cvm') {
+          if (useful === null) continue;
+          if (isRecord(useful) && isRecord(useful.records)) {
+            setFiiCvm(useful as unknown as FiiCvmDataset);
+          } else {
+            failures.push('fii-cvm');
+          }
+          continue;
+        }
+
+        // Quote buckets (B3, CRYPTO, INTERNATIONAL)
+        if (outcome?.status === 'rejected') {
+          failures.push(label);
+          continue;
+        }
+        if (isRecord(useful) && isRecord(useful.quotes)) {
+          mergedQuotes = {
+            ...mergedQuotes,
+            ...(useful.quotes as MarketQuotesMap),
+          };
+        } else if (useful !== null) {
+          failures.push(label);
+        }
       }
 
-      if (quotesResult.status === 'fulfilled') {
-        const data = quotesResult.value;
-        if (isRecord(data) && isRecord(data.quotes)) {
-          setQuotes(data.quotes as MarketQuotesMap);
-        }
-      } else {
-        failures.push('quotes');
-      }
-
-      if (fiiResult.status === 'fulfilled') {
-        const data = fiiResult.value;
-        if (isRecord(data) && isRecord(data.records)) {
-          setFiiCvm(data as unknown as FiiCvmDataset);
-        }
-      } else {
-        failures.push('fii-cvm');
-      }
+      setQuotes(mergedQuotes);
 
       if (failures.length > 0) {
         setError(

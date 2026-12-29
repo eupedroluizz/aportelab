@@ -229,6 +229,8 @@ fixtures flagged `DEMO_FIXTURE`.
 
 v1.2b adds two offline fixtures: `CDBDEMO` (FIXED_INCOME CDB, 100% CDI, maturity 2028-06-02) and `FIMDEMO` (FUND LONG_TERM, come-cotas enabled, CNPJ `00.000.000/0001-91`). Both are fictional and never call `/api/market/*`.
 
+v1.2c adds two more offline fixtures: `BTCDEMO` (CRYPTO, BRL, `BR_EXCHANGE` custody, quantity with up to 8 decimal places e.g. `0.00250000`) and `USADEMO` (INTERNATIONAL, USD, `FOREIGN_EXCHANGE` custody, `fxUsdBrl` conversion and 30% US dividend withholding recorded at credit). Multi-market quotes are segregated by `?market=B3|US|CRYPTO`: CoinGecko Demo API is the primary crypto source with Yahoo Finance fallback (zero scraping); IRPF stays in 4 isolated domains (`B3_DARF_6015`, `WITHHELD_SOURCE`, `CRYPTO_BR_4600`, `OFFSHORE_ANNUAL_15` under Lei 14.754/2023). See `docs/adr/ADR-012-crypto-international-mcp-ecosystem.md`.
+
 ## Local MCP Server (stdio)
 
 - Package: `packages/aportelab-mcp` (read-only over a local backup JSON file; never mutates disk or IndexedDB).
@@ -245,3 +247,6 @@ v1.2b adds two offline fixtures: `CDBDEMO` (FIXED_INCOME CDB, 100% CDI, maturity
   - `propose_action_patch` — validates and dry-run simulates an `ActionPatch` via `simulatePatch()` (`dryRun: true` only; passing `dryRun: false` is rejected with `APPLY_NOT_SUPPORTED_IN_MCP`)
 - Zen Mode flag: passing `zenMode: true` (server-wide or per-tool) omits all absolute `R$` values and owned quantities, returning only relative percentages, counts, and redacted text.
 - Reuse of frozen contracts: `src/lib/finance/` and `src/lib/ai/patch-engine.ts` are the sole sources of truth; the MCP layer is strictly a read-only transport shim.
+- Offline market snapshot (v1.2c): `--market <snapshot.json>` (or env `APORTELAB_MARKET_FILE`) loads a `MarketContext` JSON object with a `quotes` record (per-ticker `price` decimal string > 0, `currency`, optional `fxUsdBrl`/`freshness`/`macro`) and feeds evaluation/simulation/resources — including `--file` mode — with zero network calls. A missing flag value, a `-`-prefixed value, a missing file, invalid JSON or an incompatible snapshot fails fast on `stderr` at startup. Backups v1/v2/v3/v4 are accepted via `--file`.
+- Open MCP composition (v1.2c): the snapshot is a plain public contract; compose it from open MCP servers such as Dados B3 MCP (B3), CoinGecko MCP (crypto) and Yahoo Finance MCP (US/B3), keeping `aportelab-mcp` as the local read-only evaluator.
+- Zen Mode (v1.2c) is monotonic across `CRYPTO`/`INTERNATIONAL`: `--zen` / `APORTELAB_ZEN_MODE=1` / per-tool `zenMode` redacts both `R$` and `US$` amounts in text fields and omits absolute values/quantities, so USD-denominated positions cannot leak.
