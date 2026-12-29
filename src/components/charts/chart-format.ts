@@ -29,13 +29,13 @@ export function clampPct(value: number): number {
   return Math.min(100, Math.max(0, value));
 }
 
-export function formatCompactCurrency(value: number): string {
+export function formatCompactCurrency(value: number, options: { maximumFractionDigits?: number } = {}): string {
   if (!Number.isFinite(value)) return '—';
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
     notation: 'compact',
-    maximumFractionDigits: 1,
+    maximumFractionDigits: options.maximumFractionDigits ?? 1,
   }).format(value);
 }
 
