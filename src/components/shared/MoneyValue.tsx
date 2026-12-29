@@ -9,6 +9,7 @@ export type MoneyValueKind = 'currency' | 'quantity' | 'percent' | 'plain';
 
 /** Literal DOM masks — never derived from the real value. */
 export const ZEN_CURRENCY_MASK = 'R$ •••••';
+export const ZEN_USD_MASK = 'US$ •••••';
 export const ZEN_QUANTITY_MASK = '••••';
 export const ZEN_PERCENT_MASK = '•••%';
 export const ZEN_PLAIN_MASK = '••••';
@@ -36,13 +37,24 @@ export interface MoneyValueProps
 }
 
 const MONEY_TEXT_PATTERN = /R\$\s*\d[\d.,]*/g;
+const US_MONEY_TEXT_PATTERN = /US\$\s*\d[\d.,]*/g;
+const QUANTITY_NOTE_PATTERN = /\b\d+(?:[.,]\d+)?\s*cotas?\b/gi;
 
 /**
- * Redacts `R$` amounts embedded in free-form text (patch summaries, change
- * logs). Used by Zen Mode surfaces that cannot rely on `<MoneyValue />`.
+ * Redacts `R$` and `US$` amounts embedded in free-form text (patch summaries,
+ * change logs). Used by Zen Mode surfaces that cannot rely on `<MoneyValue />`.
  */
 export function redactMoneyText(text: string): string {
-  return text.replace(MONEY_TEXT_PATTERN, ZEN_CURRENCY_MASK);
+  return text
+    .replace(US_MONEY_TEXT_PATTERN, ZEN_USD_MASK)
+    .replace(MONEY_TEXT_PATTERN, ZEN_CURRENCY_MASK);
+}
+
+/**
+ * Redacts quantity patterns like "123 cotas" or "1.234,56 cotas" in notes.
+ */
+export function redactQuantityText(text: string): string {
+  return text.replace(QUANTITY_NOTE_PATTERN, '[Zen]');
 }
 
 export function maskForKind(kind: MoneyValueKind): string {
@@ -133,7 +145,7 @@ export function formatMoneyValue(
   return formatted.replace(/^-/, '−');
 }
 
-function maskAriaLabel(kind: MoneyValueKind): string {
+function maskAriaLabel(kind: MoneyValueKind, currency?: string): string {
   switch (kind) {
     case 'quantity':
       return 'Quantidade oculta pelo Modo Zen';
@@ -142,7 +154,7 @@ function maskAriaLabel(kind: MoneyValueKind): string {
     case 'plain':
       return 'Valor oculto pelo Modo Zen';
     case 'currency':
-    default:
+      if (currency === 'USD') return 'Valor em dólares oculto pelo Modo Zen';
       return 'Valor em reais oculto pelo Modo Zen';
   }
 }
@@ -172,7 +184,9 @@ export function MoneyValue({
   const masked = sensitive && zenMode;
 
   const display = masked
-    ? maskForKind(kind)
+    ? (kind === 'currency' && currency === 'USD'
+        ? ZEN_USD_MASK
+        : maskForKind(kind))
     : formatMoneyValue(value, {
         kind,
         currency,

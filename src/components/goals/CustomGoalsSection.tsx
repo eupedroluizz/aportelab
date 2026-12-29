@@ -41,6 +41,7 @@ import {
 import { isValidCivilDate } from '@/lib/finance/decimal';
 import { cn } from '@/lib/utils';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
+import { useZenMode } from '@/hooks/useZenMode';
 import {
   ASSET_CLASS_LABELS,
   isValidPositiveDecimal,
@@ -216,6 +217,7 @@ export function CustomGoalsSection({
   onSave,
 }: CustomGoalsSectionProps) {
   const { isEssential } = useExperienceMode();
+  const { zenMode } = useZenMode();
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -466,14 +468,15 @@ export function CustomGoalsSection({
                   id="custom-goal-target"
                   data-testid="custom-goal-target-input"
                   inputMode="decimal"
-                  value={form.targetAmount}
+                  value={zenMode ? '' : form.targetAmount}
                   onChange={(event) =>
                     setForm((prev) => ({
                       ...prev,
                       targetAmount: event.target.value,
                     }))
                   }
-                  placeholder="Ex.: 10000,00"
+                  placeholder={zenMode ? '•••••' : 'Ex.: 10000,00'}
+                  disabled={zenMode}
                   className="min-h-[44px]"
                 />
               </div>

@@ -668,7 +668,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                       value={snapshot.nativePrice ?? currentPrice}
                       currency="USD"
                       kind="currency"
-                      sensitive={false}
+                      sensitive={true}
                     />
                   </p>
                   <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
@@ -752,7 +752,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 <MoneyValue
                   value={snapshot.totalReturnPct}
                   kind="percent"
-                  sensitive={false}
+                  sensitive={true}
                   showSign
                   className={cn(
                     'text-xs',
@@ -767,7 +767,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 <MoneyValue
                   value={snapshot.yieldOnCostPct}
                   kind="percent"
-                  sensitive={false}
+                  sensitive={true}
                   className="font-medium text-foreground"
                 />
               </div>
@@ -790,7 +790,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 <MoneyValue
                   value={valuation.activeCeiling}
                   kind="currency"
-                  sensitive={false}
+                  sensitive={true}
                   className="font-semibold text-foreground"
                 />
               </div>
@@ -801,7 +801,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                     <MoneyValue
                       value={valuation.bazin.value}
                       kind="currency"
-                      sensitive={false}
+                      sensitive={true}
                     />
                   </dd>
                 </div>
@@ -811,7 +811,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                     <MoneyValue
                       value={valuation.graham.value}
                       kind="currency"
-                      sensitive={false}
+                      sensitive={true}
                     />
                   </dd>
                 </div>
@@ -821,7 +821,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                     <MoneyValue
                       value={valuation.pvp.value}
                       kind="plain"
-                      sensitive={false}
+                      sensitive={true}
                     />
                   </dd>
                 </div>
@@ -845,7 +845,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   <MoneyValue
                     value={snapshot.goalProgressPct}
                     kind="percent"
-                    sensitive={false}
+                    sensitive={true}
                     minimumFractionDigits={1}
                     maximumFractionDigits={1}
                     className="font-semibold text-foreground"
@@ -880,7 +880,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   <MoneyValue
                     value={valuation.magicNumber.progressPct}
                     kind="percent"
-                    sensitive={false}
+                    sensitive={true}
                     minimumFractionDigits={1}
                     maximumFractionDigits={1}
                     className="font-semibold text-foreground"
@@ -912,7 +912,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                             <MoneyValue
                               value={valuation.magicNumber.monthlyIncomePerShare}
                               kind="currency"
-                              sensitive={false}
+                              sensitive={true}
                             />
                           </>
                         );
@@ -931,7 +931,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                           <MoneyValue
                             value={valuation.magicNumber.monthlyIncomePerShare}
                             kind="currency"
-                            sensitive={false}
+                            sensitive={true}
                           />
                         </>
                       );
@@ -1495,7 +1495,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
             <div>
               <p className="text-xs text-muted-foreground">Taxa contratada</p>
               <p className="font-medium tabular-nums">
-                <MoneyValue value={asset.fixedIncomeSpec.ratePct} kind="percent" sensitive={false} /> {' '}
+                <MoneyValue value={asset.fixedIncomeSpec.ratePct} kind="percent" sensitive={true} /> {' '}
                 {asset.fixedIncomeSpec.rateMode === 'PCT_CDI' ? 'do CDI' : asset.fixedIncomeSpec.rateMode === 'SPREAD' ? 'do indexador' : 'a.a.'}
               </p>
             </div>
