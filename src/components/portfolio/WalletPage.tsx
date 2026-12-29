@@ -675,18 +675,147 @@ export function WalletPage() {
 
       <div
         data-testid="wallet-view-toolbar"
+        className="flex flex-wrap items-center justify-between gap-2"
+      >
+        <div
+          role="group"
+          aria-label="Modo de exibição da carteira"
+          className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1"
+        >
+          {WALLET_LAYOUTS.map((option) => {
+            const active = layout === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                data-testid={`wallet-layout-${option.id}`}
+                aria-pressed={active}
+                onClick={() => handleLayoutChange(option.id)}
+                className={
+                  active
+                    ? 'inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+                    : 'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+                }
+              >
+                {option.id === 'cards' ? (
+                  <List aria-hidden="true" className="size-3.5" />
+                ) : option.id === 'table' ? (
+                  <Table aria-hidden="true" className="size-3.5" />
+                ) : (
+                  <LayoutGrid aria-hidden="true" className="size-3.5" />
+                )}
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="wallet-columns-btn"
+              className="min-h-9"
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-3.5" />
+              Colunas visíveis
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            data-testid="wallet-columns-popover"
+            className="z-[70] w-64 space-y-2 border border-border bg-surface text-foreground shadow-xl"
+          >
+            <p className="text-sm font-semibold text-foreground">
+              Colunas e detalhes visíveis
+            </p>
+            <div className="space-y-1.5">
+              {WALLET_COLUMNS.map((column) => {
+                const checkboxId = `wallet-column-${column.key}`;
+                const isEssential = experienceMode === 'essential';
+                const disabled =
+                  isEssential && ESSENTIAL_HIDDEN_COLUMNS.includes(column.key);
+                return (
+                  <div key={column.key} className="flex items-center gap-2">
+                    <Checkbox
+                      id={checkboxId}
+                      data-testid={`wallet-column-toggle-${column.key}`}
+                      checked={visibleColumns.includes(column.key)}
+                      onCheckedChange={() => toggleColumn(column.key)}
+                      disabled={disabled}
+                    />
+                    <label
+                      htmlFor={checkboxId}
+                      className={cn(
+                        'text-xs text-foreground',
+                        disabled
+                          ? 'cursor-not-allowed opacity-60'
+                          : 'cursor-pointer',
+                      )}
+                    >
+                      {column.label}
+                      {disabled ? (
+                        <span className="ml-1.5 text-[10px] text-muted-foreground">
+                          (oculto no Essencial)
+                        </span>
+                      ) : null}
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+
+            {experienceMode === 'complete' ? (
+              <div className="border-t border-border/50 pt-1">
+                <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  Personalização rápida
+                </p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {[
+                    { id: 'essential', label: 'Essencial' },
+                    { id: 'intermediate', label: 'Padrão' },
+                    { id: 'complete', label: 'Tudo' },
+                  ].map((preset) => {
+                    const columns = COLUMN_PRESETS.get(
+                      preset.id as 'essential' | 'intermediate' | 'complete',
+                    )!;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        data-testid={`wallet-columns-preset-${preset.id}`}
+                        onClick={() => applyColumnPreset(columns)}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border/60 bg-surface px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      <div
+        role="region"
+        aria-label="Filtros e ordenação da carteira"
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
       >
-        {/* Mobile filter toggle */}
+        {/* Mobile collapsible secondary filters */}
         <div className="sm:hidden">
           <details className="group">
             <summary
-              className="cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-within:ring-[3px] focus-within:ring-ring/50 list-none"
+              className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-within:ring-[3px] focus-within:ring-ring/50"
               data-testid="wallet-mobile-filters-toggle"
             >
               <span>Filtros (</span>
               <span className="font-semibold tabular-nums">
                 {[
+                  search.trim().length > 0,
                   classFilter !== 'ALL',
                   sectorFilter !== 'ALL',
                   ceilingFilter !== 'ALL',
@@ -731,7 +860,7 @@ export function WalletPage() {
                   onChange={(event) =>
                     setClassFilter(event.target.value as WalletClassFilter)
                   }
-                  className={selectClass}
+                  className={cn(selectClass, 'w-full')}
                 >
                   <option value="ALL">Todas as classes</option>
                   {ALL_ASSET_CLASSES.map((assetClass) => (
@@ -754,12 +883,12 @@ export function WalletPage() {
                   onChange={(event) =>
                     setCeilingFilter(event.target.value as WalletCeilingFilter)
                   }
-                  className={selectClass}
+                  className={cn(selectClass, 'w-full')}
                 >
-                  <option value="ALL">Todos os status</option>
-                  <option value="BELOW_CEILING">Abaixo do teto</option>
-                  <option value="NEAR_CEILING">Próximo do teto</option>
-                  <option value="ABOVE_CEILING">Acima do teto</option>
+                  <option value="ALL">Status vs. Teto: Todos</option>
+                  <option value="BELOW_CEILING">Abaixo do Teto</option>
+                  <option value="NEAR_CEILING">No Limite</option>
+                  <option value="ABOVE_CEILING">Acima do Teto</option>
                   <option value="DCA_NEUTRAL">Modo DCA</option>
                 </select>
               </div>
@@ -776,19 +905,32 @@ export function WalletPage() {
                   onChange={(event) =>
                     setGoalFilter(event.target.value as WalletGoalFilter)
                   }
-                  className={selectClass}
+                  className={cn(selectClass, 'w-full')}
                 >
-                  <option value="ALL">Todos (com/meta/sem meta)</option>
+                  <option value="ALL">Meta: Todos</option>
                   <option value="HAS_GOAL">Com meta</option>
                   <option value="WITHOUT_GOAL">Sem meta</option>
                 </select>
               </div>
+
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                  Limpar filtros
+                </Button>
+              ) : null}
             </div>
           </details>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <div className="relative min-w-0 sm:w-64">
+        {/* Desktop always-expanded filters */}
+        <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <div className="relative min-w-0 sm:w-56">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -851,6 +993,48 @@ export function WalletPage() {
             </select>
           </div>
 
+          <div>
+            <label htmlFor="wallet-ceiling-filter" className="sr-only">
+              Filtrar por status vs. preço teto
+            </label>
+            <select
+              id="wallet-ceiling-filter"
+              data-testid="wallet-ceiling-filter"
+              aria-label="Filtrar por status vs. preço teto"
+              value={ceilingFilter}
+              onChange={(event) =>
+                setCeilingFilter(event.target.value as WalletCeilingFilter)
+              }
+              className={selectClass}
+            >
+              <option value="ALL">Status vs. Teto: Todos</option>
+              <option value="BELOW_CEILING">Abaixo do Teto</option>
+              <option value="NEAR_CEILING">No Limite</option>
+              <option value="ABOVE_CEILING">Acima do Teto</option>
+              <option value="DCA_NEUTRAL">Modo DCA</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="wallet-goal-filter" className="sr-only">
+              Filtrar por meta
+            </label>
+            <select
+              id="wallet-goal-filter"
+              data-testid="wallet-goal-filter"
+              aria-label="Filtrar por meta"
+              value={goalFilter}
+              onChange={(event) =>
+                setGoalFilter(event.target.value as WalletGoalFilter)
+              }
+              className={selectClass}
+            >
+              <option value="ALL">Meta: Todos</option>
+              <option value="HAS_GOAL">Com meta</option>
+              <option value="WITHOUT_GOAL">Sem meta</option>
+            </select>
+          </div>
+
           {hasActiveFilters ? (
             <Button
               type="button"
@@ -909,71 +1093,40 @@ export function WalletPage() {
         </div>
       </div>
 
-      <div
-        role="region"
-        aria-label="Filtros adicionais vs teto e meta"
-        className="flex flex-wrap items-center gap-2 sm:hidden"
-      >
-        {ceilingFilter !== 'ALL' ? (
-          <Badge
-            variant="secondary"
-            data-testid="wallet-ceiling-filter-badge"
-            className="text-xs"
-          >
-            {STATUS_BADGE_CONFIG[
-              ceilingFilter === 'BELOW_CEILING'
-                ? 'BELOW_CEILING'
-                : ceilingFilter === 'NEAR_CEILING'
-                  ? 'NEAR_CEILING'
-                  : ceilingFilter === 'ABOVE_CEILING'
-                    ? 'ABOVE_CEILING'
-                    : 'DCA_NEUTRAL'
-            ].label}
-          </Badge>
-        ) : null}
-        {goalFilter !== 'ALL' ? (
-          <Badge
-            variant="secondary"
-            data-testid="wallet-goal-filter-badge"
-            className="text-xs"
-          >
-            {goalFilter === 'HAS_GOAL' ? 'Com meta' : 'Sem meta'}
-          </Badge>
-        ) : null}
-      </div>
-
-      <div
-        role="region"
-        aria-label="Filtros adicionais vs teto e meta"
-        className="hidden flex-wrap items-center gap-2 sm:flex"
-      >
-        {ceilingFilter !== 'ALL' ? (
-          <Badge
-            variant="secondary"
-            data-testid="wallet-ceiling-filter-badge"
-            className="text-xs"
-          >
-            {STATUS_BADGE_CONFIG[
-              ceilingFilter === 'BELOW_CEILING'
-                ? 'BELOW_CEILING'
-                : ceilingFilter === 'NEAR_CEILING'
-                  ? 'NEAR_CEILING'
-                  : ceilingFilter === 'ABOVE_CEILING'
-                    ? 'ABOVE_CEILING'
-                    : 'DCA_NEUTRAL'
-            ].label}
-          </Badge>
-        ) : null}
-        {goalFilter !== 'ALL' ? (
-          <Badge
-            variant="secondary"
-            data-testid="wallet-goal-filter-badge"
-            className="text-xs"
-          >
-            {goalFilter === 'HAS_GOAL' ? 'Com meta' : 'Sem meta'}
-          </Badge>
-        ) : null}
-      </div>
+      {ceilingFilter !== 'ALL' || goalFilter !== 'ALL' ? (
+        <div
+          role="region"
+          aria-label="Filtros adicionais vs teto e meta"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {ceilingFilter !== 'ALL' ? (
+            <Badge
+              variant="secondary"
+              data-testid="wallet-ceiling-filter-badge"
+              className="text-xs"
+            >
+              {STATUS_BADGE_CONFIG[
+                ceilingFilter === 'BELOW_CEILING'
+                  ? 'BELOW_CEILING'
+                  : ceilingFilter === 'NEAR_CEILING'
+                    ? 'NEAR_CEILING'
+                    : ceilingFilter === 'ABOVE_CEILING'
+                      ? 'ABOVE_CEILING'
+                      : 'DCA_NEUTRAL'
+              ].label}
+            </Badge>
+          ) : null}
+          {goalFilter !== 'ALL' ? (
+            <Badge
+              variant="secondary"
+              data-testid="wallet-goal-filter-badge"
+              className="text-xs"
+            >
+              {goalFilter === 'HAS_GOAL' ? 'Com meta' : 'Sem meta'}
+            </Badge>
+          ) : null}
+        </div>
+      ) : null}
 
       {visibleRows.length === 0 ? (
         <div

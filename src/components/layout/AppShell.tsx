@@ -67,7 +67,7 @@ export function AppShell({
       <div
         className={cn(
           'flex min-h-screen min-w-0 flex-col transition-[padding] duration-200',
-          sidebarExpanded ? 'md:pl-[220px]' : 'md:pl-[68px]',
+          sidebarExpanded ? 'md:pl-[240px]' : 'md:pl-[68px]',
         )}
       >
         <Header backupStatus={backupStatus} actions={headerActions} />

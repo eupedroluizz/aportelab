@@ -298,24 +298,117 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     expect(marketApiRequests).toEqual([]);
   });
 
-  test('mobile 375x812: /lancamentos?tab=import and /evolucao render without horizontal overflow', async ({
+  test('v1.2b-polish desktop 1440x900: Zen zero-leak on CDBDEMO & FIMDEMO, class-aware Raio-X, solid Wallet popover & filters, Evolution 3 tabs & Sidebar, Demo reset recovery', async ({
+    page,
+  }) => {
+    const marketApiRequests: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('/api/market/')) {
+        marketApiRequests.push(req.url());
+      }
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. /ativos/CDBDEMO: class-aware Raio-X (no Bazin / Magic Number) + Zen zero R$ leak
+    await page.goto('/ativos/CDBDEMO?demo=1');
+    await waitForAppReady(page);
+    await expect(page.getByTestId('fixed-income-detail-section')).toBeVisible();
+    await expect(page.getByText(/Resumo de Renda Fixa/i)).toBeVisible();
+    const cdbMainText = (await page.locator('main').textContent()) ?? '';
+    expect(cdbMainText).not.toMatch(/\bMagic Number\b/i);
+    expect(cdbMainText).not.toMatch(/Preço Teto \(Bazin\)/i);
+
+    await page.getByTestId('zen-mode-toggle').click();
+    await expect(page.locator('main')).toHaveAttribute('data-zen-mode', 'true');
+    const cdbZenText = (await page.locator('main').textContent()) ?? '';
+    expect(cdbZenText).not.toMatch(/R\$\s*[\d.,]+/);
+    expect(cdbZenText).toContain('•••••');
+
+    // 2. /ativos/FIMDEMO in Zen Mode: zero R$ leak + no Bazin / Magic Number
+    await page.goto('/ativos/FIMDEMO?demo=1');
+    await waitForAppReady(page);
+    await expect(page.getByTestId('fund-detail-section')).toBeVisible();
+    const fimZenText = (await page.locator('main').textContent()) ?? '';
+    expect(fimZenText).not.toMatch(/R\$\s*[\d.,]+/);
+    expect(fimZenText).not.toMatch(/\bMagic Number\b/i);
+    expect(fimZenText).toContain('•••••');
+
+    // Disable Zen Mode
+    await page.getByTestId('zen-mode-toggle').click();
+    await expect(page.locator('main')).toHaveAttribute('data-zen-mode', 'false');
+
+    // 3. /carteira: solid opaque "Colunas e detalhes visíveis" popover + new filters + subtotal bar
+    await page.goto('/carteira?demo=1');
+    await waitForAppReady(page);
+    await page.getByTestId('wallet-columns-btn').click();
+    const popover = page.getByTestId('wallet-columns-popover');
+    await expect(popover).toBeVisible();
+    const popoverBg = await popover.evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return { bg: style.backgroundColor, opacity: style.opacity };
+    });
+    expect(popoverBg.bg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(popoverBg.bg).not.toBe('transparent');
+    expect(Number(popoverBg.opacity)).toBeGreaterThanOrEqual(0.99);
+    await page.keyboard.press('Escape');
+
+    // Filter by goal (Com meta) -> subtotal bar appears
+    await page.getByTestId('wallet-goal-filter').selectOption('HAS_GOAL');
+    await expect(page.getByTestId('wallet-subtotal-bar')).toBeVisible();
+    await page.getByTestId('wallet-ceiling-filter').selectOption('BELOW_CEILING');
+    await expect(page.getByTestId('wallet-ceiling-filter-badge')).toBeVisible();
+    await page.getByTestId('wallet-clear-filters-btn').click();
+
+    // 4. /evolucao: 3 tabs (?tab=retornos|composicao|projecoes) + expandable Sidebar
+    await page.goto('/evolucao?demo=1');
+    await waitForAppReady(page);
+    await expect(page.getByTestId('evolution-kpi-max-drawdown')).toBeVisible();
+
+    await page.getByTestId('evolution-tab-composicao').click();
+    await expect(page).toHaveURL(/tab=composicao/);
+    await expect(page.getByText(/Mapa de Liquidez/i)).toBeVisible();
+
+    await page.getByTestId('evolution-tab-projecoes').click();
+    await expect(page).toHaveURL(/tab=projecoes/);
+    await expect(page.getByText(/Agenda de Vencimentos de Renda Fixa/i)).toBeVisible();
+
+    // Expand Sidebar and verify Evolução sub-items are visible
+    const sidebarToggle = page.getByTestId('sidebar-toggle').first();
+    await sidebarToggle.click();
+    await expect(page.getByText('Minha Carteira')).toBeVisible();
+
+    // 5. Demo Reset button returns to normal label after reset
+    const resetBtn = page.getByTestId('demo-reset-btn');
+    await expect(resetBtn).toBeVisible();
+    await resetBtn.click();
+    await expect(resetBtn).toHaveText(/Resetar demo/i, { timeout: 10000 });
+    await expect(resetBtn).toBeEnabled();
+
+    expect(marketApiRequests).toEqual([]);
+  });
+
+  test('mobile 375x812: /carteira, /evolucao, /lancamentos?tab=import and /ativos/CDBDEMO render without horizontal overflow', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
 
+    for (const route of [
+      '/carteira?demo=1',
+      '/evolucao?demo=1',
+      '/lancamentos?tab=import&demo=1',
+      '/ativos/CDBDEMO?demo=1',
+    ]) {
+      await page.goto(route);
+      await waitForAppReady(page);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      );
+      expect(overflow, `Unexpected horizontal overflow on ${route}`).toBe(false);
+    }
+
     await page.goto('/lancamentos?tab=import&demo=1');
     await waitForAppReady(page);
     await expect(page.getByTestId('b3-import-dropzone')).toBeVisible();
-    const importOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1,
-    );
-    expect(importOverflow).toBe(false);
-
-    await page.goto('/evolucao?demo=1');
-    await waitForAppReady(page);
-    const evoOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1,
-    );
-    expect(evoOverflow).toBe(false);
   });
 });

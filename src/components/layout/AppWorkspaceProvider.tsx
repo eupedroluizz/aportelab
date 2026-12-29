@@ -207,7 +207,12 @@ export function AppWorkspaceProvider({
     portfolio.switchMode('demo');
   }, [portfolio]);
 
+  const [isResettingDemo, setIsResettingDemo] = React.useState(false);
+  const isResettingDemoRef = React.useRef(false);
+
   const exitDemoMode = React.useCallback(() => {
+    isResettingDemoRef.current = false;
+    setIsResettingDemo(false);
     if (typeof window !== 'undefined') {
       try {
         window.sessionStorage.removeItem(DEMO_SESSION_KEY);
@@ -222,16 +227,6 @@ export function AppWorkspaceProvider({
     }
     portfolio.switchMode('user');
   }, [portfolio]);
-
-  const [isResettingDemo, setIsResettingDemo] = React.useState(false);
-  const isResettingDemoRef = React.useRef(false);
-
-  React.useEffect(() => {
-    if (!portfolio.isDemoMode) {
-      isResettingDemoRef.current = false;
-      setIsResettingDemo(false);
-    }
-  }, [portfolio.isDemoMode]);
 
   const handleResetDemo = React.useCallback(async () => {
     if (!portfolio.isDemoMode || isResettingDemoRef.current) return;
@@ -322,7 +317,7 @@ export function AppWorkspaceProvider({
         demoMode={portfolio.isDemoMode}
         onExitDemo={exitDemoMode}
         onResetDemo={() => void handleResetDemo()}
-        isResettingDemo={isResettingDemo}
+        isResettingDemo={portfolio.isDemoMode && isResettingDemo}
         macro={market.macro}
         macroLoading={market.isLoading}
         backupStatus={shellBackupStatus}

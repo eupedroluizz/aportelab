@@ -168,30 +168,44 @@ export function AddAssetDialog({
   const [tesouroOptions, setTesouroOptions] = React.useState<TesouroOption[]>([]);
   const [isTesouroLoading, setIsTesouroLoading] = React.useState(false);
 
-  // Fetch Tesouro options when not in demo mode and subtype is Tesouro
+  // Fetch Tesouro options when open, Fixed Income + Tesouro subtype, and NOT in Demo Mode
   React.useEffect(() => {
-    const isTesouroType = TESOURO_SUBTYPES.includes(fixedIncomeState.subType as typeof TESOURO_SUBTYPES[number]);
-    if (!portfolio.isDemoMode && isTesouroType) {
-      setIsTesouroLoading(true);
-      fetch('/api/market/fixed-income')
-        .then((res) => res.json())
-        .then((data) => {
-          if (data?.records) {
-            const options = Object.entries(data.records).map(([code, rec]) => ({
-              code,
-              title: (rec as { title: string }).title,
-            }));
-            setTesouroOptions(options);
-          }
-        })
-        .catch(() => {
-          // Fallback: keep empty options, will use manual input
-        })
-        .finally(() => setIsTesouroLoading(false));
-    } else {
-      setTesouroOptions([]);
+    const isTesouroType = TESOURO_SUBTYPES.includes(
+      fixedIncomeState.subType as (typeof TESOURO_SUBTYPES)[number],
+    );
+    if (!open || assetClass !== 'FIXED_INCOME' || portfolio.isDemoMode || !isTesouroType) {
+      return;
     }
-  }, [portfolio.isDemoMode, fixedIncomeState.subType]);
+
+    let cancelled = false;
+    void (async () => {
+      setIsTesouroLoading(true);
+      try {
+        const res = await fetch('/api/market/fixed-income');
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          records?: Record<string, { title: string }>;
+        };
+        if (!cancelled && data?.records) {
+          const options = Object.entries(data.records).map(([code, rec]) => ({
+            code,
+            title: rec.title,
+          }));
+          setTesouroOptions(options);
+        }
+      } catch {
+        // Fallback: keep static offline options
+      } finally {
+        if (!cancelled) {
+          setIsTesouroLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, assetClass, portfolio.isDemoMode, fixedIncomeState.subType]);
 
   // Fund form state
   const [fundCnpj, setFundCnpj] = React.useState('');

@@ -113,9 +113,11 @@ describe('Glossary domain contract', () => {
     'come_cotas',
     'importacao_b3',
     'cnpj_fundo',
+    'max_drawdown',
+    'concentracao_carteira',
   ];
 
-  it('defines all 41 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 43 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 
