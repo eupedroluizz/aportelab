@@ -212,10 +212,10 @@ export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMo
     initialEquity && Number(initialEquity) > 0 ? initialEquity : DEFAULT_INITIAL;
 
   // Zen Mode: never expose real equity values; use hypothetical placeholder
-  const zenInitialInput = isZenMode ? DEFAULT_INITIAL : defaultInitial;
+  const zenInitialInput = DEFAULT_INITIAL;
 
   const [initialInput, setInitialInput] = React.useState(zenInitialInput);
-  const [initialEdited, setInitialEdited] = React.useState(false);
+  const [, setInitialEdited] = React.useState(false);
   const [monthlyInput, setMonthlyInput] = React.useState(DEFAULT_MONTHLY);
   const [yieldInput, setYieldInput] = React.useState(DEFAULT_YIELD);
   const [growthInput, setGrowthInput] = React.useState(DEFAULT_GROWTH);
@@ -239,7 +239,7 @@ export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMo
   }, [isZenMode, portfolioTotalEquity, portfolioMonthlyIncome]);
 
   const effectiveInitialInput =
-    isZenMode && !initialEdited ? DEFAULT_INITIAL : initialInput;
+    isZenMode ? DEFAULT_INITIAL : initialInput;
 
   const simulation = React.useMemo(() => {
     const initial = parseDecimalInput(effectiveInitialInput);
@@ -309,7 +309,7 @@ export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMo
               id="drip-initial"
               data-testid="drip-initial"
               inputMode="decimal"
-              value={effectiveInitialInput}
+              value={isZenMode ? DEFAULT_INITIAL : effectiveInitialInput}
               onChange={(event) => {
                 setInitialEdited(true);
                 setInitialInput(event.target.value);
@@ -324,7 +324,7 @@ export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMo
               id="drip-monthly"
               data-testid="drip-monthly"
               inputMode="decimal"
-              value={monthlyInput}
+              value={isZenMode ? DEFAULT_MONTHLY : monthlyInput}
               onChange={(event) => setMonthlyInput(event.target.value)}
             />
           </div>
@@ -336,7 +336,7 @@ export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMo
               id="drip-yield"
               data-testid="drip-yield"
               inputMode="decimal"
-              value={yieldInput}
+              value={isZenMode ? DEFAULT_YIELD : yieldInput}
               onChange={(event) => setYieldInput(event.target.value)}
             />
           </div>
@@ -348,7 +348,7 @@ export function DripSimulator({ initialEquity, portfolioTotalEquity, portfolioMo
               id="drip-growth"
               data-testid="drip-growth"
               inputMode="decimal"
-              value={growthInput}
+              value={isZenMode ? DEFAULT_GROWTH : growthInput}
               onChange={(event) => setGrowthInput(event.target.value)}
             />
           </div>

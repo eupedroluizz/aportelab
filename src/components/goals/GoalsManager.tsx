@@ -17,6 +17,7 @@ import {
 import { toast } from 'sonner';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
+import { useZenMode } from '@/hooks/useZenMode';
 import { EducationalTooltip } from '@/components/shared/EducationalTooltip';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
@@ -111,6 +112,7 @@ function PortfolioSettingsCard({
   ) => Promise<boolean>;
 }) {
   const { portfolio } = state;
+  const { zenMode } = useZenMode();
   const [goalMode, setGoalMode] = React.useState<GoalMode>(portfolio.goalMode);
   const [cycleTargetAmount, setCycleTargetAmount] = React.useState(
     portfolio.cycleTargetAmount ? String(portfolio.cycleTargetAmount) : '',
@@ -232,11 +234,12 @@ function PortfolioSettingsCard({
                   id="goal-cycle-target"
                   data-testid="goal-cycle-target"
                   inputMode="decimal"
-                  value={cycleTargetAmount}
+                  value={zenMode ? '' : cycleTargetAmount}
                   onChange={(event) =>
                     setCycleTargetAmount(event.target.value)
                   }
-                  placeholder="Ex.: 1000,00"
+                  placeholder={zenMode ? '•••••' : 'Ex.: 1000,00'}
+                  disabled={zenMode}
                 />
               </div>
             ) : (
@@ -295,6 +298,7 @@ function AssetGoalCard({
     successMessage: string,
   ) => Promise<boolean>;
 }) {
+  const { zenMode } = useZenMode();
   const [targetWeightPct, setTargetWeightPct] = React.useState(
     String(asset.targetWeightPct),
   );
@@ -760,9 +764,10 @@ function AssetGoalCard({
                   id={`goal-fixed-${asset.id}`}
                   data-testid={`goal-input-fixed-${asset.ticker}`}
                   inputMode="decimal"
-                  value={targetFixedAmount}
+                  value={zenMode ? '' : targetFixedAmount}
                   onChange={(event) => setTargetFixedAmount(event.target.value)}
-                  placeholder="Opcional"
+                  placeholder={zenMode ? '•••••' : 'Opcional'}
+                  disabled={zenMode}
                   className="min-h-[44px]"
                 />
               </div>
@@ -780,9 +785,10 @@ function AssetGoalCard({
                   id={`goal-shares-${asset.id}`}
                   data-testid={`goal-input-shares-${asset.ticker}`}
                   inputMode="decimal"
-                  value={targetShares}
+                  value={zenMode ? '' : targetShares}
                   onChange={(event) => setTargetShares(event.target.value)}
-                  placeholder="Ex.: 100"
+                  placeholder={zenMode ? '•••••' : 'Ex.: 100'}
+                  disabled={zenMode}
                   className="min-h-[44px]"
                 />
               </div>

@@ -68,6 +68,22 @@ describe('demo fixtures', () => {
     expect(balance.toFixed(2)).toBe('2339.15');
   });
 
+  it('pairs DEPOSIT + BUY_DEBIT for demo orders order-8 (BTCDEMO) and order-9 (USADEMO)', () => {
+    const state = createDemoPortfolioState();
+    const byOrder = (orderId: string) =>
+      state.cashLedger.filter((entry) => entry.orderId === orderId);
+
+    const order8 = byOrder('order-8');
+    expect(order8).toHaveLength(2);
+    expect(order8.some((e) => e.type === 'DEPOSIT' && e.amount === '1202.40')).toBe(true);
+    expect(order8.some((e) => e.type === 'BUY_DEBIT' && e.amount === '1202.40')).toBe(true);
+
+    const order9 = byOrder('order-9');
+    expect(order9).toHaveLength(2);
+    expect(order9.some((e) => e.type === 'DEPOSIT' && e.amount === '1082.70')).toBe(true);
+    expect(order9.some((e) => e.type === 'BUY_DEBIT' && e.amount === '1082.70')).toBe(true);
+  });
+
   it('includes recent monthly 2026 payments for FIIP11 for calendar and income estimates', () => {
     const state = createDemoPortfolioState();
     const fiip2026 = state.dividends.filter(

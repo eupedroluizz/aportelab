@@ -1141,7 +1141,7 @@ function TransactionFormContent({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="order-date">Data civil</Label>
+                <Label htmlFor="order-date">Data</Label>
                 <Input
                   id="order-date"
                   data-testid="order-date-input"
@@ -1784,7 +1784,7 @@ function TransactionFormContent({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="cash-date">Data civil</Label>
+                <Label htmlFor="cash-date">Data</Label>
                 <Input
                   id="cash-date"
                   data-testid="cash-date-input"

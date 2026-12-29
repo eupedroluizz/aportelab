@@ -95,15 +95,18 @@ test.describe('Demo mode, theme toggle, and Zen Mode anti-leakage', () => {
     const assertAntiLeakage = async () => {
       const sensitiveKpis = [
         'kpi-patrimonio',
-        'kpi-retorno-total',
+        'kpi-valor-em-ativos',
+        'kpi-valor-investido',
         'kpi-caixinha',
-        'kpi-aporte-liquido',
+        'kpi-retorno-total',
         'kpi-proventos',
+        'kpi-yoc',
+        'kpi-metas',
       ];
 
       for (const testId of sensitiveKpis) {
         const text = (await page.getByTestId(testId).innerText()).trim();
-        expect(text).toContain('••••');
+        expect(text).toContain('•••');
         expect(text).not.toMatch(/R\$\s*\d/);
         expect(text).not.toContain('6.341,90');
         expect(text).not.toContain('2.339,15');

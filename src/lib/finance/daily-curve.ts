@@ -16,7 +16,12 @@ import type {
   DecimalString,
   PortfolioState,
 } from '@/lib/domain/types';
-import type { AssetHistorySeries, BcbSeriesPoint, MarketContext } from '@/lib/market/contracts';
+import type {
+  AssetHistorySeries,
+  BcbSeriesPoint,
+  MarketContext,
+  MarketQuote,
+} from '@/lib/market/contracts';
 import {
   D,
   HUNDRED,
@@ -278,6 +283,48 @@ function priceFromBarsForDay(cursor: AssetPriceCursor, date: CivilDate): Decimal
   return cursor.currentFromBar;
 }
 
+/**
+ * Resolve a factual USD -> BRL fx rate for an asset, in strict order:
+ * 1. market?.macro?.usdBrl.value (if > 0)
+ * 2. quote?.fxUsdBrl (if > 0)
+ * 3. fxRateToBrl from the last order of the asset on/before `date` (if > 0)
+ *
+ * Returns `ONE` for non-USD assets (no conversion needed). Returns `null` for
+ * USD assets when no factual rate exists, so callers never mix raw USD into
+ * BRL totals (defensive: fall back to BRL cost basis instead of inventing).
+ */
+function resolveFxRateToBrl(params: {
+  asset: AssetConfig;
+  market: MarketContext | undefined;
+  quote: MarketQuote | undefined;
+  date: CivilDate;
+  state: PortfolioState;
+}): Decimal | null {
+  const { asset, market, quote, date, state } = params;
+  const isUsdAsset =
+    asset.currency === 'USD' || (quote?.currency ?? '') === 'USD';
+  if (!isUsdAsset) return ONE;
+
+  let fxRate: Decimal | null = null;
+  const macroUsdBrl = market?.macro?.usdBrl?.value;
+  if (macroUsdBrl && D(macroUsdBrl).gt(ZERO)) {
+    fxRate = D(macroUsdBrl);
+  }
+  if (!fxRate && quote?.fxUsdBrl && D(quote.fxUsdBrl).gt(ZERO)) {
+    fxRate = D(quote.fxUsdBrl);
+  }
+  if (!fxRate) {
+    const assetOrders = state.orders
+      .filter((o) => o.assetId === asset.id && o.fxRateToBrl)
+      .sort((a, b) => compareCivilDates(a.date, b.date));
+    const lastOrder = assetOrders[assetOrders.length - 1];
+    if (lastOrder && D(lastOrder.fxRateToBrl!).gt(ZERO)) {
+      fxRate = D(lastOrder.fxRateToBrl!);
+    }
+  }
+  return fxRate;
+}
+
 function resolveHoldingsValueForDay(params: {
   portfolioAssets: ReadonlyArray<AssetConfig>;
   cursors: Map<string, AssetPriceCursor>;
@@ -303,19 +350,30 @@ function resolveHoldingsValueForDay(params: {
     if (position.qty.lte(ZERO)) continue;
 
     const barPrice = priceFromBarsForDay(cursor, date);
+    const quote =
+      market?.quotes[position.activeTicker] ?? market?.quotes[asset.ticker];
+    const isUsdAsset =
+      asset.currency === 'USD' || (quote?.currency ?? '') === 'USD';
+    const fxRate = isUsdAsset
+      ? resolveFxRateToBrl({ asset, market, quote, date, state })
+      : ONE;
+
     let value: Decimal;
     if (barPrice !== null && barPrice.gt(ZERO)) {
-      value = position.qty.times(barPrice);
+      value =
+        fxRate === null
+          ? position.fiscalCostBasis
+          : position.qty.times(barPrice).times(fxRate);
     } else if (allowQuoteFallback) {
-      const quote =
-        market?.quotes[position.activeTicker] ?? market?.quotes[asset.ticker];
       const quotePrice =
         quote?.price !== undefined && D(quote.price).gt(ZERO)
           ? D(quote.price)
           : null;
       value =
         quotePrice !== null
-          ? position.qty.times(quotePrice)
+          ? fxRate === null
+            ? position.fiscalCostBasis
+            : position.qty.times(quotePrice).times(fxRate)
           : position.fiscalCostBasis;
     } else {
       // Avoid look-ahead bias on historical dates prior to first bar (e.g. pre-SPLIT).

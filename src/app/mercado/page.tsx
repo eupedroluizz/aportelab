@@ -25,9 +25,6 @@ export default function MercadoPage() {
       className="mx-auto w-full max-w-7xl space-y-7 px-4 py-6 md:px-6 lg:px-8"
     >
       <header className="space-y-1">
-        <p className="text-xs font-medium tracking-wide text-primary uppercase">
-          Tela 2 · O que posso ter
-        </p>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
           Mercado, Critérios &amp; Simulador
         </h1>

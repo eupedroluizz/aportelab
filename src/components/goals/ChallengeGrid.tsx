@@ -35,6 +35,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
+import { useZenMode } from '@/hooks/useZenMode';
 import {
   asDecimalString,
   type ChallengeCell,
@@ -107,6 +108,7 @@ export function ChallengeGrid() {
   const { portfolio, evaluation } = useAppWorkspace();
   const state = portfolio.state;
   const challenge = state?.challenge;
+  const { zenMode } = useZenMode();
 
   const [selectedCellId, setSelectedCellId] = React.useState<number | null>(
     null,
@@ -393,17 +395,22 @@ export function ChallengeGrid() {
                   min={1}
                   step={1}
                   inputMode="numeric"
-                  defaultValue={challenge.cycleNumber}
+                  defaultValue={zenMode ? '' : challenge.cycleNumber}
                   onBlur={(event) =>
-                    void handleCycleBlur(event.currentTarget.value)
+                    zenMode ? void setSelectedCellId(null) : void handleCycleBlur(event.currentTarget.value)
                   }
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault();
-                      void handleCycleBlur(event.currentTarget.value);
+                      if (zenMode) {
+                        setSelectedCellId(null);
+                      } else {
+                        void handleCycleBlur(event.currentTarget.value);
+                      }
                     }
                   }}
                   className="min-h-[44px]"
+                  disabled={zenMode}
                 />
               </div>
 
@@ -465,8 +472,8 @@ export function ChallengeGrid() {
                       <CircleAlert aria-hidden="true" className="size-3.5" />
                     )}
                     {invariantSatisfied
-                      ? 'Invariante contábil OK'
-                      : 'Invariante contábil pendente'}
+                      ? 'Saldo conferido com os aportes'
+                      : 'Aportes pendentes de conferência'}
                   </span>
                 </div>
 
@@ -478,8 +485,11 @@ export function ChallengeGrid() {
                 <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                   <div>
                     <dt className="text-muted-foreground">Casas concluídas</dt>
-                    <dd className="mt-0.5 font-semibold text-foreground">
-                      {summary.completedCount} / {summary.totalCount}
+                    <dd
+                      data-testid="challenge-completed-count"
+                      className="mt-0.5 font-semibold text-foreground"
+                    >
+                      {zenMode ? '••' : summary.completedCount} / {summary.totalCount}
                     </dd>
                   </div>
                   <div>
@@ -554,7 +564,7 @@ export function ChallengeGrid() {
                     Aberta
                   </span>
                   <span>
-                    {challenge.cells.length} casas · alvos táteis ≥ 44×44 px
+                    {challenge.cells.length} casas no desafio
                   </span>
                 </div>
 
@@ -566,33 +576,41 @@ export function ChallengeGrid() {
                 >
                   {challenge.cells.map((cell) => {
                     const completed = cell.status === 'COMPLETED';
+                    const isZen = zenMode;
                     return (
                       <button
                         key={cell.id}
                         type="button"
                         data-testid={`challenge-cell-${cell.id}`}
-                        data-status={cell.status}
-                        aria-label={`Casa ${cell.id} — ${
-                          completed ? 'concluída' : 'aberta'
-                        }`}
-                        aria-pressed={completed}
-                        onClick={() => openCellDialog(cell)}
+                        data-status={isZen ? 'HIDDEN' : cell.status}
+                        aria-label={
+                          isZen
+                            ? 'Casa oculta no Modo Zen'
+                            : `Casa — ${completed ? 'concluída' : 'aberta'}`
+                        }
+                        aria-pressed={isZen ? undefined : completed}
+                        disabled={isZen}
+                        onClick={() => {
+                          if (!isZen) openCellDialog(cell);
+                        }}
                         className={cn(
                           'flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                          completed
+                          isZen
+                            ? 'border-border bg-surface text-foreground'
+                            : completed
                             ? 'border-positive/40 bg-positive-bg text-positive'
                             : 'border-border bg-surface text-foreground hover:border-primary/60 hover:bg-muted',
                         )}
                       >
-                        <span className="font-mono text-[11px] leading-none font-semibold">
-                          #{cell.id}
+                        <span className={isZen ? 'font-mono text-[11px] leading-none text-muted-foreground' : 'font-mono text-[11px] leading-none font-semibold'}>
+                          {isZen ? '•••' : `#{cell.id}`}
                         </span>
                         <MoneyValue
-                          value={cell.nominalValue}
+                          value={zenMode ? '' : cell.nominalValue}
                           kind="currency"
                           minimumFractionDigits={0}
                           maximumFractionDigits={0}
-                          className="max-w-full truncate text-[10px] leading-tight"
+                          className={isZen ? 'max-w-full truncate text-[10px] leading-tight' : 'max-w-full truncate text-[10px] leading-tight'}
                         />
                       </button>
                     );
@@ -659,9 +677,10 @@ export function ChallengeGrid() {
                     id="challenge-custom-nominal"
                     data-testid="challenge-custom-nominal"
                     inputMode="decimal"
-                    value={customNominal}
+                    value={zenMode ? '' : customNominal}
                     onChange={(event) => setCustomNominal(event.target.value)}
                     className="min-h-[44px]"
+                    disabled={zenMode}
                   />
                 </div>
               ) : (

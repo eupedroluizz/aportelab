@@ -27,9 +27,6 @@ export default function MetasPage() {
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-medium tracking-wide text-primary uppercase">
-            Tela 4 · O que quero ter
-          </p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
             Metas, Fases, Magic Number &amp; Desafio
           </h1>

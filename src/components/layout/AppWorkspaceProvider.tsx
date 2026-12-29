@@ -8,6 +8,7 @@ import type { BackupStatus as HeaderBackupStatus } from '@/components/layout/Hea
 import { BackupModal } from '@/components/shared/BackupModal';
 import { useMarketData, type UseMarketDataResult } from '@/hooks/useMarketData';
 import { usePortfolio, type UsePortfolioApi } from '@/hooks/usePortfolio';
+import { useZenMode } from '@/hooks/useZenMode';
 import { portfolioEvaluator } from '@/lib/finance';
 import type { PortfolioEvaluation } from '@/lib/finance/contracts';
 import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
@@ -59,6 +60,10 @@ export interface AppWorkspaceContextValue {
   closeBackupModal: () => void;
   activateDemoMode: () => void;
   exitDemoMode: () => void;
+  /** Zen Mode state - persists across route changes via localStorage + sessionStorage */
+  zenMode: boolean;
+  setZenMode: (enabled: boolean) => void;
+  toggleZenMode: () => void;
 }
 
 const AppWorkspaceContext =
@@ -97,6 +102,9 @@ export function AppWorkspaceProvider({
   const portfolio = usePortfolio();
   const [isBackupModalOpen, setIsBackupModalOpen] = React.useState(false);
   const demoMarketContext = React.useMemo(() => createDemoMarketContext(), []);
+
+  const { zenMode, setZenMode, toggleZenMode } = useZenMode();
+
   const onboardingDone = React.useSyncExternalStore(
     subscribeOnboardingDone,
     readOnboardingDone,
@@ -292,6 +300,9 @@ export function AppWorkspaceProvider({
       closeBackupModal,
       activateDemoMode,
       exitDemoMode,
+      zenMode,
+      setZenMode,
+      toggleZenMode,
     }),
     [
       wrappedPortfolio,
@@ -305,6 +316,9 @@ export function AppWorkspaceProvider({
       closeBackupModal,
       activateDemoMode,
       exitDemoMode,
+      zenMode,
+      setZenMode,
+      toggleZenMode,
     ],
   );
 
@@ -320,6 +334,7 @@ export function AppWorkspaceProvider({
         isResettingDemo={portfolio.isDemoMode && isResettingDemo}
         macro={market.macro}
         macroLoading={market.isLoading}
+        quotes={market.context?.quotes}
         backupStatus={shellBackupStatus}
       >
         {children}

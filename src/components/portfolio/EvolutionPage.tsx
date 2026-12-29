@@ -92,7 +92,7 @@ const BENCHMARK_OPTIONS: readonly { id: BenchmarkId; label: string }[] = [
 const BENCHMARK_SOURCE_LABELS: Record<string, string> = {
   PROVIDED_SERIES: 'série oficial',
   MACRO_FALLBACK: 'indicador macro',
-  SYNTHETIC_FALLBACK: 'fallback sintético anualizado',
+  SYNTHETIC_FALLBACK: 'estimativa simplificada (sem série oficial)',
 };
 
 type PeriodId = '1M' | '6M' | '1A' | '5A' | 'Tudo';
@@ -801,7 +801,7 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                           <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
                           Carregando séries oficiais…
                         </span>
-                      ) : (
+                      ) : demoMode ? (
                         <span
                           data-testid="evolution-live-badge"
                           className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
@@ -809,14 +809,48 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                           <AlertCircle aria-hidden="true" className="h-3 w-3" />
                           Estimativa offline/Demo
                         </span>
+                      ) : (
+                        <div
+                          data-testid="evolution-live-unavailable"
+                          className="inline-flex items-center gap-1 rounded-full border border-warning bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning"
+                        >
+                          <AlertCircle aria-hidden="true" className="h-3 w-3" />
+                          Séries de mercado temporariamente indisponíveis
+                        </div>
                       )}
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      Preços com carry forward (LOCF), proventos e aportes
-                      incorporados, posições ajustadas por desdobramentos. Compare
-                      com CDI, IBOV e IPCA em Base 100 ou acompanhe o valor
+                      Preços diários com ajustes por desdobramentos e proventos
+                      incorporados; posições atualizadas dia a dia. Compare com
+                      CDI, IBOV e IPCA em Base 100 ou acompanhe o valor
                       consolidado.
                     </p>
+                    {!demoMode &&
+                    (liveSeries.status === 'fallback' ||
+                      dailyCurve.metrics.benchmarkSources[benchmarkId] ===
+                        'SYNTHETIC_FALLBACK') ? (
+                      <div
+                        data-testid="evolution-live-unavailable-warning"
+                        className="mt-2 rounded-md border border-warning bg-warning/10 p-3"
+                      >
+                        <p className="text-xs text-warning leading-relaxed">
+                          O benchmark selecionado ({benchmarkId.toUpperCase()})
+                          está temporariamente indisponível por falha na API de
+                          mercado. Não há curva sintética inventada: a Base 100
+                          exibe apenas dados reais. Se o problema persistir,
+                          reporte no{' '}
+                          <a
+                            href="https://github.com/eupedroluizz/aportelab/issues"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline font-medium"
+                          >
+                            suporte
+                          </a>
+                          .
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div
@@ -886,7 +920,11 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                   points={dailyCurve.points}
                   view={curveView}
                   benchmarkView={benchmarkId}
-                  showBenchmark
+                  showBenchmark={
+                    demoMode ||
+                    dailyCurve.metrics.benchmarkSources[benchmarkId] !==
+                      'SYNTHETIC_FALLBACK'
+                  }
                   showReal={realMode}
                   height={340}
                 />

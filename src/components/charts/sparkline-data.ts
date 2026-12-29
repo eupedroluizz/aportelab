@@ -1,27 +1,11 @@
 /**
  * Deterministic helpers for building decorative mini sparklines from public
  * quote data, avoiding any extra network requests on the overview screen.
+ *
+ * NOTE: The synthetic sparkline generator (mulberry32) is deprecated.
+ * Use getRealSparklineValues for honest variation data from API quotes.
+ * Keep this file for backward compatibility with existing chart imports.
  */
-
-function hashSeed(input: string): number {
-  let hash = 2166136261;
-  for (let index = 0; index < input.length; index += 1) {
-    hash ^= input.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function mulberry32(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state += 0x6d2b79f5;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function finitePositive(
   value: string | number | null | undefined,
@@ -31,59 +15,70 @@ function finitePositive(
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-export interface BuildSparklineOptions {
-  price?: string | number | null;
-  previousClose?: string | number | null;
-  changePct?: string | number | null;
-  seed?: string;
-  points?: number;
-}
-
 /**
- * Returns a deterministic series whose last point equals the current price and
- * whose first point is anchored on the previous close (when available).
- * The intermediate wiggles are purely cosmetic for the mini sparkline.
+ * Builds a simple 2-point price trend line (previous close -> current price)
+ * for honest daily variation display in the Positions Table.
+ * Returns an empty array when no changePct is available (Zen-safe mask).
  */
 export function buildSparklineValues({
   price,
   previousClose,
   changePct,
-  seed = 'aportelab',
-  points = 16,
-}: BuildSparklineOptions): number[] {
+  points = 2,
+}: {
+  price?: string | number | null;
+  previousClose?: string | number | null;
+  changePct?: string | number | null;
+  points?: number;
+}): number[] {
   const end = finitePositive(price);
   if (end === null) return [];
 
   const safePoints = Math.max(2, Math.min(48, Math.floor(points)));
-  const pct = Number(changePct);
-  const fallbackStart = Number.isFinite(pct)
-    ? end / (1 + pct / 100)
-    : end;
+
+  // If no changePct or previousClose, return empty array (will be masked in Zen)
+  // This ensures zero synthetic data is generated
+  const rawChangePct = changePct !== null && changePct !== undefined
+    ? Number(changePct)
+    : null;
+  const rawPreviousClose = finitePositive(previousClose);
+
+  if (rawChangePct === null || !Number.isFinite(rawChangePct)) {
+    // No real change data available - return empty to indicate missing data
+    return [];
+  }
+
+  // Calculate start price from change percentage
   const start =
-    finitePositive(previousClose) ??
-    (Number.isFinite(fallbackStart) && fallbackStart > 0
-      ? fallbackStart
-      : end);
+    rawPreviousClose ??
+    (end / (1 + rawChangePct / 100));
 
-  const random = mulberry32(hashSeed(`${seed}:${start.toFixed(4)}:${end.toFixed(4)}`));
-  const delta = end - start;
-  const amplitude = Math.max(Math.abs(delta) * 0.45, end * 0.012);
+  if (!Number.isFinite(start) || start <= 0) {
+    return [];
+  }
+
+  // Simple linear interpolation between start and end
   const values: number[] = [];
-
   for (let index = 0; index < safePoints; index += 1) {
     const progress = index / (safePoints - 1);
-    if (index === 0) {
-      values.push(start);
-      continue;
-    }
-    if (index === safePoints - 1) {
-      values.push(end);
-      continue;
-    }
-    const base = start + delta * progress;
-    const wiggle = (random() - 0.5) * 2 * amplitude;
-    values.push(Math.max(0.0001, base + wiggle));
+    values.push(start + (end - start) * progress);
   }
 
   return values;
+}
+
+/**
+ * Extracts the daily change percentage from a quote's changePct value.
+ * Returns null when changePct is unavailable or non-finite.
+ * Use this for honest "▲/▼" indicators in the Positions Table.
+ */
+export function getChangePctFromQuote(
+  changePct: string | number | null | undefined,
+): number | null {
+  if (changePct === null || changePct === undefined || changePct === '') {
+    return null;
+  }
+  const numeric = typeof changePct === 'number' ? changePct : Number(changePct);
+  if (!Number.isFinite(numeric)) return null;
+  return numeric;
 }

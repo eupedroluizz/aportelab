@@ -1326,7 +1326,7 @@ export function WalletPage() {
                       <MoneyValue
                         value={snapshot.yieldOnCostPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                         placeholder="—"
                       />
                     </td>
@@ -1341,7 +1341,7 @@ export function WalletPage() {
                       <MoneyValue
                         value={snapshot.actualWeightPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                         minimumFractionDigits={1}
                         maximumFractionDigits={1}
                       />
@@ -1349,7 +1349,7 @@ export function WalletPage() {
                       <MoneyValue
                         value={snapshot.targetWeightPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                         minimumFractionDigits={1}
                         maximumFractionDigits={1}
                       />
@@ -1359,7 +1359,7 @@ export function WalletPage() {
                     <MoneyValue
                       value={snapshot.goalProgressPct}
                       kind="percent"
-                      sensitive={false}
+                      sensitive={true}
                       minimumFractionDigits={1}
                       maximumFractionDigits={1}
                       className="font-medium text-foreground"
@@ -1504,7 +1504,7 @@ export function WalletPage() {
                         <MoneyValue
                           value={snapshot.yieldOnCostPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           placeholder="—"
                         />
                       </dd>
@@ -1529,7 +1529,7 @@ export function WalletPage() {
                         <MoneyValue
                           value={snapshot.actualWeightPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           minimumFractionDigits={1}
                           maximumFractionDigits={1}
                         />
@@ -1537,7 +1537,7 @@ export function WalletPage() {
                         <MoneyValue
                           value={snapshot.targetWeightPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           minimumFractionDigits={1}
                           maximumFractionDigits={1}
                         />
@@ -1559,7 +1559,7 @@ export function WalletPage() {
                   <MoneyValue
                     value={snapshot.goalProgressPct}
                     kind="percent"
-                    sensitive={false}
+                    sensitive={true}
                     minimumFractionDigits={1}
                     maximumFractionDigits={1}
                     className="font-medium text-foreground"
@@ -1654,7 +1654,7 @@ export function WalletPage() {
                     <MoneyValue
                       value={snapshot.goalProgressPct}
                       kind="percent"
-                      sensitive={false}
+                      sensitive={true}
                       minimumFractionDigits={1}
                       maximumFractionDigits={1}
                       className="font-medium text-foreground"
@@ -1705,7 +1705,7 @@ export function WalletPage() {
                       <MoneyValue
                         value={snapshot.yieldOnCostPct}
                         kind="percent"
-                        sensitive={false}
+                        sensitive={true}
                         placeholder="—"
                         className="font-medium text-foreground"
                       />
@@ -1730,7 +1730,7 @@ export function WalletPage() {
                         <MoneyValue
                           value={snapshot.actualWeightPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           minimumFractionDigits={1}
                           maximumFractionDigits={1}
                         />
@@ -1738,7 +1738,7 @@ export function WalletPage() {
                         <MoneyValue
                           value={snapshot.targetWeightPct}
                           kind="percent"
-                          sensitive={false}
+                          sensitive={true}
                           minimumFractionDigits={1}
                           maximumFractionDigits={1}
                         />
