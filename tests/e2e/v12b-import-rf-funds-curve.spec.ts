@@ -360,6 +360,7 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await page.getByTestId('wallet-clear-filters-btn').click();
 
     // Verify RF/Fund PU does not leak in Zen Mode on /carteira
+    await page.getByTestId('wallet-tab-all').click();
     await page.getByTestId('zen-mode-toggle').click();
     const cdbWalletRowText =
       (await page.getByTestId('wallet-asset-row-CDBDEMO').textContent()) ?? '';
