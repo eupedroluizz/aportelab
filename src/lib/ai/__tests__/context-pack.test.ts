@@ -50,7 +50,7 @@ describe('AI Context Pack', () => {
     expect(parsed.privacyMode).toBe('full');
 
     const positions = parsed.positions as Array<Record<string, unknown>>;
-    expect(positions.length).toBe(6);
+    expect(positions.length).toBe(8);
     expect(positions[0]?.ticker).toBe('FIIP11');
     expect(positions[0]?.qty).toBeDefined();
     expect(positions[0]?.marketValue).toBeDefined();
@@ -97,7 +97,7 @@ describe('AI Context Pack', () => {
     expect(hasKeyDeep(parsed, 'manualCeiling')).toBe(false);
 
     const positions = parsed.positions as Array<Record<string, unknown>>;
-    expect(positions.length).toBe(6);
+    expect(positions.length).toBe(8);
     const first = positions[0];
     expect(first?.ticker).toBe('FIIP11');
     expect(first?.currentWeightPct).toBeDefined();

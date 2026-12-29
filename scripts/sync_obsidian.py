@@ -182,6 +182,55 @@ def extract_goals(data: Dict[str, Any]) -> List[Dict[str, Any]]:
     return fallback if isinstance(fallback, list) else []
 
 
+def _clean_text(value: Any) -> str:
+    return str(value).strip() if value is not None else ""
+
+
+def _mask_cnpj(raw: Any) -> str:
+    """Mask a CNPJ while keeping the first 2 digits and the check digits (last 2).
+
+    Accepts formatted ('00.000.000/0001-91') or raw 14-digit ('00000000000191').
+    """
+    if raw is None:
+        return ""
+    digits = re.sub(r"\D", "", str(raw))
+    if len(digits) != 14:
+        return "***" if str(raw).strip() else ""
+    return f"{digits[:2]}.***.***/****-{digits[12:]}"
+
+
+def _format_fi_rate(spec: Dict[str, Any]) -> str:
+    """Render the indexador/taxa of a fixed-income spec in neutral, non-monetized copy."""
+    rate = _clean_text(spec.get("ratePct"))
+    indexer = _clean_text(spec.get("indexer"))
+    mode = _clean_text(spec.get("rateMode"))
+    if not rate:
+        return indexer
+    if mode == "PCT_CDI":
+        return f"{rate}% CDI"
+    if mode == "SPREAD":
+        return f"{indexer} + {rate}%"
+    if mode == "FIXED":
+        return f"{rate}% a.a. ({indexer})" if indexer else f"{rate}% a.a."
+    return f"{rate}%"
+
+
+def _format_fund_regime(regime: Any) -> str:
+    """Humanize the fund tax regime (data, not a recommendation)."""
+    raw = _clean_text(regime)
+    labels = {
+        "LONG_TERM": "Longo Prazo",
+        "SHORT_TERM": "Curto Prazo",
+        "EQUITY_FUND": "Fundo de Ações",
+        "PGBL": "PGBL",
+        "VGBL": "VGBL",
+    }
+    if not raw:
+        return ""
+    label = labels.get(raw.upper())
+    return f"{label} ({raw})" if label else raw
+
+
 def compute_piggy_bank_balance(state: Dict[str, Any], pb: Dict[str, Any]) -> Decimal:
     """Compute exact Decimal balance for a piggy bank respecting PiggyBankScope isolation."""
     pb_id = pb.get("id")
@@ -424,6 +473,30 @@ def generate_markdown(
             lines.append(f"  - Status: {status}")
             if target_weight != "":
                 lines.append(f"  - Peso alvo: {target_weight}%")
+
+            # v1.2b: FIXED_INCOME / FUND spec details (no R$ values; safe in zen mode)
+            fi_spec = asset.get("fixedIncomeSpec")
+            fund_spec = asset.get("fundSpec")
+            if isinstance(fi_spec, dict) and fi_spec:
+                sub_type = _clean_text(fi_spec.get("subType"))
+                if sub_type:
+                    lines.append(f"  - Subtipo: {sub_type}")
+                rate_line = _format_fi_rate(fi_spec)
+                if rate_line:
+                    lines.append(f"  - Indexador/taxa: {rate_line}")
+                maturity = _clean_text(fi_spec.get("maturityDate"))
+                if maturity:
+                    lines.append(f"  - Vencimento: {maturity}")
+            elif isinstance(fund_spec, dict) and fund_spec:
+                cnpj_masked = _mask_cnpj(fund_spec.get("cnpj"))
+                if cnpj_masked:
+                    lines.append(f"  - CNPJ: {cnpj_masked}")
+                regime_label = _format_fund_regime(fund_spec.get("fundTaxRegime"))
+                if regime_label:
+                    lines.append(f"  - Regime: {regime_label}")
+                come_cotas = fund_spec.get("hasComeCotas")
+                if come_cotas is not None:
+                    lines.append(f"  - Come-Cotas: {'Sim' if come_cotas else 'Não'}")
 
             if not zen_mode:
                 current_price = asset.get("currentPrice", "")

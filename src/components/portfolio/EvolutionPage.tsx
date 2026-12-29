@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Decimal from 'decimal.js';
-import { LineChart } from 'lucide-react';
+import { AlertCircle, CheckCircle2, LineChart, Loader2 } from 'lucide-react';
 
 import { DividendCalendar } from '@/components/calendar/DividendCalendar';
 import {
@@ -31,10 +31,47 @@ import { useExperienceMode } from '@/hooks/useExperienceMode';
 import { cn } from '@/lib/utils';
 import { buildDailyEquityCurve } from '@/lib/finance/daily-curve';
 import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
-import type { DividendEvent } from '@/lib/domain/types';
+import { B3_TICKER_REGEX, normalizeB3Ticker } from '@/lib/domain/constants';
+import type { DividendEvent, AssetClass } from '@/lib/domain/types';
+import type { AssetHistorySeries, BcbSeriesPoint } from '@/lib/market/contracts';
 import type { MonthlyEvolutionPoint } from '@/lib/finance/contracts';
 
 type BenchmarkId = 'cdi' | 'ibov' | 'ipca';
+
+interface LiveSeriesState {
+  status: 'idle' | 'loading' | 'ready' | 'fallback';
+  range: '1y';
+  cdiDaily?: BcbSeriesPoint[];
+  ibovDaily?: BcbSeriesPoint[];
+  ipcaMonthly?: BcbSeriesPoint[];
+  historyByTicker?: Record<string, AssetHistorySeries>;
+}
+
+/** 5-minute in-memory session cache for live macro/history fetches. */
+const LIVE_SERIES_CACHE = new Map<string, { data: unknown; t: number }>();
+const LIVE_SERIES_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function isRendaVariavelAssetClass(assetClass: AssetClass): boolean {
+  // RV/variables: B3-quoted equities (STOCK, FII, ETF, BDR). Fixed income,
+  // funds and crypto use dedicated data paths, not market history.
+  return assetClass === 'STOCK' || assetClass === 'FII' || assetClass === 'ETF' || assetClass === 'BDR';
+}
+
+async function fetchJson<T>(key: string, url: string, signal: AbortSignal): Promise<T | null> {
+  const cached = LIVE_SERIES_CACHE.get(key);
+  if (cached && Date.now() - cached.t < LIVE_SERIES_CACHE_TTL_MS) {
+    return cached.data as T;
+  }
+  try {
+    const res = await fetch(url, { signal });
+    if (!res.ok) return null;
+    const data = (await res.json()) as T;
+    LIVE_SERIES_CACHE.set(key, { data, t: Date.now() });
+    return data;
+  } catch {
+    return null;
+  }
+}
 
 const BENCHMARK_OPTIONS: readonly { id: BenchmarkId; label: string }[] = [
   { id: 'cdi', label: 'CDI' },
@@ -91,12 +128,139 @@ export function EvolutionPage() {
   const [benchmarkId, setBenchmarkId] = React.useState<BenchmarkId>('cdi');
   const [realMode, setRealMode] = React.useState(false);
   const today = React.useMemo(() => getTodayCivilDateSaoPaulo(), []);
+  const demoMode = portfolio.isDemoMode;
+
+  const tickerKey = React.useMemo(() => {
+    if (!state) return '';
+    return Array.from(
+      new Set(
+        state.assets
+          .filter(
+            (asset) =>
+              asset.status === 'portfolio' &&
+              isRendaVariavelAssetClass(asset.assetClass) &&
+              B3_TICKER_REGEX.test(normalizeB3Ticker(asset.ticker)),
+          )
+          .map((asset) => normalizeB3Ticker(asset.ticker)),
+      ),
+    ).join(',');
+  }, [state]);
+
+  const [liveSeries, setLiveSeries] = React.useState<LiveSeriesState>({
+    status: 'idle',
+    range: '1y',
+  });
+
+  const hasState = Boolean(state);
+
+  React.useEffect(() => {
+    if (demoMode) {
+      setLiveSeries({ status: 'idle', range: '1y' });
+      return;
+    }
+    if (!hasState) {
+      setLiveSeries({ status: 'idle', range: '1y' });
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const tickers = tickerKey ? tickerKey.split(',').filter(Boolean) : [];
+
+    async function run() {
+      setLiveSeries({ status: 'loading', range: '1y' });
+
+      const results = await Promise.allSettled([
+        fetchJson<{ series: string; range: string; points: BcbSeriesPoint[] }>(
+          'macro|cdi|1y',
+          '/api/market/macro/cdi?range=1y',
+          controller.signal,
+        ),
+        fetchJson<{ series: string; range: string; points: BcbSeriesPoint[] }>(
+          'macro|ipca|1y',
+          '/api/market/macro/ipca?range=1y',
+          controller.signal,
+        ),
+        fetchJson<{ series: string; range: string; points: BcbSeriesPoint[] }>(
+          'macro|ibov|1y',
+          '/api/market/macro/ibov?range=1y',
+          controller.signal,
+        ),
+        ...tickers.map((ticker) =>
+          fetchJson<AssetHistorySeries>(
+            `history|${ticker}|1y`,
+            `/api/market/history/${encodeURIComponent(ticker)}?range=1y`,
+            controller.signal,
+          ),
+        ),
+      ]);
+
+      if (cancelled) return;
+
+      const [cdiResult, ipcaResult, ibovResult, ...historyResults] = results;
+
+      const cdiDaily =
+        cdiResult.status === 'fulfilled' && cdiResult.value?.points?.length
+          ? cdiResult.value.points
+          : undefined;
+      const ipcaMonthly =
+        ipcaResult.status === 'fulfilled' && ipcaResult.value?.points?.length
+          ? ipcaResult.value.points
+          : undefined;
+      const ibovDaily =
+        ibovResult.status === 'fulfilled' && ibovResult.value?.points?.length
+          ? ibovResult.value.points
+          : undefined;
+
+      const historyByTicker: Record<string, AssetHistorySeries> = {};
+      historyResults.forEach((result, index) => {
+        if (result.status === 'fulfilled' && result.value) {
+          const ticker = tickers[index];
+          if (ticker) {
+            historyByTicker[ticker] = result.value;
+          }
+        }
+      });
+
+      const ready =
+        Boolean(cdiDaily) ||
+        Boolean(ipcaMonthly) ||
+        Boolean(ibovDaily) ||
+        Object.keys(historyByTicker).length > 0;
+
+      setLiveSeries({
+        status: ready ? 'ready' : 'fallback',
+        range: '1y',
+        cdiDaily,
+        ibovDaily,
+        ipcaMonthly,
+        historyByTicker,
+      });
+    }
+
+    void run();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [demoMode, tickerKey, hasState]);
+
   const dailyCurve = React.useMemo(
     () =>
       state
-        ? buildDailyEquityCurve(state, market.context, { asOfDate: today })
+        ? buildDailyEquityCurve(state, market.context, {
+            asOfDate: today,
+            historyByTicker: liveSeries.historyByTicker,
+            benchmarkData: {
+              cdiDaily: liveSeries.cdiDaily,
+              ibovDaily: liveSeries.ibovDaily,
+              ipcaMonthly: liveSeries.ipcaMonthly,
+            },
+          })
         : null,
-    [state, market.context, today],
+    [state, market.context, today, liveSeries],
   );
 
   const evolution = React.useMemo(
@@ -406,9 +570,36 @@ export function EvolutionPage() {
           >
             <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">
-                  Curva diária da carteira
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Curva diária da carteira
+                  </h2>
+                  {liveSeries.status === 'ready' ? (
+                    <span
+                      data-testid="evolution-live-badge"
+                      className="inline-flex items-center gap-1 rounded-full bg-positive/10 px-2 py-0.5 text-[11px] font-medium text-positive"
+                    >
+                      <CheckCircle2 aria-hidden="true" className="h-3 w-3" />
+                      Séries oficiais BCB/Mercado
+                    </span>
+                  ) : liveSeries.status === 'loading' ? (
+                    <span
+                      data-testid="evolution-live-badge"
+                      className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                    >
+                      <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
+                      Carregando séries oficiais…
+                    </span>
+                  ) : (
+                    <span
+                      data-testid="evolution-live-badge"
+                      className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                    >
+                      <AlertCircle aria-hidden="true" className="h-3 w-3" />
+                      Estimativa offline/Demo
+                    </span>
+                  )}
+                </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Preços com carry forward (LOCF), proventos e aportes
                   incorporados, posições ajustadas por desdobramentos. Compare

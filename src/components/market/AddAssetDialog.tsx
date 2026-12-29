@@ -28,6 +28,7 @@ import {
 } from '@/lib/domain/constants';
 import {
   asAssetId,
+  asCivilDate,
   asDecimalString,
   asTickerSymbol,
   type AssetClass,
@@ -35,12 +36,23 @@ import {
   type AssetStatus,
   type ValuationProfile,
   type ValuationRuleType,
+  type FixedIncomeSpec,
+  type FundSpec,
 } from '@/lib/domain/types';
+import {
+  FixedIncomeSpecSchema,
+  FundSpecSchema,
+} from '@/lib/domain/schemas';
 import {
   ASSET_CLASS_LABELS,
   buildRuleFromInput,
   DEFAULT_PROFILE_BY_CLASS,
   DEFAULT_RULE_BY_PROFILE,
+  FIXED_INCOME_SUBTYPE_LABELS,
+  FIXED_INCOME_INDEXER_LABELS,
+  FIXED_INCOME_RATE_MODE_LABELS,
+  FIXED_INCOME_LIQUIDITY_LABELS,
+  FUND_TAX_REGIME_LABELS,
   isValidNonNegativeDecimal,
   normalizeDecimalInput,
   VALUATION_PROFILE_LABELS,
@@ -67,6 +79,33 @@ interface FormErrors {
   targetWeightPct?: string;
   rule?: string;
   form?: string;
+  fixedIncome?: string;
+  fund?: string;
+}
+
+// Fixed Income form state
+interface FixedIncomeFormState {
+  subType: import('@/lib/domain/types').FixedIncomeSubType;
+  indexer: import('@/lib/domain/types').FixedIncomeIndexer;
+  rateMode: import('@/lib/domain/types').FixedIncomeRateMode;
+  ratePct: string;
+  maturityDate: string;
+  issueDate: string;
+  issuer: string;
+  liquidity: import('@/lib/domain/types').FixedIncomeLiquidity;
+  isTaxExempt: boolean;
+  manualUnitPrice: string;
+  tesouroCode: string;
+}
+
+const TAX_EXEMPT_SUBTYPES: ReadonlyArray<
+  import('@/lib/domain/types').FixedIncomeSubType
+> = ['LCI', 'LCA', 'CRI', 'CRA', 'DEBENTURE_INCENTIVADA'];
+
+function formatCnpjDigits(digits: string): string {
+  const d = digits.replace(/\D/g, '');
+  if (d.length !== 14) return digits;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12, 14)}`;
 }
 
 /**
@@ -104,6 +143,27 @@ export function AddAssetDialog({
   const [bazinBasis, setBazinBasis] = React.useState<'AVG_5Y' | 'TTM_12M'>(
     'AVG_5Y',
   );
+
+  // Fixed Income form state
+  const [fixedIncomeState, setFixedIncomeState] = React.useState<FixedIncomeFormState>({
+    subType: 'CDB',
+    indexer: 'CDI',
+    rateMode: 'PCT_CDI',
+    ratePct: '100',
+    maturityDate: '',
+    issueDate: '',
+    issuer: '',
+    liquidity: 'DAILY',
+    isTaxExempt: false,
+    manualUnitPrice: '',
+    tesouroCode: '',
+  });
+
+  // Fund form state
+  const [fundCnpj, setFundCnpj] = React.useState('');
+  const [fundTaxRegime, setFundTaxRegime] = React.useState<'LONG_TERM' | 'SHORT_TERM' | 'EQUITY_FUND' | 'PGBL' | 'VGBL'>('LONG_TERM');
+  const [fundHasComeCotas, setFundHasComeCotas] = React.useState(false);
+
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [isSaving, setIsSaving] = React.useState(false);
 
@@ -121,6 +181,22 @@ export function AddAssetDialog({
     setPvpCap('1');
     setPlCap('15');
     setBazinBasis('AVG_5Y');
+    setFixedIncomeState({
+      subType: 'CDB',
+      indexer: 'CDI',
+      rateMode: 'PCT_CDI',
+      ratePct: '100',
+      maturityDate: '',
+      issueDate: '',
+      issuer: '',
+      liquidity: 'DAILY',
+      isTaxExempt: false,
+      manualUnitPrice: '',
+      tesouroCode: '',
+    });
+    setFundCnpj('');
+    setFundTaxRegime('LONG_TERM');
+    setFundHasComeCotas(false);
     setErrors({});
   }, [defaultStatus]);
 
@@ -228,6 +304,126 @@ export function AddAssetDialog({
 
     const trimmedName = name.trim();
     const trimmedSector = sector.trim();
+    const trimmedIssuer = fixedIncomeState.issuer.trim();
+
+    // Validate FIXED_INCOME before building the spec
+    if (assetClass === 'FIXED_INCOME') {
+      const fiErrors: string[] = [];
+      const rateRaw = normalizeDecimalInput(fixedIncomeState.ratePct);
+      if (!isValidNonNegativeDecimal(rateRaw)) {
+        fiErrors.push('Informe uma taxa válida (≥ 0).');
+      }
+      if (fixedIncomeState.maturityDate && !/^\d{4}-\d{2}-\d{2}$/.test(fixedIncomeState.maturityDate)) {
+        fiErrors.push('Vencimento inválido (formato YYYY-MM-DD).');
+      }
+      if (fixedIncomeState.issueDate && !/^\d{4}-\d{2}-\d{2}$/.test(fixedIncomeState.issueDate)) {
+        fiErrors.push('Emissão inválida (formato YYYY-MM-DD).');
+      }
+      if (
+        fixedIncomeState.maturityDate &&
+        fixedIncomeState.issueDate &&
+        fixedIncomeState.maturityDate < fixedIncomeState.issueDate
+      ) {
+        fiErrors.push('Vencimento não pode ser anterior à emissão.');
+      }
+      if (trimmedIssuer.length > 160) {
+        fiErrors.push('Emissor deve ter no máximo 160 caracteres.');
+      }
+      if (fixedIncomeState.manualUnitPrice) {
+        const puRaw = normalizeDecimalInput(fixedIncomeState.manualUnitPrice);
+        if (!isValidNonNegativeDecimal(puRaw) || Number(puRaw) <= 0) {
+          fiErrors.push('PU manual inválido (> 0).');
+        }
+      }
+      if (fixedIncomeState.tesouroCode.trim().length > 64) {
+        fiErrors.push('Código Tesouro deve ter no máximo 64 caracteres.');
+      }
+      if (fiErrors.length > 0) {
+        nextErrors.fixedIncome = fiErrors.join(' ');
+      }
+    }
+
+    // Validate FUND before building the spec
+    const fundDigits = fundCnpj.replace(/\D/g, '');
+    if (assetClass === 'FUND') {
+      const fundErrors: string[] = [];
+      if (!/^\d{14}$/.test(fundDigits)) {
+        fundErrors.push('Informe um CNPJ com 14 dígitos (ex.: 00.000.000/0001-00).');
+      }
+      if (fundErrors.length > 0) {
+        nextErrors.fund = fundErrors.join(' ');
+      }
+    }
+
+    if (assetClass === 'FIXED_INCOME' || assetClass === 'FUND') {
+      if (nextErrors.fixedIncome || nextErrors.fund) {
+        setErrors(nextErrors);
+        return;
+      }
+    }
+
+    // Build fixed income spec (exact FixedIncomeSpecSchema shape)
+    const fixedIncomeSpec: FixedIncomeSpec | undefined = assetClass === 'FIXED_INCOME'
+      ? {
+          subType: fixedIncomeState.subType,
+          indexer: fixedIncomeState.indexer,
+          rateMode: fixedIncomeState.rateMode,
+          ratePct: asDecimalString(normalizeDecimalInput(fixedIncomeState.ratePct)),
+        }
+      : undefined;
+
+    if (fixedIncomeSpec) {
+      if (fixedIncomeState.maturityDate) {
+        fixedIncomeSpec.maturityDate = asCivilDate(fixedIncomeState.maturityDate);
+      }
+      if (fixedIncomeState.issueDate) {
+        fixedIncomeSpec.issueDate = asCivilDate(fixedIncomeState.issueDate);
+      }
+      if (trimmedIssuer) {
+        fixedIncomeSpec.issuer = trimmedIssuer;
+      }
+      fixedIncomeSpec.liquidity = fixedIncomeState.liquidity;
+      fixedIncomeSpec.isTaxExempt = TAX_EXEMPT_SUBTYPES.includes(fixedIncomeState.subType)
+        ? true
+        : fixedIncomeState.isTaxExempt;
+      if (fixedIncomeState.manualUnitPrice) {
+        fixedIncomeSpec.manualUnitPrice = asDecimalString(normalizeDecimalInput(fixedIncomeState.manualUnitPrice));
+      }
+      if (fixedIncomeState.tesouroCode.trim()) {
+        fixedIncomeSpec.tesouroCode = fixedIncomeState.tesouroCode.trim();
+      }
+    }
+
+    // Build fund spec (exact FundSpecSchema shape)
+    const fundSpec: FundSpec | undefined = assetClass === 'FUND'
+      ? {
+          cnpj: formatCnpjDigits(fundDigits),
+          fundTaxRegime: fundTaxRegime,
+          hasComeCotas: fundHasComeCotas,
+        }
+      : undefined;
+
+    // Enforce the frozen zod contracts before persisting
+    if (assetClass === 'FIXED_INCOME' && fixedIncomeSpec) {
+      const parsed = FixedIncomeSpecSchema.safeParse(fixedIncomeSpec);
+      if (!parsed.success) {
+        setErrors((current) => ({
+          ...current,
+          fixedIncome: 'Especificação de renda fixa inválida: ' + parsed.error.issues.map((issue) => issue.message).join(' '),
+        }));
+        return;
+      }
+    }
+    if (assetClass === 'FUND' && fundSpec) {
+      const parsed = FundSpecSchema.safeParse(fundSpec);
+      if (!parsed.success) {
+        setErrors((current) => ({
+          ...current,
+          fund: 'Especificação de fundo inválida: ' + parsed.error.issues.map((issue) => issue.message).join(' '),
+        }));
+        return;
+      }
+    }
 
     const newAsset: AssetConfig = {
       id: asAssetId(
@@ -236,7 +432,7 @@ export function AddAssetDialog({
       ticker: asTickerSymbol(normalizedTicker),
       tickerHistory: [],
       ...(trimmedName.length > 0 ? { name: trimmedName } : {}),
-      ...(trimmedSector.length > 0 ? { sector: trimmedSector } : {}),
+      ...(trimmedSector.length > 0 && assetClass !== 'FIXED_INCOME' ? { sector: trimmedSector } : {}),
       assetClass,
       status,
       valuationProfile: profile,
@@ -245,6 +441,8 @@ export function AddAssetDialog({
       ...(status === 'portfolio' && nextPriority !== undefined
         ? { priorityOrder: nextPriority }
         : {}),
+      ...(fixedIncomeSpec ? { fixedIncomeSpec } : {}),
+      ...(fundSpec ? { fundSpec } : {}),
     };
 
     setIsSaving(true);
@@ -532,6 +730,276 @@ export function AddAssetDialog({
             <p role="alert" className="text-xs text-negative">
               {errors.form}
             </p>
+          ) : null}
+
+          {/* Fixed Income Fields */}
+          {assetClass === 'FIXED_INCOME' ? (
+            <div className="space-y-4 border-t border-border pt-4">
+              <h3 className="text-sm font-semibold">Especificação de Renda Fixa</h3>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-subtype">Subtipo</Label>
+                  <select
+                    id="add-fi-subtype"
+                    data-testid="add-fi-subtype"
+                    className={selectClass}
+                    value={fixedIncomeState.subType}
+                    onChange={(event) => {
+                      const newType = event.target.value as typeof fixedIncomeState.subType;
+                      setFixedIncomeState(prev => ({
+                        ...prev,
+                        subType: newType,
+                        // Auto-set tax exemption for certain subtypes
+                        isTaxExempt: TAX_EXEMPT_SUBTYPES.includes(newType),
+                      }));
+                    }}
+                  >
+                    {Object.entries(FIXED_INCOME_SUBTYPE_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-indexer">Indexador</Label>
+                  <select
+                    id="add-fi-indexer"
+                    data-testid="add-fi-indexer"
+                    className={selectClass}
+                    value={fixedIncomeState.indexer}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({
+                        ...prev,
+                        indexer: event.target.value as typeof fixedIncomeState.indexer,
+                      }))
+                    }
+                  >
+                    {Object.entries(FIXED_INCOME_INDEXER_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-rate-mode">Modo de taxa</Label>
+                  <select
+                    id="add-fi-rate-mode"
+                    data-testid="add-fi-rate-mode"
+                    className={selectClass}
+                    value={fixedIncomeState.rateMode}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({
+                        ...prev,
+                        rateMode: event.target.value as typeof fixedIncomeState.rateMode,
+                      }))
+                    }
+                  >
+                    {Object.entries(FIXED_INCOME_RATE_MODE_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-rate-pct">
+                    Taxa ({fixedIncomeState.rateMode === 'PCT_CDI' ? '% do CDI' : fixedIncomeState.rateMode === 'SPREAD' ? 'Indexador + %' : 'Taxa fixa'})
+                  </Label>
+                  <Input
+                    id="add-fi-rate-pct"
+                    data-testid="add-fi-rate-pct"
+                    inputMode="decimal"
+                    value={fixedIncomeState.ratePct}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({ ...prev, ratePct: event.target.value }))
+                    }
+                    placeholder={fixedIncomeState.rateMode === 'PCT_CDI' ? '100' : fixedIncomeState.rateMode === 'SPREAD' ? '5.5' : '10.5'}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-maturity">Vencimento (opcional)</Label>
+                  <Input
+                    id="add-fi-maturity"
+                    data-testid="add-fi-maturity"
+                    type="date"
+                    value={fixedIncomeState.maturityDate}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({ ...prev, maturityDate: event.target.value }))
+                    }
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-issue">Emissão (opcional)</Label>
+                  <Input
+                    id="add-fi-issue"
+                    data-testid="add-fi-issue"
+                    type="date"
+                    value={fixedIncomeState.issueDate}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({ ...prev, issueDate: event.target.value }))
+                    }
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-issuer">Emissor (opcional)</Label>
+                  <Input
+                    id="add-fi-issuer"
+                    data-testid="add-fi-issuer"
+                    value={fixedIncomeState.issuer}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({ ...prev, issuer: event.target.value }))
+                    }
+                    placeholder="Ex.: Itaú, Caixa, ..."
+                    maxLength={120}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-liquidity">Liquidez</Label>
+                  <select
+                    id="add-fi-liquidity"
+                    data-testid="add-fi-liquidity"
+                    className={selectClass}
+                    value={fixedIncomeState.liquidity}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({
+                        ...prev,
+                        liquidity: event.target.value as typeof fixedIncomeState.liquidity,
+                      }))
+                    }
+                  >
+                    {Object.entries(FIXED_INCOME_LIQUIDITY_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-manual-pu">PU manual (opcional)</Label>
+                  <Input
+                    id="add-fi-manual-pu"
+                    data-testid="add-fi-manual-pu"
+                    inputMode="decimal"
+                    value={fixedIncomeState.manualUnitPrice}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({ ...prev, manualUnitPrice: event.target.value }))
+                    }
+                    placeholder="Ex.: 10.50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm">
+                    <input
+                      type="checkbox"
+                      id="add-fi-tax-exempt"
+                      data-testid="add-fi-tax-exempt"
+                      checked={fixedIncomeState.isTaxExempt}
+                      onChange={(event) =>
+                        setFixedIncomeState(prev => ({ ...prev, isTaxExempt: event.target.checked }))
+                      }
+                      className="rounded border-border"
+                    />
+                    <span>Isento de Imposto de Renda</span>
+                  </label>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fi-tesouro-code">Código Tesouro (opcional)</Label>
+                  <Input
+                    id="add-fi-tesouro-code"
+                    data-testid="add-fi-tesouro-code"
+                    value={fixedIncomeState.tesouroCode}
+                    onChange={(event) =>
+                      setFixedIncomeState(prev => ({ ...prev, tesouroCode: event.target.value }))
+                    }
+                    placeholder="Ex.: TESOURO_SELIC_2029"
+                    maxLength={64}
+                  />
+                </div>
+              </div>
+
+              {errors.fixedIncome ? (
+                <p role="alert" className="text-xs text-negative">
+                  {errors.fixedIncome}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Fund Fields */}
+          {assetClass === 'FUND' ? (
+            <div className="space-y-4 border-t border-border pt-4">
+              <h3 className="text-sm font-semibold">Dados do Fundo</h3>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fund-cnpj">
+                    CNPJ <span className="text-xs text-muted-foreground">(obrigatório)</span>
+                  </Label>
+                  <Input
+                    id="add-fund-cnpj"
+                    data-testid="add-fund-cnpj"
+                    value={fundCnpj}
+                    onChange={(event) => setFundCnpj(event.target.value)}
+                    placeholder="00.000.000/0001-00"
+                    maxLength={18}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Formato: 00.000.000/0001-00
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-fund-tax-regime">Regime tributário</Label>
+                  <select
+                    id="add-fund-tax-regime"
+                    data-testid="add-fund-tax-regime"
+                    className={selectClass}
+                    value={fundTaxRegime}
+                    onChange={(event) =>
+                      setFundTaxRegime(event.target.value as typeof fundTaxRegime)
+                    }
+                  >
+                    {Object.entries(FUND_TAX_REGIME_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      data-testid="add-fund-come-cotas"
+                      checked={fundHasComeCotas}
+                      onChange={(event) => setFundHasComeCotas(event.target.checked)}
+                      className="rounded border-border"
+                    />
+                    <span>Possui come-cotas (antecipação semestral)</span>
+                  </label>
+                </div>
+              </div>
+
+              {errors.fund ? (
+                <p role="alert" className="text-xs text-negative">
+                  {errors.fund}
+                </p>
+              ) : null}
+            </div>
           ) : null}
 
           <DialogFooter>

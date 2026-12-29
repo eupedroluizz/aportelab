@@ -8,6 +8,7 @@ import type {
   FiiCvmDataset,
   MacroSnapshot,
   MarketQuote,
+  TesouroDiretoDataset,
 } from '@/lib/market/contracts';
 import type {
   B3CatalogAssetClass,
@@ -19,6 +20,7 @@ export const MACRO_SNAPSHOT_FILE = 'macro-br.json';
 export const FII_CVM_SNAPSHOT_FILE = 'fii-cvm.json';
 export const MARKET_SNAPSHOT_FILE = 'market-snapshot.json';
 export const B3_CATALOG_SNAPSHOT_FILE = 'b3-catalog.json';
+export const TESOURO_DIRETO_SNAPSHOT_FILE = 'tesouro-direto.json';
 
 export interface MarketSnapshotFile {
   generatedAt: string;
@@ -125,6 +127,25 @@ export async function fetchFiiCvmFromCdn(
         ? payload.generatedAt
         : new Date(0).toISOString(),
     records: payload.records as FiiCvmDataset['records'],
+  };
+}
+
+export async function fetchTesouroDiretoFromCdn(
+  fetchImpl: typeof fetch = fetch,
+): Promise<TesouroDiretoDataset | null> {
+  const payload = await fetchSnapshotJson(
+    TESOURO_DIRETO_SNAPSHOT_FILE,
+    fetchImpl,
+  );
+  if (!isRecord(payload) || !isRecord(payload.records)) {
+    return null;
+  }
+  return {
+    generatedAt:
+      typeof payload.generatedAt === 'string'
+        ? payload.generatedAt
+        : new Date(0).toISOString(),
+    records: payload.records as TesouroDiretoDataset['records'],
   };
 }
 

@@ -387,6 +387,21 @@ export function computeAssetPosition(
           }
           break;
         }
+        case 'COME_COTAS': {
+          if (factor.lte(ZERO) || factor.gt(ONE)) {
+            throw new RangeError(
+              `COME_COTAS factor for ${action.id} must be in (0, 1] (got ${action.factor}).`,
+            );
+          }
+          if (qty.gt(ZERO)) {
+            // Semi-annual fund withholding tax retains a fraction of quotas.
+            // fiscalCostBasis and netExternalCostBasis remain intact, raising
+            // residual averagePrice without realizing B3 DARF 6015 gain/loss.
+            qty = qty.times(factor);
+            averagePrice = fiscalCostBasis.div(qty);
+          }
+          break;
+        }
       }
     } else {
       // DIVIDEND

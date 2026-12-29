@@ -150,6 +150,31 @@ export interface FiiCvmDataset {
   records: Record<string, FiiCvmRecord>;
 }
 
+export interface TesouroDiretoRecord {
+  code: string;
+  title: string;
+  maturityDate: CivilDate;
+  buyPrice: DecimalString;
+  sellPrice: DecimalString;
+  buyRatePct: DecimalString;
+  sellRatePct: DecimalString;
+  referenceDate: CivilDate;
+  freshness: DataFreshnessMeta;
+}
+
+export interface TesouroDiretoDataset {
+  generatedAt: string;
+  records: Record<string, TesouroDiretoRecord>;
+}
+
+export interface FundCvmQuotaRecord {
+  cnpj: string;
+  quotaValue: DecimalString;
+  referenceDate: CivilDate;
+  netEquity?: DecimalString;
+  freshness: DataFreshnessMeta;
+}
+
 export interface BcbSeriesPoint {
   date: CivilDate;
   value: DecimalString;
@@ -160,6 +185,13 @@ export type MarketQuotesMap = Record<string, MarketQuote>;
 export interface MarketContext {
   quotes: MarketQuotesMap;
   fiiCvm?: Record<string, FiiCvmRecord>;
+  tesouroQuotes?: Record<string, TesouroDiretoRecord>;
+  fundQuotas?: Record<string, FundCvmQuotaRecord>;
   macro?: MacroSnapshot;
+  macroSeries?: {
+    cdiDaily?: BcbSeriesPoint[];
+    ipcaMonthly?: BcbSeriesPoint[];
+    ibovDaily?: BcbSeriesPoint[];
+  };
   asOfDate?: CivilDate;
 }

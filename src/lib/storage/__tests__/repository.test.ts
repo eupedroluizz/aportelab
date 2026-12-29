@@ -39,7 +39,7 @@ describe('local-first repository (Dexie)', () => {
       expect(loadedUser.source).toBe('created');
     }
     if (loadedDemo.status === 'ok') {
-      expect(loadedDemo.state.assets).toHaveLength(7);
+      expect(loadedDemo.state.assets).toHaveLength(9);
       expect(loadedDemo.state.portfolio.name).toBe(demoState.portfolio.name);
     }
 
@@ -171,7 +171,7 @@ describe('local-first repository (Dexie)', () => {
     expect(loaded.status).toBe('ok');
     if (loaded.status === 'ok') {
       expect(loaded.source).toBe('created');
-      expect(loaded.state.assets).toHaveLength(7);
+      expect(loaded.state.assets).toHaveLength(9);
       expect(loaded.state.orders.length).toBeGreaterThan(0);
     }
     demoRepo.dispose();

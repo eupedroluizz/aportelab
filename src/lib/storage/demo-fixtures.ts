@@ -17,9 +17,11 @@ import type {
 } from '@/lib/domain/types';
 import type {
   FiiCvmRecord,
+  FundCvmQuotaRecord,
   MacroSnapshot,
   MarketContext,
   MarketQuote,
+  TesouroDiretoRecord,
 } from '@/lib/market/contracts';
 
 const d = (value: string): DecimalString => value as DecimalString;
@@ -36,6 +38,8 @@ export const DEMO_TICKERS = [
   'SANE4',
   'GROW3',
   'TECH11',
+  'CDBDEMO',
+  'FIMDEMO',
 ] as const;
 
 export const DEMO_PORTFOLIO_NAME = 'Carteira Demo AporteLab';
@@ -197,6 +201,58 @@ export function createDemoPortfolioState(): PortfolioState {
         priorityOrder: 7,
         phaseGroup: 3,
         thesisNotes: 'Fictício: ETF de acumulação observado para o próximo ciclo.',
+      },
+      {
+        id: a('asset-cdbdemo'),
+        ticker: t('CDBDEMO'),
+        tickerHistory: [],
+        name: 'CDB 100% CDI Demo',
+        sector: 'Renda Fixa',
+        assetClass: 'FIXED_INCOME',
+        status: 'portfolio',
+        valuationProfile: 'GENERIC_DCA',
+        valuationRule: {
+          type: 'DCA_ONLY',
+          proximityBandPct: d('5'),
+        },
+        targetWeightPct: d('0'),
+        priorityOrder: 8,
+        phaseGroup: 1,
+        fixedIncomeSpec: {
+          subType: 'CDB',
+          indexer: 'CDI',
+          rateMode: 'PCT_CDI',
+          ratePct: d('100'),
+          issueDate: c('2025-06-02'),
+          maturityDate: c('2028-06-02'),
+          issuer: 'Banco Demo S.A.',
+          liquidity: 'DAILY',
+          isTaxExempt: false,
+        },
+        thesisNotes: 'Fictício: CDB pós-fixado de liquidez diária para demonstração de marcação na curva.',
+      },
+      {
+        id: a('asset-fimdemo'),
+        ticker: t('FIMDEMO'),
+        tickerHistory: [],
+        name: 'Fundo Multimercado Demo',
+        sector: 'Fundos',
+        assetClass: 'FUND',
+        status: 'portfolio',
+        valuationProfile: 'GENERIC_DCA',
+        valuationRule: {
+          type: 'DCA_ONLY',
+          proximityBandPct: d('5'),
+        },
+        targetWeightPct: d('0'),
+        priorityOrder: 9,
+        phaseGroup: 2,
+        fundSpec: {
+          cnpj: '00.000.000/0001-91',
+          fundTaxRegime: 'LONG_TERM',
+          hasComeCotas: true,
+        },
+        thesisNotes: 'Fictício: fundo multimercado com regime de come-cotas para demonstração.',
       },
     ],
     cashLedger: [
@@ -971,6 +1027,24 @@ export function createDemoMarketContext(): MarketContext {
       },
       freshness,
     },
+    CDBDEMO: {
+      ticker: t('CDBDEMO'),
+      name: 'CDB 100% CDI Demo',
+      currency: 'BRL',
+      price: d('1000.00'),
+      previousClose: d('1000.00'),
+      changePct: d('0.00'),
+      freshness,
+    },
+    FIMDEMO: {
+      ticker: t('FIMDEMO'),
+      name: 'Fundo Multimercado Demo',
+      currency: 'BRL',
+      price: d('11.45'),
+      previousClose: d('11.42'),
+      changePct: d('0.26'),
+      freshness,
+    },
   };
 
   const macro: MacroSnapshot = {
@@ -1064,9 +1138,35 @@ export function createDemoMarketContext(): MarketContext {
     },
   };
 
+  const tesouroQuotes: Record<string, TesouroDiretoRecord> = {
+    TESOURO_SELIC_2029: {
+      code: 'TESOURO_SELIC_2029',
+      title: 'Tesouro Selic 2029',
+      maturityDate: c('2029-03-01'),
+      buyPrice: d('16420.50'),
+      sellPrice: d('16405.20'),
+      buyRatePct: d('0.10'),
+      sellRatePct: d('0.11'),
+      referenceDate: c('2026-12-19'),
+      freshness,
+    },
+  };
+
+  const fundQuotas: Record<string, FundCvmQuotaRecord> = {
+    '00000000000191': {
+      cnpj: '00.000.000/0001-91',
+      quotaValue: d('11.450000'),
+      referenceDate: c('2026-12-18'),
+      netEquity: d('85000000.00'),
+      freshness,
+    },
+  };
+
   return {
     quotes,
     fiiCvm,
+    tesouroQuotes,
+    fundQuotas,
     macro,
     asOfDate: c('2026-12-19'),
   };

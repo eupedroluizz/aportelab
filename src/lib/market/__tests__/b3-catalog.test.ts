@@ -88,9 +88,14 @@ describe('Glossary domain contract', () => {
     'bens_e_direitos',
     'dividendo_50k_alerta',
     'irrf_fonte',
+    'marcacao_na_curva',
+    'tesouro_direto',
+    'come_cotas',
+    'importacao_b3',
+    'cnpj_fundo',
   ];
 
-  it('defines all 36 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 41 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 

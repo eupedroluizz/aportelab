@@ -800,4 +800,71 @@ describe('Position State Machine (Official Spec Tests #1–#7 + Properties)', ()
     expect(pos.netDividends12mPerShare.toFixed(2)).toBe('0.80');
     expect(pos.monthlyDividends12mPerShare[0]?.amountPerShare.toFixed(2)).toBe('0.80');
   });
+
+  it('v1.2b COME_COTAS reduces quota qty, preserves fiscalCostBasis intact, raises PM, and generates zero realizedPnL', () => {
+    const fundAsset = makeAsset('FIMDEMO', {
+      assetClass: 'FUND',
+      valuationProfile: 'GENERIC_DCA',
+      valuationRule: { type: 'DCA_ONLY' },
+      fundSpec: {
+        cnpj: '00.000.000/0001-91',
+        fundTaxRegime: 'LONG_TERM',
+        hasComeCotas: true,
+      },
+    });
+    const pos = computeAssetPosition({
+      asset: fundAsset,
+      orders: [
+        makeOrder('f1', fundAsset.id, '2026-01-10', 'BUY', '100', '10.00', '0.00'),
+      ],
+      corporateActions: [
+        {
+          id: 'cc-may',
+          assetId: fundAsset.id,
+          date: asCivilDate('2026-05-29'),
+          type: 'COME_COTAS',
+          factor: asDecimalString('0.985'),
+          note: 'Come-cotas maio/2026',
+        },
+        {
+          id: 'cc-nov',
+          assetId: fundAsset.id,
+          date: asCivilDate('2026-11-30'),
+          type: 'COME_COTAS',
+          factor: asDecimalString('0.99'),
+          note: 'Come-cotas nov/2026',
+        },
+      ],
+      dividends: [],
+      asOfDate: asCivilDate('2026-12-15'),
+    });
+
+    // 100 * 0.985 * 0.99 = 97.515 quotas (fractional quotas preserved, never floored)
+    expect(pos.qty.toFixed(3)).toBe('97.515');
+    // Fiscal and external cost basis remain strictly R$ 1000.00
+    expect(pos.fiscalCostBasis.toFixed(2)).toBe('1000.00');
+    expect(pos.netExternalCostBasis.toFixed(2)).toBe('1000.00');
+    // Residual PM increases: 1000 / 97.515 = 10.254832...
+    expect(pos.averagePrice.toFixed(4)).toBe('10.2548');
+    // No realized gain/loss in B3 DARF 6015
+    expect(pos.realizedPnL.equals(ZERO)).toBe(true);
+
+    // Invalid COME_COTAS factors (<= 0 or > 1) throw RangeError
+    expect(() =>
+      computeAssetPosition({
+        asset: fundAsset,
+        orders: [makeOrder('f1', fundAsset.id, '2026-01-10', 'BUY', '100', '10.00')],
+        corporateActions: [
+          {
+            id: 'cc-bad-high',
+            assetId: fundAsset.id,
+            date: asCivilDate('2026-05-29'),
+            type: 'COME_COTAS',
+            factor: asDecimalString('1.05'),
+          },
+        ],
+        dividends: [],
+      }),
+    ).toThrow(RangeError);
+  });
 });

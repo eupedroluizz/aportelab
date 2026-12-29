@@ -16,6 +16,7 @@ import YahooFinance from 'yahoo-finance2';
 import { MARKET_FETCH_TIMEOUT_MS } from '@/lib/domain/constants';
 import type {
   AssetHistorySeries,
+  BcbSeriesPoint,
   HistoryBar,
   HistoryDividendEvent,
   HistorySplitEvent,
@@ -488,4 +489,36 @@ export async function getYahooIndexIndicator(
       : {}),
     sparkline,
   };
+}
+
+/**
+ * Fetches daily close series for a supported Yahoo macro index (e.g. IBOV -> ^BVSP).
+ */
+export async function getYahooIndexHistory(
+  index: YahooMacroIndex,
+  range: HistoryRange = '1y',
+  options: YahooIndexIndicatorOptions = {},
+): Promise<BcbSeriesPoint[]> {
+  const now = options.now ?? new Date();
+  const isIfix = index === 'IFIX';
+  const symbol = isIfix
+    ? YAHOO_IFIX_PROXY_SYMBOL
+    : YAHOO_INDEX_SYMBOLS[index];
+  const days = HISTORY_RANGE_DAYS[range];
+  const period1 = new Date(now.getTime() - days * DAY_MS);
+
+  const result = await callYahooChart(symbol, {
+    period1,
+    period2: now,
+    interval: '1d',
+  });
+
+  const parsedBars = parseBars(result);
+  const byDate = new Map<CivilDate, DecimalString>();
+  for (const entry of parsedBars) {
+    byDate.set(entry.date, entry.bar.close);
+  }
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, value]) => ({ date, value }));
 }

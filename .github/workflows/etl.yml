@@ -62,6 +62,10 @@ jobs:
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
         run: npx tsx scripts/etl/fetch-b3-catalog.ts
 
+      - name: Fetch Tesouro Direto snapshot (Tesouro Transparente CSV)
+        continue-on-error: true
+        run: npx tsx scripts/etl/fetch-tesouro-direto.ts
+
       - name: Guard — verify at least one valid JSON snapshot exists
         run: |
           node -e '
@@ -106,6 +110,7 @@ jobs:
           - `fii-cvm.json` — CVM FII monthly equity per share mapped by CNPJ
           - `market-snapshot.json` — Plan C quote fallback snapshot
           - `b3-catalog.json` — B3 autocomplete catalog (~300+ Stocks, FIIs, ETFs, BDRs)
+          - `tesouro-direto.json` — Tesouro Direto daily buy/sell prices & rates (Tesouro Transparente)
           EOF
           git add ./*.json README.md
           git commit -m "chore(data): refresh market snapshots [skip ci]"

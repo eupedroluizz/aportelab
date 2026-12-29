@@ -8,6 +8,7 @@ import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { MoneyValue } from '@/components/shared/MoneyValue';
 import { Button } from '@/components/ui/button';
 import { SettingsPanel } from '@/components/transactions/SettingsPanel';
+import { FileUp } from 'lucide-react';
 import {
   CorporateActionForm,
   CorporateActionList,
@@ -18,13 +19,14 @@ import {
   type TransactionKind,
 } from '@/components/transactions/TransactionForm';
 import { TransactionList } from '@/components/transactions/TransactionList';
+import { B3ImportPanel } from '@/components/transactions/B3ImportPanel';
 import { cashBalanceOfLedger } from '@/components/transactions/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-type PageTab = 'transactions' | 'corporate' | 'settings';
+type PageTab = 'transactions' | 'corporate' | 'settings' | 'import';
 
 function parseLancamentosTab(value: string | null): PageTab {
-  if (value === 'corporate' || value === 'settings') return value;
+  if (value === 'corporate' || value === 'settings' || value === 'import') return value;
   return 'transactions';
 }
 
@@ -205,6 +207,10 @@ function LancamentosContent() {
             <ArrowLeftRight className="mr-1.5 h-4 w-4" />
             Eventos Corporativos
           </TabsTrigger>
+          <TabsTrigger value="import" data-testid="tab-import">
+            <FileUp className="mr-1.5 h-4 w-4" />
+            Importar B3
+          </TabsTrigger>
           <TabsTrigger value="settings" data-testid="tab-settings">
             <Settings2 className="mr-1.5 h-4 w-4" />
             Configurações &amp; Backup
@@ -227,6 +233,20 @@ function LancamentosContent() {
             />
           ) : null}
           <TransactionList onEdit={openEditForm} onNew={openNewForm} />
+        </TabsContent>
+
+        <TabsContent
+          value="import"
+          id="panel-import"
+          data-testid="panel-import"
+          className="space-y-4"
+        >
+          <B3ImportPanel open={true} onOpenChange={(open) => {
+            if (!open) {
+              // Reset to transactions tab when closing the import panel
+              handleTabChange('transactions');
+            }
+          }} />
         </TabsContent>
 
         <TabsContent

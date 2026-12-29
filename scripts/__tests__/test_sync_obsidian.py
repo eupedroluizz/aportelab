@@ -449,6 +449,112 @@ class TestSyncObsidian(unittest.TestCase):
         self.assertIn("**Cofrinhos pessoais:** 1", md)
         self.assertIn("**Cofrinhos de caixa de investimentos:** 1", md)
 
+    # --- Tests for v1.2b FIXED_INCOME / FUND assets (normal & --zen) ---
+
+    def _make_v4_envelope_with_fi_and_fund(self) -> dict:
+        payload = {
+            "portfolio": {
+                "id": "demo-portfolio",
+                "name": "Carteira v1.2b",
+                "goalMode": "percentage",
+                "toleranceBandPct": "3",
+                "currency": "BRL",
+            },
+            "assets": [
+                {
+                    "id": "asset-cdbdemo",
+                    "ticker": "CDBDEMO",
+                    "name": "CDB 100% CDI Demo",
+                    "status": "portfolio",
+                    "targetWeightPct": "10",
+                    "assetClass": "FIXED_INCOME",
+                    "fixedIncomeSpec": {
+                        "subType": "CDB",
+                        "indexer": "CDI",
+                        "rateMode": "PCT_CDI",
+                        "ratePct": "100",
+                        "maturityDate": "2028-06-02",
+                        "issueDate": "2025-06-02",
+                        "issuer": "Banco Demo S.A.",
+                        "liquidity": "DAILY",
+                        "isTaxExempt": False,
+                    },
+                },
+                {
+                    "id": "asset-fimdemo",
+                    "ticker": "FIMDEMO",
+                    "name": "Fundo Multimercado Demo",
+                    "status": "portfolio",
+                    "targetWeightPct": "0",
+                    "assetClass": "FUND",
+                    "fundSpec": {
+                        "cnpj": "00.000.000/0001-91",
+                        "fundTaxRegime": "LONG_TERM",
+                        "hasComeCotas": True,
+                    },
+                },
+            ],
+            "orders": [
+                {
+                    "id": "ord-1",
+                    "assetId": "asset-cdbdemo",
+                    "date": "2026-01-12",
+                    "side": "BUY",
+                    "qty": "50",
+                    "unitPrice": "100.00",
+                    "fees": "0.00",
+                },
+            ],
+        }
+        return {
+            "schemaVersion": 4,
+            "app": "aportelab",
+            "exportedAt": "2026-12-28T10:00:00Z",
+            "checksumSha256": compute_canonical_sha256(payload),
+            "payload": payload,
+        }
+
+    def test_generate_markdown_fixed_income_normal_mode(self):
+        envelope = self._make_v4_envelope_with_fi_and_fund()
+        md = generate_markdown(envelope, zen_mode=False)
+        self.assertIn("Subtipo: CDB", md)
+        self.assertIn("Indexador/taxa: 100% CDI", md)
+        self.assertIn("Vencimento: 2028-06-02", md)
+        self.assertIn("Quantidade: 50", md)
+
+    def test_generate_markdown_fund_normal_mode(self):
+        envelope = self._make_v4_envelope_with_fi_and_fund()
+        md = generate_markdown(envelope, zen_mode=False)
+        # CNPJ must be masked, never full
+        self.assertIn("CNPJ: 00.***.***/****-91", md)
+        self.assertNotIn("00.000.000/0001-91", md)
+        self.assertIn("Regime: Longo Prazo (LONG_TERM)", md)
+        self.assertIn("Come-Cotas: Sim", md)
+
+    def test_generate_markdown_fixed_income_zen_mode_no_monetary_leak(self):
+        envelope = self._make_v4_envelope_with_fi_and_fund()
+        md = generate_markdown(envelope, zen_mode=True)
+        # FIXED_INCOME spec details are informational and safe in zen mode
+        self.assertIn("Subtipo: CDB", md)
+        self.assertIn("Indexador/taxa: 100% CDI", md)
+        self.assertIn("Vencimento: 2028-06-02", md)
+        # No absolute monetary values or owned quantities in zen mode
+        self.assertNotIn("R$", md)
+        self.assertNotIn("Quantidade:", md)
+        self.assertNotIn("100.00", md)
+        self.assertNotIn("50", md)
+
+    def test_generate_markdown_fund_zen_mode_no_monetary_leak(self):
+        envelope = self._make_v4_envelope_with_fi_and_fund()
+        md = generate_markdown(envelope, zen_mode=True)
+        # FUND spec details are informational and safe in zen mode
+        self.assertIn("CNPJ: 00.***.***/****-91", md)
+        self.assertNotIn("00.000.000", md)
+        self.assertIn("Regime: Longo Prazo (LONG_TERM)", md)
+        self.assertIn("Come-Cotas: Sim", md)
+        self.assertNotIn("R$", md)
+        self.assertNotIn("Quantidade:", md)
+
     # --- Integration-style CLI tests ---
 
     def test_cli_dry_run_default_and_idempotent_apply(self):
