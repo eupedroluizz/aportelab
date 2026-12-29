@@ -558,6 +558,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
   // Variável (Bazin/Graham/P/VP/Magic Number, proventos e histórico de preços).
   const isFixedIncomeOrFund =
     asset.assetClass === 'FIXED_INCOME' || asset.assetClass === 'FUND';
+  const assetIsUsd = snapshot.currency === 'USD' || isInternational;
 
   const fixedIncomeValuation: FixedIncomeValuationResult | null =
     asset.assetClass === 'FIXED_INCOME' && asset.fixedIncomeSpec
@@ -652,15 +653,13 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
               {isInternational ? (
                 <>
                   <p className="text-xs font-medium text-muted-foreground">
-                    Preço unitário (US$) ·
+                    Preço unitário (US$) · Câmbio:{' '}
                     <span className="text-xs text-muted-foreground">
-                      Câmbio:{' '}
                       <MoneyValue
                         value={snapshot.fxRateUsed ?? null}
                         kind="plain"
-                        sensitive={false}
                         maximumFractionDigits={4}
-                      />
+                      />{' '}
                       BRL
                     </span>
                   </p>
@@ -834,7 +833,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           <AssetKpiCard
             testId="asset-kpi-goal"
             title={
-              isFixedIncomeOrFund
+              isFixedIncomeOrFund || isCrypto || isInternational
                 ? 'Progresso p/ Meta'
                 : 'Progresso p/ Meta / Magic Number'
             }
@@ -1455,7 +1454,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
 
       {/* O painel agrega os Overrides Manuais de Renda Variável
           (LPA/VPA/DPA/Teto), inaplicáveis a Renda Fixa e Fundos. */}
-      {!isFixedIncomeOrFund ? (
+      {!isFixedIncomeOrFund && !isCrypto && !isInternational ? (
         <AssetEditPanel
           key={`${asset.id}:${asset.thesisNotes ?? ''}:${asset.manualOverrides?.updatedAt ?? ''}`}
           asset={asset}
@@ -1709,10 +1708,18 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                       <MoneyValue value={order.qty} kind="quantity" />
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <MoneyValue value={order.unitPrice} kind="currency" />
+                      <MoneyValue
+                        value={order.unitPrice}
+                        kind="currency"
+                        currency={order.currency === 'USD' || assetIsUsd ? 'USD' : 'BRL'}
+                      />
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <MoneyValue value={order.fees} kind="currency" />
+                      <MoneyValue
+                        value={order.fees}
+                        kind="currency"
+                        currency={order.currency === 'USD' || assetIsUsd ? 'USD' : 'BRL'}
+                      />
                     </td>
                     <td className="px-3 py-2 text-right">
                       {order.isEstimatedPrice ? (
@@ -1773,16 +1780,25 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                       {DIVIDEND_TYPE_LABELS[dividend.type] ?? dividend.type}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <MoneyValue value={dividend.grossAmount} kind="currency" />
+                      <MoneyValue
+                        value={dividend.grossAmount}
+                        kind="currency"
+                        currency={dividend.currency === 'USD' || assetIsUsd ? 'USD' : 'BRL'}
+                      />
                     </td>
                     <td className="px-3 py-2 text-right">
                       <MoneyValue
                         value={dividend.withholdingTax}
                         kind="currency"
+                        currency={dividend.currency === 'USD' || assetIsUsd ? 'USD' : 'BRL'}
                       />
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <MoneyValue value={dividend.netAmount} kind="currency" />
+                      <MoneyValue
+                        value={dividend.netAmount}
+                        kind="currency"
+                        currency={dividend.currency === 'USD' || assetIsUsd ? 'USD' : 'BRL'}
+                      />
                     </td>
                   </tr>
                 ))}

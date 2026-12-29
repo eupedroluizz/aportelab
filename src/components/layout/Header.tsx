@@ -189,7 +189,7 @@ export function Header({
           <span
             data-testid="portfolio-name-badge"
             title={displayPortfolioName}
-            className="inline-flex min-w-[96px] max-w-[140px] items-center rounded-full border border-border-subtle bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground sm:max-w-[200px] md:max-w-[260px] overflow-hidden"
+            className="hidden min-w-0 max-w-[110px] items-center overflow-hidden rounded-full border border-border-subtle bg-muted/70 px-2 py-0.5 text-xs font-medium text-foreground min-[420px]:inline-flex sm:max-w-[200px] md:max-w-[260px]"
           >
             <span className="truncate">{displayPortfolioName}</span>
           </span>
@@ -200,7 +200,7 @@ export function Header({
         </span>
       </div>
 
-      <div className="ml-auto flex items-center gap-0.5 md:gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-0.5 md:gap-1">
         {actions}
 
         <AddAssetDialog

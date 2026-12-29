@@ -1319,7 +1319,11 @@ function TransactionFormContent({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
-                  <Label htmlFor="order-fees">Custos e emolumentos (R$)</Label>
+                  <Label htmlFor="order-fees">
+                    {isOrderUsdOrInternational
+                      ? 'Custos e emolumentos (US$)'
+                      : 'Custos e emolumentos (R$)'}
+                  </Label>
                   <GlossaryHelp termKey="emolumentos" />
                 </div>
                 <Input
@@ -1566,7 +1570,9 @@ function TransactionFormContent({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="dividend-gross">Valor bruto (R$)</Label>
+                <Label htmlFor="dividend-gross">
+                  {isDividendUsdOrInternational ? 'Valor bruto (US$)' : 'Valor bruto (R$)'}
+                </Label>
                 <Input
                   id="dividend-gross"
                   data-testid="dividend-gross-input"
@@ -1615,7 +1621,7 @@ function TransactionFormContent({
                 {isDividendUsdOrInternational ? (
                   <p className="text-[11px] text-muted-foreground">
                     Retenção na fonte de 30% sobre dividendos pagos por
-                    empresas dos EUA (under US withholding rules), aplicada
+                    empresas dos EUA (retenção padrão na fonte nos EUA), aplicada
                     antes do valor líquido ser creditado. Valor editável.
                   </p>
                 ) : null}
@@ -1703,19 +1709,28 @@ function TransactionFormContent({
                 <div>
                   <dt className="text-xs text-muted-foreground">Bruto</dt>
                   <dd>
-                    <MoneyValue value={normalizedGrossForSummary} />
+                    <MoneyValue
+                      value={normalizedGrossForSummary}
+                      currency={isDividendUsdOrInternational ? 'USD' : 'BRL'}
+                    />
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">IRRF</dt>
                   <dd>
-                    <MoneyValue value={normalizedWithholdingForSummary} />
+                    <MoneyValue
+                      value={normalizedWithholdingForSummary}
+                      currency={isDividendUsdOrInternational ? 'USD' : 'BRL'}
+                    />
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Líquido</dt>
                   <dd>
-                    <MoneyValue value={effectiveNet || '0'} />
+                    <MoneyValue
+                      value={effectiveNet || '0'}
+                      currency={isDividendUsdOrInternational ? 'USD' : 'BRL'}
+                    />
                   </dd>
                 </div>
                 <div>
