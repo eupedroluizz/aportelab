@@ -154,12 +154,14 @@ export interface LinkedOrderLedgerParams {
   qty: Decimal;
   unitPrice: Decimal;
   fees: Decimal;
+  fxRateToBrl?: Decimal;
   note?: string;
 }
 
 /**
  * Replaces (or creates) the cash ledger entry linked to an order. Buys debit
  * qty * unitPrice + fees; sells credit qty * unitPrice - fees.
+ * Multiplies by `fxRateToBrl` when provided so the BRL cash ledger stays accurate.
  */
 export function syncOrderCashEntry(
   state: PortfolioState,
@@ -169,9 +171,15 @@ export function syncOrderCashEntry(
     (entry) => entry.orderId === params.orderId,
   );
   const existing = existingIndex >= 0 ? state.cashLedger[existingIndex] : undefined;
+  const fxFactor =
+    params.fxRateToBrl && params.fxRateToBrl.gt(0)
+      ? params.fxRateToBrl
+      : new Decimal(1);
   const gross = params.qty.times(params.unitPrice);
   const isSell = params.side === 'SELL';
-  const amount = isSell ? gross.minus(params.fees) : gross.plus(params.fees);
+  const amount = (isSell ? gross.minus(params.fees) : gross.plus(params.fees)).times(
+    fxFactor,
+  );
   const rounded = amount.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 
   if (!rounded.gt(0)) {
@@ -210,6 +218,7 @@ export interface LinkedDividendLedgerParams {
   dividendId: string;
   payDate: string;
   netAmount: Decimal;
+  fxRateToBrl?: Decimal;
 }
 
 /**
@@ -223,7 +232,13 @@ export function syncDividendCashEntry(
     (entry) => entry.dividendId === params.dividendId,
   );
   const existing = existingIndex >= 0 ? state.cashLedger[existingIndex] : undefined;
-  const rounded = params.netAmount.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const fxFactor =
+    params.fxRateToBrl && params.fxRateToBrl.gt(0)
+      ? params.fxRateToBrl
+      : new Decimal(1);
+  const rounded = params.netAmount
+    .times(fxFactor)
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 
   if (!rounded.gt(0)) {
     if (existingIndex >= 0) state.cashLedger.splice(existingIndex, 1);

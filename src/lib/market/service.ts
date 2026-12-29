@@ -576,9 +576,10 @@ export async function getQuote(
   const now = options.now ?? new Date();
 
   if (market === 'US') {
+    const quoteCacheKey = `US:${normalized}`;
     try {
       const quote = await getYahooQuoteUs(normalized, { now });
-      lastQuotes.set(normalized, quote);
+      lastQuotes.set(quoteCacheKey, quote);
       return quote;
     } catch (error) {
       logStructured('warn', 'market.quote.yahoo_us_failed', {
@@ -592,11 +593,12 @@ export async function getQuote(
   }
 
   if (market === 'CRYPTO') {
+    const quoteCacheKey = `CRYPTO:${normalized}`;
     const quote =
       (await getCoinGeckoQuote(normalized, 'BRL', { fetchImpl, now })) ??
       (await getYahooCryptoFallbackQuote(normalized, 'BRL', { now }));
     if (quote) {
-      lastQuotes.set(normalized, quote);
+      lastQuotes.set(quoteCacheKey, quote);
       return quote;
     }
     throw new MarketDataUnavailableError(
@@ -733,7 +735,7 @@ export async function getAssetHistory(
   }
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? new Date();
-  const cacheKey = `${normalized}:${range}`;
+  const cacheKey = `${market}:${normalized}:${range}`;
 
   if (market === 'US') {
     try {

@@ -65,6 +65,7 @@ export async function GET(
     const startDate = shiftCivilDate(endDate, -HISTORY_RANGE_DAYS[range]);
     let points: BcbSeriesPoint[] = [];
     let label = '';
+    let source: 'LIVE_YAHOO' | 'CACHE_EDGE' = 'CACHE_EDGE';
 
     if (series === 'cdi') {
       points = await fetchBcbSeries({
@@ -95,6 +96,7 @@ export async function GET(
       try {
         points = await getYahooIndexHistory('USDBRL', range, { now });
         label = 'Yahoo Finance (BRL=X diário)';
+        source = 'LIVE_YAHOO';
       } catch {
         const ptaxPoints = await fetchBcbSeries({
           series: '1',
@@ -106,10 +108,12 @@ export async function GET(
           (point) => point.date >= startDate && point.date <= endDate,
         );
         label = 'BCB SGS 1 (PTAX diário)';
+        source = 'CACHE_EDGE';
       }
     } else {
       points = await getYahooIndexHistory('IBOV', range, { now });
       label = 'Yahoo Finance (^BVSP diário)';
+      source = 'LIVE_YAHOO';
     }
 
     if (points.length === 0) {
@@ -142,7 +146,7 @@ export async function GET(
         range,
         points,
         freshness: {
-          source: series === 'ibov' || series === 'usdbrl' ? 'LIVE_YAHOO' : 'CACHE_EDGE',
+          source,
           fetchedAt: now.toISOString(),
           referenceDate: latest?.date ?? endDate,
           isStale: false,

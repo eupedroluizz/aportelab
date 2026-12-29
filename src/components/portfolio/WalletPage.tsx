@@ -1265,32 +1265,23 @@ export function WalletPage() {
                       className="font-medium text-foreground"
                     />
                   </td>
-                  {snapshot.currency === 'USD' || snapshot.assetClass === 'INTERNATIONAL' ? (
+                  {visibleRows.some(
+                    (row) =>
+                      row.snapshot.currency === 'USD' ||
+                      row.snapshot.assetClass === 'INTERNATIONAL',
+                  ) ? (
                     <td className="px-3 py-2.5 text-right">
-                      <div className="flex flex-col gap-0.5">
-                        <div>
-                          <MoneyValue
-                            value={snapshot.nativeCurrentValue ?? snapshot.marketValue}
-                            currency="USD"
-                            kind="currency"
-                            sensitive={false}
-                            className="text-[11px] font-medium text-foreground"
-                          />
-                          <span className="text-[10px] text-muted-foreground">
-                            US$
-                          </span>
-                        </div>
-                        <div>
-                          <MoneyValue
-                            value={snapshot.marketValue}
-                            kind="currency"
-                            className="text-[11px] font-medium text-foreground"
-                          />
-                          <span className="text-[10px] text-muted-foreground">
-                            R$
-                          </span>
-                        </div>
-                      </div>
+                      {snapshot.currency === 'USD' ||
+                      snapshot.assetClass === 'INTERNATIONAL' ? (
+                        <MoneyValue
+                          value={snapshot.nativeCurrentValue}
+                          currency="USD"
+                          kind="currency"
+                          className="text-xs font-medium text-foreground"
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
                     </td>
                   ) : null}
                   {showColumn('averagePrice') ? (

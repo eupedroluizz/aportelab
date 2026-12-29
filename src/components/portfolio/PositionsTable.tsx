@@ -536,14 +536,23 @@ export function PositionsTable({
                     <td className="px-3 py-2.5 text-right">
                       <MoneyValue value={position.marketValue} kind="currency" />
                     </td>
-                    {position.currency === 'USD' || position.assetClass === 'INTERNATIONAL' ? (
+                    {positions.some(
+                      (p) =>
+                        p.currency === 'USD' ||
+                        p.assetClass === 'INTERNATIONAL',
+                    ) ? (
                       <td className="px-3 py-2.5 text-right">
-                        <MoneyValue
-                          value={position.nativeCurrentValue ?? position.marketValue}
-                          currency="USD"
-                          kind="currency"
-                          className="font-medium text-foreground"
-                        />
+                        {position.currency === 'USD' ||
+                        position.assetClass === 'INTERNATIONAL' ? (
+                          <MoneyValue
+                            value={position.nativeCurrentValue}
+                            currency="USD"
+                            kind="currency"
+                            className="font-medium text-foreground"
+                          />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </td>
                     ) : null}
                     <td className="px-3 py-2.5 text-right">

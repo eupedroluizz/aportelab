@@ -414,12 +414,12 @@ describe('USD -> BRL conversion in evaluator.ts', () => {
     const result = evaluatePortfolio(state, market, AS_OF);
     const pos = result.positions.find((p) => p.ticker === 'VOO')!;
 
-    // No factual rate -> defensive factor 1, currentPrice stays at native 110.00
+    // No factual rate -> safe fallback to BRL fiscalCostBasis (never mix raw USD into BRL)
     expect(pos.fxRateUsed).toBeNull();
-    expect(pos.currentPrice).toBe('110.00');
-    expect(pos.marketValue).toBe('1100.00');
+    expect(pos.currentPrice).toBeNull();
+    expect(pos.marketValue).toBe('1000.00');
     expect(pos.nativePrice).toBe('110.00');
-    expect(pos.nativeCurrentValue).toBe('1100.00');
+    expect(pos.nativeCurrentValue).toBeNull();
   });
 });
 

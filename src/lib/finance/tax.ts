@@ -645,7 +645,7 @@ export function computeMonthlyTaxSummaries(
         for (const b of dayBuys) {
           const q = D(b.qty);
           const fxRate =
-            b.currency === 'USD' && b.fxRateToBrl
+            (b.currency === 'USD' || asset.currency === 'USD') && b.fxRateToBrl
               ? D(b.fxRateToBrl)
               : ONE;
           totalBuyQty = totalBuyQty.plus(q);
@@ -660,7 +660,7 @@ export function computeMonthlyTaxSummaries(
         for (const s of daySells) {
           const q = D(s.qty);
           const fxRate =
-            s.currency === 'USD' && s.fxRateToBrl
+            (s.currency === 'USD' || asset.currency === 'USD') && s.fxRateToBrl
               ? D(s.fxRateToBrl)
               : ONE;
           totalSellQty = totalSellQty.plus(q);
@@ -729,7 +729,7 @@ export function computeMonthlyTaxSummaries(
         for (const b of dayBuys) {
           const q = D(b.qty);
           const fxRate =
-            b.currency === 'USD' && b.fxRateToBrl
+            (b.currency === 'USD' || asset.currency === 'USD') && b.fxRateToBrl
               ? D(b.fxRateToBrl)
               : ONE;
           const totalCost = q.times(D(b.unitPrice)).plus(D(b.fees)).times(fxRate);
@@ -741,7 +741,7 @@ export function computeMonthlyTaxSummaries(
         for (const s of daySells) {
           const q = D(s.qty);
           const fxRate =
-            s.currency === 'USD' && s.fxRateToBrl
+            (s.currency === 'USD' || asset.currency === 'USD') && s.fxRateToBrl
               ? D(s.fxRateToBrl)
               : ONE;
           const gross = q.times(D(s.unitPrice)).times(fxRate);
@@ -1049,7 +1049,9 @@ export function evaluateDividendTaxAlerts(
 
     foreignWithholdingTotal = foreignWithholdingTotal.plus(
       D(d.foreignWithholdingTax ?? '0').times(
-        d.currency === 'USD' && d.fxRateToBrl ? D(d.fxRateToBrl) : ONE,
+        (d.currency === 'USD' || asset?.currency === 'USD') && d.fxRateToBrl
+          ? D(d.fxRateToBrl)
+          : ONE,
       ),
     );
 

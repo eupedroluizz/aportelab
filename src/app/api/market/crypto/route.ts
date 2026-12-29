@@ -9,7 +9,6 @@
  */
 
 import { NextResponse } from 'next/server';
-import { GLOBAL_TICKER_REGEX, MAX_BATCH_QUOTES_TICKERS } from '@/lib/domain/constants';
 import { TickerSymbolSchema } from '@/lib/domain/schemas';
 import { getCoinGeckoQuote, getYahooCryptoFallbackQuote } from '@/lib/market/providers/coingecko';
 import { z } from 'zod';
@@ -87,17 +86,25 @@ export async function GET(request: Request): Promise<Response> {
 
     const sorted = Array.from(unique).sort((a, b) => a.localeCompare(b));
 
-    // Fetch quotes: CoinGecko first, then Yahoo fallback.
+    // Fetch quotes concurrently: CoinGecko first, then Yahoo fallback.
     const quotes: Record<string, unknown> = {};
     const missing: string[] = [];
 
-    for (const symbol of sorted) {
-      let quote = await getCoinGeckoQuote(symbol, currency);
-      if (!quote) {
-        quote = await getYahooCryptoFallbackQuote(symbol, currency);
-      }
-      if (quote) {
-        quotes[symbol] = quote;
+    const settled = await Promise.allSettled(
+      sorted.map(async (symbol) => {
+        let quote = await getCoinGeckoQuote(symbol, currency);
+        if (!quote) {
+          quote = await getYahooCryptoFallbackQuote(symbol, currency);
+        }
+        return { symbol, quote };
+      }),
+    );
+
+    for (let i = 0; i < sorted.length; i += 1) {
+      const symbol = sorted[i]!;
+      const result = settled[i];
+      if (result?.status === 'fulfilled' && result.value.quote) {
+        quotes[symbol] = result.value.quote;
       } else {
         missing.push(symbol);
       }

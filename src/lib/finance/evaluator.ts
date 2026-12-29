@@ -310,7 +310,7 @@ export function evaluatePortfolio(
     let currentPrice: Decimal | null = null;
     let marketValue: Decimal = ZERO;
     let nativePrice: Decimal | null = null;
-    let nativeCurrentValue: Decimal = ZERO;
+    let nativeCurrentValue: Decimal | null = null;
     let fxRateUsed: Decimal | null = null;
 
     if (asset.assetClass === 'FIXED_INCOME' && asset.fixedIncomeSpec) {
@@ -381,9 +381,11 @@ export function evaluatePortfolio(
             currentPrice = quotePrice.times(fxRate);
             marketValue = pos.qty.times(currentPrice);
           } else {
-            // Defensive factor 1: never invent an fx rate.
-            currentPrice = quotePrice;
-            marketValue = nativeCurrentValue;
+            // No factual FX rate available: fall back safely to BRL cost basis
+            // rather than mixing raw USD into BRL totals.
+            currentPrice = null;
+            marketValue = pos.fiscalCostBasis;
+            nativeCurrentValue = null;
           }
         } else {
           currentPrice = quotePrice;
@@ -393,7 +395,7 @@ export function evaluatePortfolio(
       } else {
         currentPrice = null;
         marketValue = pos.fiscalCostBasis;
-        nativeCurrentValue = marketValue;
+        nativeCurrentValue = isUsdAsset ? null : marketValue;
       }
     }
 
@@ -583,6 +585,14 @@ export function evaluatePortfolio(
       });
     }
 
+    const formatUnitPrice = (price: Decimal | null) => {
+      if (price === null) return null;
+      if (asset.assetClass === 'CRYPTO' && price.abs().lt(D('1'))) {
+        return toDecimalString(roundDecimal(price, 8));
+      }
+      return roundMoney(price);
+    };
+
     const snapshot: PositionSnapshot = {
       assetId: asset.id,
       ticker: pos.activeTicker,
@@ -592,13 +602,13 @@ export function evaluatePortfolio(
       averagePrice: roundMoney(pos.averagePrice),
       fiscalCostBasis: roundMoney(pos.fiscalCostBasis),
       netExternalCostBasis: roundMoney(pos.netExternalCostBasis),
-      currentPrice: currentPrice !== null ? roundMoney(currentPrice) : null,
+      currentPrice: formatUnitPrice(currentPrice),
       marketValue: roundMoney(marketValue),
       currency:
         asset.currency ?? (quote?.currency === 'USD' ? 'USD' : 'BRL'),
-      nativePrice:
-        nativePrice !== null ? roundMoney(nativePrice) : null,
-      nativeCurrentValue: roundMoney(nativeCurrentValue),
+      nativePrice: formatUnitPrice(nativePrice),
+      nativeCurrentValue:
+        nativeCurrentValue !== null ? roundMoney(nativeCurrentValue) : null,
       fxRateUsed: fxRateUsed !== null ? toDecimalString(fxRateUsed) : null,
       unrealizedPnL: roundMoney(returns.unrealizedPnL),
       unrealizedPnLPct:

@@ -149,6 +149,7 @@ interface InitialFormValues {
   payDate: string;
   grossAmount: string;
   withholdingTax: string;
+  dividendFxRateToBrl: string;
   dividendNote: string;
   cashType: ManualCashType;
   cashDate: string;
@@ -184,6 +185,7 @@ function buildInitialFormValues(
     payDate: localCivilDate(),
     grossAmount: '',
     withholdingTax: '0',
+    dividendFxRateToBrl: '',
     dividendNote: '',
     cashType: 'DEPOSIT',
     cashDate: localCivilDate(),
@@ -223,6 +225,7 @@ function buildInitialFormValues(
       values.payDate = dividend.payDate;
       values.grossAmount = dividend.grossAmount;
       values.withholdingTax = dividend.withholdingTax;
+      values.dividendFxRateToBrl = dividend.fxRateToBrl ?? '';
       values.dividendNote = dividend.note ?? '';
     }
   }
@@ -305,6 +308,9 @@ function TransactionFormContent({
   const [payDate, setPayDate] = React.useState(initial.payDate);
   const [grossAmount, setGrossAmount] = React.useState(initial.grossAmount);
   const [withholdingTax, setWithholdingTax] = React.useState(initial.withholdingTax);
+  const [dividendFxRateToBrl, setDividendFxRateToBrl] = React.useState(
+    initial.dividendFxRateToBrl,
+  );
   const [dividendNote, setDividendNote] = React.useState(initial.dividendNote);
 
   // Cash ledger fields
@@ -598,6 +604,16 @@ function TransactionFormContent({
       }
     }
 
+    let parsedOrderFxRate: Decimal | undefined;
+    if (isOrderUsdOrInternational && fxRateToBrl.trim().length > 0) {
+      const parsed = parseDecimalInput(fxRateToBrl);
+      if (!parsed || !parsed.gt(0)) {
+        setError('Informe um câmbio USD/BRL válido e maior que zero.');
+        return null;
+      }
+      parsedOrderFxRate = parsed;
+    }
+
     const note = orderNote.trim();
     if (existingOrder) {
       existingOrder.assetId = assetId;
@@ -612,10 +628,11 @@ function TransactionFormContent({
       existingOrder.fundedBy = resolveFundingSource();
       if (isOrderUsdOrInternational) {
         existingOrder.currency = orderAssetCurrency;
-        existingOrder.fxRateToBrl =
-          fxRateToBrl.trim().length > 0
-            ? asDecimalString(fxRateToBrl)
-            : undefined;
+        if (parsedOrderFxRate) {
+          existingOrder.fxRateToBrl = asDecimalString(parsedOrderFxRate.toFixed());
+        } else {
+          delete existingOrder.fxRateToBrl;
+        }
       } else {
         delete existingOrder.currency;
         delete existingOrder.fxRateToBrl;
@@ -639,10 +656,9 @@ function TransactionFormContent({
         ...(isOrderUsdOrInternational
           ? {
               currency: orderAssetCurrency,
-              fxRateToBrl:
-                fxRateToBrl.trim().length > 0
-                  ? asDecimalString(fxRateToBrl)
-                  : undefined,
+              ...(parsedOrderFxRate
+                ? { fxRateToBrl: asDecimalString(parsedOrderFxRate.toFixed()) }
+                : {}),
             }
           : {}),
         sequence: draft.orders.length + 1,
@@ -657,6 +673,7 @@ function TransactionFormContent({
       qty: validated.qtyDecimal,
       unitPrice: validated.unitPriceDecimal,
       fees: validated.feesDecimal,
+      ...(parsedOrderFxRate ? { fxRateToBrl: parsedOrderFxRate } : {}),
       note: note || undefined,
     });
 
@@ -749,6 +766,16 @@ function TransactionFormContent({
     const netStr = moneyToInput(net);
     const taxRateStr = asDecimalString(taxRate);
 
+    let parsedDividendFxRate: Decimal | undefined;
+    if (isDividendUsdOrInternational && dividendFxRateToBrl.trim().length > 0) {
+      const parsed = parseDecimalInput(dividendFxRateToBrl);
+      if (!parsed || !parsed.gt(0)) {
+        setError('Informe um câmbio USD/BRL válido e maior que zero.');
+        return null;
+      }
+      parsedDividendFxRate = parsed;
+    }
+
     if (existing) {
       existing.assetId = dividendAssetId as typeof existing.assetId;
       existing.type = dividendType;
@@ -760,6 +787,11 @@ function TransactionFormContent({
       if (isDividendUsdOrInternational) {
         existing.currency = dividendAssetCurrency as AssetCurrency;
         existing.foreignWithholdingTax = asDecimalString(withholdingStr);
+        if (parsedDividendFxRate) {
+          existing.fxRateToBrl = asDecimalString(parsedDividendFxRate.toFixed());
+        } else {
+          delete existing.fxRateToBrl;
+        }
       } else {
         delete existing.currency;
         delete existing.fxRateToBrl;
@@ -788,10 +820,13 @@ function TransactionFormContent({
         ...(isDividendUsdOrInternational
           ? {
               currency: dividendAssetCurrency as AssetCurrency,
-              fxRateToBrl:
-                fxRateToBrl.trim().length > 0
-                  ? asDecimalString(fxRateToBrl)
-                  : undefined,
+              ...(parsedDividendFxRate
+                ? {
+                    fxRateToBrl: asDecimalString(
+                      parsedDividendFxRate.toFixed(),
+                    ),
+                  }
+                : {}),
               foreignWithholdingTax: asDecimalString(withholdingStr),
             }
           : {}),
@@ -804,6 +839,7 @@ function TransactionFormContent({
       dividendId,
       payDate,
       netAmount: net,
+      ...(parsedDividendFxRate ? { fxRateToBrl: parsedDividendFxRate } : {}),
     });
 
     return draft;
@@ -1137,7 +1173,11 @@ function TransactionFormContent({
                 ) : null}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="order-unit-price">Preço unitário (R$)</Label>
+                <Label htmlFor="order-unit-price">
+                  {isOrderUsdOrInternational
+                    ? 'Preço unitário (US$)'
+                    : 'Preço unitário (R$)'}
+                </Label>
                 <Input
                   id="order-unit-price"
                   data-testid="order-unit-price-input"
@@ -1581,7 +1621,11 @@ function TransactionFormContent({
                 ) : null}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="dividend-net">Valor líquido (R$)</Label>
+                <Label htmlFor="dividend-net">
+                  {isDividendUsdOrInternational
+                    ? 'Valor líquido (US$)'
+                    : 'Valor líquido (R$)'}
+                </Label>
                 <Input
                   id="dividend-net"
                   data-testid="dividend-net-input"
@@ -1590,6 +1634,41 @@ function TransactionFormContent({
                   inputMode="decimal"
                 />
               </div>
+              {isDividendUsdOrInternational ? (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Label htmlFor="dividend-fx-rate">
+                      Câmbio USD/BRL na data
+                    </Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      id="dividend-use-current-fx"
+                      data-testid="dividend-use-current-fx"
+                      onClick={() => {
+                        const usdBrl = market.macro?.usdBrl?.value;
+                        if (usdBrl) {
+                          setDividendFxRateToBrl(usdBrl);
+                        }
+                      }}
+                      disabled={!market.macro?.usdBrl?.value}
+                    >
+                      Usar câmbio atual
+                    </Button>
+                  </div>
+                  <Input
+                    id="dividend-fx-rate"
+                    data-testid="dividend-fx-rate-input"
+                    value={dividendFxRateToBrl}
+                    onChange={(event) =>
+                      setDividendFxRateToBrl(event.target.value)
+                    }
+                    inputMode="decimal"
+                    placeholder="Ex.: 5,4200"
+                  />
+                </div>
+              ) : null}
               <div className="space-y-1.5">
                 <Label htmlFor="dividend-tax-rate">Alíquota do IRRF</Label>
                 <Input
