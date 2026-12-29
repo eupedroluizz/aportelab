@@ -90,7 +90,7 @@ export function countBusinessDaysBetweenCivilDates(
   }
   let count = 0;
   for (let day = startEpoch + 1; day <= endEpoch; day += 1) {
-    const weekday = (day + 4) % 7; // 0=Dom .. 6=Sáb
+    const weekday = (((day + 4) % 7) + 7) % 7; // 0=Dom .. 6=Sáb
     if (weekday >= 1 && weekday <= 5) {
       count += 1;
     }
@@ -113,7 +113,7 @@ export function approximateBusinessDays(calendarDays: number): number {
  *
  * Formulas:
  *   PREFIXADO/FIXED:            (1 + ratePct/100)^(bd/252)
- *   CDI PCT_CDI:                1 + (((1 + cdi/100)^(bd/252)) - 1) * (ratePct/100)
+ *   CDI PCT_CDI (ANBIMA daily): (1 + (((1 + cdi/100)^(1/252)) - 1) * (ratePct/100))^bd
  *   CDI SPREAD:                 ((1 + cdi/100) * (1 + ratePct/100))^(bd/252)
  *   SELIC: same as CDI using selic annual
  *   IPCA SPREAD (Fisher):       ((1 + ipca12m/100) * (1 + ratePct/100))^(bd/252)
@@ -137,8 +137,14 @@ export function fixedIncomeGrowthFactor(
     return base.pow(bdFactor);
   };
 
-  const powAnnual = (annual: Decimal): Decimal | null =>
-    safePow(ONE.plus(annual.div(HUNDRED)));
+  const compoundDailyPctRate = (annual: Decimal): Decimal | null => {
+    const annualBase = ONE.plus(annual.div(HUNDRED));
+    if (annualBase.lte(ZERO)) return null;
+    const dailyBase = annualBase.pow(ONE.div(D(BUSINESS_DAYS_PER_YEAR)));
+    const dailyFactor = ONE.plus(dailyBase.minus(ONE).times(r));
+    if (dailyFactor.lte(ZERO)) return null;
+    return dailyFactor.pow(D(bd));
+  };
 
   switch (indexer) {
     case 'PREFIXADO': {
@@ -151,9 +157,7 @@ export function fixedIncomeGrowthFactor(
       const cdi = inputs.cdiAnnualPct ? D(inputs.cdiAnnualPct) : null;
       if (cdi === null) return null;
       if (rateMode === 'PCT_CDI') {
-        const cdiFactor = powAnnual(cdi);
-        if (cdiFactor === null) return null;
-        return ONE.plus(cdiFactor.minus(ONE).times(r));
+        return compoundDailyPctRate(cdi);
       }
       if (rateMode === 'SPREAD') {
         const combinedAnnual = ONE.plus(cdi.div(HUNDRED)).times(ONE.plus(r));
@@ -168,9 +172,7 @@ export function fixedIncomeGrowthFactor(
       const selic = inputs.selicAnnualPct ? D(inputs.selicAnnualPct) : null;
       if (selic === null) return null;
       if (rateMode === 'PCT_CDI') {
-        const selicFactor = powAnnual(selic);
-        if (selicFactor === null) return null;
-        return ONE.plus(selicFactor.minus(ONE).times(r));
+        return compoundDailyPctRate(selic);
       }
       if (rateMode === 'SPREAD') {
         const combinedAnnual = ONE.plus(selic.div(HUNDRED)).times(ONE.plus(r));
@@ -193,7 +195,16 @@ export function fixedIncomeGrowthFactor(
                     compareCivilDates(pt.date, inputs.valuationDate!) <= 0,
                 )
               : series;
-          if (filtered.length > 0) {
+          const expectedMinMonths =
+            inputs.startDate && inputs.valuationDate
+              ? Math.max(
+                  1,
+                  Math.floor(
+                    daysBetweenCivilDates(inputs.startDate, inputs.valuationDate) / 31,
+                  ) - 1,
+                )
+              : 1;
+          if (filtered.length >= expectedMinMonths) {
             let acc = ONE;
             for (const point of filtered) {
               const monthFactor = ONE.plus(D(point.value).div(HUNDRED));
@@ -276,7 +287,9 @@ export function evaluateFixedIncomeValuation(params: {
   const qty = D(quantity);
   const costBasis = D(averagePrice).times(qty);
   const isTaxExempt = isFixedIncomeTaxExempt(spec);
-  const holdingDays = Math.max(0, daysBetweenCivilDates(startDate, asOfDate));
+  const maturityDate = spec.maturityDate;
+  const valuationDate = fixedIncomeValuationDate(asOfDate, maturityDate);
+  const holdingDays = Math.max(0, daysBetweenCivilDates(startDate, valuationDate));
 
   const buildResult = (
     unitPrice: Decimal,
@@ -314,8 +327,6 @@ export function evaluateFixedIncomeValuation(params: {
   }
 
   // 3. Curve marking from averagePrice over business days.
-  const maturityDate = spec.maturityDate;
-  const valuationDate = fixedIncomeValuationDate(asOfDate, maturityDate);
   const bd = countBusinessDaysBetweenCivilDates(startDate, valuationDate);
 
   const inputs: FixedIncomeMarketInputs = {
@@ -339,9 +350,8 @@ export function evaluateFixedIncomeValuation(params: {
 }
 
 /**
- * Convenience wrapper that resolves startDate = spec.issueDate ??
- * earliest BUY/SUBSCRIPTION order date for the asset (falls back to asOfDate
- * when there are no orders).
+ * Convenience wrapper that resolves startDate = earliest BUY/SUBSCRIPTION
+ * order date ?? spec.issueDate ?? asOfDate.
  */
 export interface EvaluateFixedIncomeFromStateParams {
   spec: FixedIncomeSpec;
@@ -368,7 +378,7 @@ export function evaluateFixedIncomeFromState(
       }
     }
   }
-  const startDate = spec.issueDate ?? earliestOrderDate ?? asOfDate;
+  const startDate = earliestOrderDate ?? spec.issueDate ?? asOfDate;
 
   return evaluateFixedIncomeValuation({
     spec,

@@ -52,4 +52,21 @@ A consolidação da `v1.2a` (Schema v4, Planejamento Mensal, Blindagem Fiscal Mu
 
 - **Positivas:** `FIXED_INCOME` e `FUND` têm fonte de dados oficial com degradação visível e determinística; a importação `.xlsx` fica preparada para a `v1.2b` sem violar a política de zero-scraping (ADR-002); a curva diária da carteira passa a usar séries reais de mercado.
 - **Compliance:** toda copy é neutro-matemático (CVM Res. 19/20) — sem “COMPRE/VENDA”, sem promessa de rentabilidade, com PR/P/VP/Marcação-na-Curva apresentados apenas como referência de mercado.
-- **Observações:** `/lancamentos?tab=import` e a leitura real de `.xlsx` permanecem fora desta v1.2b (help/docs antecipados); qualquer implementação futura deve preservar a entrega deste ADR (zero CVEs, anti-Formula-Injection, deduplicação determinística).
+- **Observações:** `/lancamentos?tab=import` e o parser real `.xlsx` (`src/lib/import/b3-xlsx-parser.ts`) foram entregues integralmente na `v1.2b` com processamento 100% local no navegador.
+
+## Lições Aprendidas & Blindagens Pós-Auditoria (`v1.2b`)
+
+Durante a auditoria adversarial externa pré-PR da `v1.2b`, identificamos padrões recorrentes que foram corrigidos e documentados como regras permanentes de engenharia:
+
+1. **Consistência de Arredondamento em Fingerprints de Deduplicação:**
+   - *Causa-raiz:* O cálculo do `fingerprint` de JCP usava `toDecimalString(net)` sem arredondamento enquanto o estado persistido gravava `roundMoney(net)`, quebrando a reimportação idempotente.
+   - *Regra preventiva:* Todo parser/importador deve gerar o `fingerprint` sobre o **valor exato já normalizado/arredondado que será persistido** e incluir teste explícito de **reimportação em 2 passos (`apply → re-parse === 0 novos`)**.
+2. **Semântica Financeira em Renda Fixa (`startDate`, `maturityDate`, ANBIMA e IPCA parcial):**
+   - *Causa-raiz:* Priorizar `issueDate` sobre a data de compra (`earliestOrderDate`) distorce títulos comprados no secundário/Tesouro Direto; acumular série mensal de IPCA parcial sobre horizonte maior subestima inflação; e aplicar `% CDI` linearmente diverge da capitalização diária ANBIMA em horizontes longos.
+   - *Regra preventiva:* Em marcação na curva e IR regressivo, sempre ancorar `startDate` em `earliestOrderDate ?? spec.issueDate ?? asOfDate`, limitar `holdingDays` a `min(asOfDate, maturityDate)`, capitalizar `% CDI/SELIC` diariamente `(1 + ((1 + taxa)^(1/252) - 1) * pct)^bd` e exigir cobertura mínima da série mensal antes de substituir Fisher anualizado.
+3. **Classificação de Ativos e Filtros Sincronizados com `AssetClass`:**
+   - *Causa-raiz:* Novo valor `'FUND'` adicionado a `AssetClass` no `schemaVersion: 4` não foi propagado automaticamente para `ALL_ASSET_CLASSES` em `WalletPage.tsx` nem inferido em `parseNegociacaoRow`.
+   - *Regra preventiva:* Toda vez que `AssetClass` ganhar nova classe ou novo importador criar ativos, consultar `B3_CATALOG_SEED` + heurística (`11`→FII, BDR, Ação) e conferir todos os seletores/filtros de classe e chamadas `/api/market/history` (filtrando classes sem série Yahoo/B3 como `FIXED_INCOME` e `FUND`).
+4. **Sanitização contra *Formula Injection* com Espaços Iniciais:**
+   - *Causa-raiz:* Regex inicial `/^[=\-+@\t\r\n]+/` deixava passar `" =HYPERLINK(...)"`.
+   - *Regra preventiva:* Sempre incluir `\s*` antes dos caracteres de fórmula (`/^[\s\t\r\n]*[=\-+@\t\r\n]+/`) e cobrir com teste unitário de bypass por espaço.

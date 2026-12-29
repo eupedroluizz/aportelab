@@ -356,7 +356,7 @@ describe('evaluateFixedIncomeValuation — result consistency', () => {
 });
 
 describe('evaluateFixedIncomeFromState — startDate resolution', () => {
-  it('uses issueDate when present', () => {
+  it('prioritizes earliest BUY order date over issueDate (secondary market / Tesouro)', () => {
     const r = evaluateFixedIncomeFromState({
       spec: makeSpec({ issueDate: cd('2025-01-01'), indexer: 'PREFIXADO', rateMode: 'FIXED', ratePct: ds('0') }),
       averagePrice: ds('100'),
@@ -365,7 +365,81 @@ describe('evaluateFixedIncomeFromState — startDate resolution', () => {
       orders: [{ date: cd('2026-01-01'), side: 'BUY' }],
       market: makeMarket(),
     });
+    expect(r.holdingDays).toBe(daysBetweenCivilDates(cd('2026-01-01'), asOfDate));
+  });
+
+  it('uses issueDate when there are no BUY/SUBSCRIPTION orders', () => {
+    const r = evaluateFixedIncomeFromState({
+      spec: makeSpec({ issueDate: cd('2025-01-01'), indexer: 'PREFIXADO', rateMode: 'FIXED', ratePct: ds('0') }),
+      averagePrice: ds('100'),
+      quantity: ds('1'),
+      asOfDate,
+      orders: [],
+      market: makeMarket(),
+    });
     expect(r.holdingDays).toBe(daysBetweenCivilDates(cd('2025-01-01'), asOfDate));
+  });
+
+  it('caps holdingDays at maturityDate for matured bonds', () => {
+    const r = evaluateFixedIncomeValuation({
+      spec: makeSpec({
+        indexer: 'PREFIXADO',
+        rateMode: 'FIXED',
+        ratePct: ds('10'),
+        maturityDate: cd('2026-04-01'),
+      }),
+      averagePrice: ds('100'),
+      quantity: ds('1'),
+      startDate: cd('2026-01-01'),
+      asOfDate: cd('2028-12-28'),
+      market: makeMarket(),
+    });
+    expect(r.holdingDays).toBe(daysBetweenCivilDates(cd('2026-01-01'), cd('2026-04-01')));
+    expect(r.estimatedIrRatePct).toBe('22.50');
+  });
+
+  it('uses ANBIMA daily compounding for PCT_CDI over long horizons (5y @ 120% CDI)', () => {
+    const factor = fixedIncomeGrowthFactor(
+      makeSpec({ indexer: 'CDI', rateMode: 'PCT_CDI', ratePct: ds('120') }),
+      {
+        asOfDate: cd('2026-12-28'),
+        cdiAnnualPct: ds('10.5'),
+        selicAnnualPct: null,
+        ipca12mPct: null,
+        ipcaMonthlySeries: null,
+      },
+      1260,
+    );
+    expect(factor).not.toBeNull();
+    // ANBIMA daily: (1 + ((1.105^(1/252) - 1) * 1.2))^1260 ~= 1.8204
+    expect(Number(factor!.toFixed(4))).toBeGreaterThan(1.81);
+  });
+
+  it('falls back to Fisher ipca12m when ipcaMonthlySeries only partially covers horizon', () => {
+    const factor = fixedIncomeGrowthFactor(
+      makeSpec({
+        subType: 'TESOURO_IPCA',
+        indexer: 'IPCA',
+        rateMode: 'SPREAD',
+        ratePct: ds('6'),
+      }),
+      {
+        asOfDate: cd('2026-12-28'),
+        startDate: cd('2023-12-28'),
+        valuationDate: cd('2026-12-28'),
+        cdiAnnualPct: null,
+        selicAnnualPct: null,
+        ipca12mPct: ds('4.5'),
+        ipcaMonthlySeries: [
+          { date: cd('2026-06-01'), value: ds('0.4') },
+          { date: cd('2026-07-01'), value: ds('0.4') },
+        ],
+      },
+      756,
+    );
+    expect(factor).not.toBeNull();
+    // 3 years at (1.045 * 1.06)^3 = 1.359... (not just 2 months of IPCA!)
+    expect(Number(factor!.toFixed(3))).toBeGreaterThan(1.34);
   });
 
   it('uses earliest BUY order date when no issueDate', () => {

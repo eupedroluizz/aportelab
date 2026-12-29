@@ -331,8 +331,8 @@ export function AddAssetDialog({
       }
       if (fixedIncomeState.manualUnitPrice) {
         const puRaw = normalizeDecimalInput(fixedIncomeState.manualUnitPrice);
-        if (!isValidNonNegativeDecimal(puRaw)) {
-          fiErrors.push('PU manual inválido (≥ 0).');
+        if (!isValidNonNegativeDecimal(puRaw) || Number(puRaw) <= 0) {
+          fiErrors.push('PU manual inválido (> 0).');
         }
       }
       if (fixedIncomeState.tesouroCode.trim().length > 64) {

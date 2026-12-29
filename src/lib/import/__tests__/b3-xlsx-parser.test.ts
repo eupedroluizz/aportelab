@@ -614,4 +614,46 @@ describe('applyB3ImportBatch', () => {
     // order assetId resolves to existing asset; not duplicated because preview already deduped (but apply doesn't re-check state)
     expect(next.orders.length).toBe(state.orders.length + 1);
   });
+
+  it('audit regressions: sanitizes leading-space formulas, infers FII/ETF classes on Negociação and deduplicates rounded JCP on re-import', () => {
+    expect(sanitizeB3Text('  =HYPERLINK("http://evil")')).toBe('HYPERLINK("http://evil")');
+    expect(sanitizeB3Text(' +cmd|"/C calc"!A0')).toBe('cmd|"/C calc"!A0');
+
+    const negRows: unknown[][] = [
+      ['Data do Negócio', 'Tipo de Movimentação', 'Código de Negociação', 'Quantidade', 'Preço'],
+      ['10/03/2026', 'Compra', 'MXRF11', '10', '10,20'],
+      ['10/03/2026', 'Compra', 'IVVB11', '2', '350,00'],
+      ['10/03/2026', 'Compra', 'PETR4F', '5', '38,00'],
+    ];
+    const resNeg = parseB3XlsxRows(negRows, 'neg.xlsx', makeState([], []));
+    const assetClasses = new Map(
+      resNeg.newItems
+        .filter((i: B3ImportItem) => i.kind === 'ASSET_CONFIG' && i.assetConfig)
+        .map((i: B3ImportItem) => [i.ticker, i.assetConfig!.assetClass]),
+    );
+    expect(assetClasses.get('MXRF11')).toBe('FII');
+    expect(assetClasses.get('IVVB11')).toBe('ETF');
+    expect(assetClasses.get('PETR4')).toBe('STOCK');
+
+    // JCP deduplication on re-import when gross * (1 - taxRate) has >2 decimal places
+    const movRows: unknown[][] = [
+      ['Data', 'Movimentação', 'Produto', 'Quantidade', 'Preço unitário', 'Valor da Operação'],
+      ['15/03/2026', 'Juros Sobre Capital Próprio', 'ITUB4 - ITAU UNIBANCO', '100', '0,1033', '10,33'],
+    ];
+    const baseState = makeState([existingAsset('ITUB4')], []);
+    const firstPass = parseB3XlsxRows(movRows, 'mov.xlsx', baseState);
+    expect(firstPass.newItems.length).toBe(1);
+    const applied = applyB3ImportBatch(baseState, {
+      fileName: 'mov.xlsx',
+      sheets: [firstPass],
+      newItems: firstPass.newItems,
+      duplicateItems: [],
+      warnings: [],
+      totalRows: 1,
+      totalSkipped: 0,
+    });
+    const secondPass = parseB3XlsxRows(movRows, 'mov.xlsx', applied);
+    expect(secondPass.newItems.length).toBe(0);
+    expect(secondPass.duplicateItems.length).toBe(1);
+  });
 });

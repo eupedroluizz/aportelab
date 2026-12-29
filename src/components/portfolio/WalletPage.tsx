@@ -69,6 +69,7 @@ const ALL_ASSET_CLASSES: readonly AssetClass[] = [
   'ETF',
   'BDR',
   'FIXED_INCOME',
+  'FUND',
   'INTERNATIONAL',
   'CRYPTO',
 ];

@@ -37,14 +37,27 @@ import {
   toDecimalString,
   type Decimal,
 } from '@/lib/finance/decimal';
+import { B3_CATALOG_SEED } from '@/lib/market/b3-catalog-seed';
 import readXlsxFile from 'read-excel-file/universal';
 
 export const MAX_FILES = 20;
 export const MAX_FILE_SIZE_MB = 10;
 export const MAX_ROWS_PER_SHEET = 20_000;
 
-const FORMULA_INJECTION_PREFIXES = /^[=\-+@\t\r\n]+/;
+const FORMULA_INJECTION_PREFIXES = /^[\s\t\r\n]*[=\-+@\t\r\n]+/;
 const SANITIZED_MAX_LENGTH = 1000;
+
+const B3_CATALOG_CLASS_MAP: ReadonlyMap<string, AssetConfig['assetClass']> = new Map(
+  B3_CATALOG_SEED.map((entry) => [entry.ticker.toUpperCase(), entry.assetClass]),
+);
+
+function inferB3AssetClass(ticker: string): AssetConfig['assetClass'] {
+  const fromCatalog = B3_CATALOG_CLASS_MAP.get(ticker.toUpperCase());
+  if (fromCatalog) return fromCatalog;
+  if (ticker.endsWith('11')) return 'FII';
+  if (/(?:31|32|33|34|35|39)$/.test(ticker)) return 'BDR';
+  return 'STOCK';
+}
 
 /** Security limits result. */
 export interface B3ImportSecurityError extends Error {
@@ -473,7 +486,7 @@ function parseNegociacaoRow(
         ticker: asTickerSymbol(ticker),
         tickerHistory: [],
         name: ticker,
-        assetClass: 'STOCK',
+        assetClass: inferB3AssetClass(ticker),
         status: 'portfolio',
         valuationProfile: 'GENERIC_DCA',
         valuationRule: { type: 'DCA_ONLY' },
@@ -674,16 +687,17 @@ function parseMovimentacaoRow(
     const taxRate = D(getJcpTaxRate(date));
     const withholding = gross.times(taxRate);
     const net = gross.minus(withholding);
+    const netRounded = roundMoney(net);
     items.push({
       kind: 'DIVIDEND',
-      fingerprint: fpDiv(ticker, date, 'JCP', toDecimalString(net)),
+      fingerprint: fpDiv(ticker, date, 'JCP', netRounded),
       ticker,
       dividend: {
         payDate: date,
         type: 'JCP',
         grossAmount: toDecimalString(gross),
         withholdingTax: roundMoney(withholding),
-        netAmount: roundMoney(net),
+        netAmount: netRounded,
         taxRate: asDecimalString(taxRate.toFixed(4)),
         currency: 'BRL',
       },
@@ -972,7 +986,7 @@ export function applyB3ImportBatch(state: PortfolioState, preview: B3ImportPrevi
         id: assetId,
         ticker: asTickerSymbol(item.ticker),
         tickerHistory: [],
-        assetClass: item.ticker.endsWith('11') ? 'FII' : 'STOCK',
+        assetClass: inferB3AssetClass(item.ticker),
         status: 'portfolio',
         valuationProfile: 'GENERIC_DCA',
         valuationRule: { type: 'DCA_ONLY' },

@@ -328,8 +328,11 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
     return createDemoHistorySeries(normalizedTicker, basePrice, range);
   }, [portfolio.isDemoMode, hasAsset, normalizedTicker, basePrice, range]);
 
+  const supportsMarketHistory =
+    asset?.assetClass !== 'FIXED_INCOME' && asset?.assetClass !== 'FUND';
+
   React.useEffect(() => {
-    if (portfolio.isDemoMode || !hasAsset) return;
+    if (portfolio.isDemoMode || !hasAsset || !supportsMarketHistory) return;
     const controller = new AbortController();
     const key = requestKey;
 
@@ -375,6 +378,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
   }, [
     portfolio.isDemoMode,
     hasAsset,
+    supportsMarketHistory,
     normalizedTicker,
     range,
     requestKey,
@@ -446,8 +450,9 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
   const realError = realHistoryMatches ? historyState.error : null;
   const series = portfolio.isDemoMode ? demoSeries : realSeries;
   const historyLoading =
-    !portfolio.isDemoMode && hasAsset && !realHistoryMatches;
-  const historyError = !portfolio.isDemoMode ? realError : null;
+    !portfolio.isDemoMode && hasAsset && supportsMarketHistory && !realHistoryMatches;
+  const historyError =
+    !portfolio.isDemoMode && supportsMarketHistory ? realError : null;
 
   const assetOrders = state.orders
     .filter((order) => order.assetId === asset.id || order.assetId === snapshot.assetId)
