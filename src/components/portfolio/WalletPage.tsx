@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
+import { useZenMode } from '@/hooks/useZenMode';
 import {
   Popover,
   PopoverContent,
@@ -194,6 +195,7 @@ function clampPctDecimal(value: string): number {
  */
 export function WalletPage() {
   const { portfolio, evaluation } = useAppWorkspace();
+  const { zenMode } = useZenMode();
   const state = portfolio.state;
 
   const layout: WalletLayout =
@@ -1273,12 +1275,18 @@ export function WalletPage() {
                     <td className="px-3 py-2.5 text-right">
                       {snapshot.currency === 'USD' ||
                       snapshot.assetClass === 'INTERNATIONAL' ? (
-                        <MoneyValue
-                          value={snapshot.nativeCurrentValue}
-                          currency="USD"
-                          kind="currency"
-                          className="text-xs font-medium text-foreground"
-                        />
+                        zenMode ? (
+                          <span className="text-xs font-medium text-foreground">
+                            US$ •••••
+                          </span>
+                        ) : (
+                          <MoneyValue
+                            value={snapshot.nativeCurrentValue}
+                            currency="USD"
+                            kind="currency"
+                            className="text-xs font-medium text-foreground"
+                          />
+                        )
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
@@ -1437,12 +1445,16 @@ export function WalletPage() {
                         Valor nativo (US$)
                       </dt>
                       <dd>
-                        <MoneyValue
-                          value={snapshot.nativeCurrentValue ?? snapshot.marketValue}
-                          currency="USD"
-                          kind="currency"
-                          className="font-medium text-foreground"
-                        />
+                        {zenMode ? (
+                          <span className="font-medium text-foreground">US$ •••••</span>
+                        ) : (
+                          <MoneyValue
+                            value={snapshot.nativeCurrentValue ?? snapshot.marketValue}
+                            currency="USD"
+                            kind="currency"
+                            className="font-medium text-foreground"
+                          />
+                        )}
                       </dd>
                     </div>
                   ) : null}
@@ -1625,12 +1637,16 @@ export function WalletPage() {
                   {snapshot.currency === 'USD' || snapshot.assetClass === 'INTERNATIONAL' ? (
                     <div>
                       <p className="text-muted-foreground">Valor nativo (US$)</p>
-                      <MoneyValue
-                        value={snapshot.nativeCurrentValue ?? snapshot.marketValue}
-                        currency="USD"
-                        kind="currency"
-                        className="font-medium text-foreground"
-                      />
+                      {zenMode ? (
+                        <span className="font-medium text-foreground">US$ •••••</span>
+                      ) : (
+                        <MoneyValue
+                          value={snapshot.nativeCurrentValue ?? snapshot.marketValue}
+                          currency="USD"
+                          kind="currency"
+                          className="font-medium text-foreground"
+                        />
+                      )}
                     </div>
                   ) : null}
                   <div>
