@@ -17,6 +17,7 @@ import {
 import { D, ZERO } from '@/lib/finance/decimal';
 import { computeAssetPosition } from '@/lib/finance/position';
 import { evaluatePortfolio } from '@/lib/finance/evaluator';
+import { formatAssetQty } from '@/lib/finance/format';
 import {
   computeBensEDireitos,
   computeMonthlyTaxSummaries,
@@ -597,5 +598,22 @@ describe('Tax segregation for CRYPTO and INTERNATIONAL', () => {
     expect(voo.fiscalCostBasisBrl).toBe(d('5000.00')); // 10 * 100 * 5
     expect(voo.currency).toBe('USD');
     expect(voo.custodyJurisdiction).toBe('FOREIGN_EXCHANGE');
+  });
+});
+
+describe('formatAssetQty', () => {
+  it('preserves up to 8 decimal places for CRYPTO without trailing zeros', () => {
+    expect(formatAssetQty('0.00000001', 'CRYPTO')).toBe('0,00000001');
+    expect(formatAssetQty('0.00250000', 'CRYPTO')).toBe('0,0025');
+    expect(formatAssetQty('2.00000000', 'CRYPTO')).toBe('2');
+    expect(formatAssetQty('1250.5', 'CRYPTO')).toBe('1.250,5');
+    expect(formatAssetQty(D('-0.00000001'), 'CRYPTO')).toBe('−0,00000001');
+    expect(formatAssetQty('0', 'CRYPTO')).toBe('0');
+  });
+
+  it('formats standard asset classes cleanly and guards invalid input', () => {
+    expect(formatAssetQty('20', 'FII')).toBe('20');
+    expect(formatAssetQty('1234.5600', 'STOCK')).toBe('1.234,56');
+    expect(formatAssetQty('not-a-number', 'CRYPTO')).toBe('0');
   });
 });
