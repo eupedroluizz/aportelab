@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   normalizeB3Ticker,
@@ -70,6 +71,26 @@ export async function GET(
     const history = market === 'B3'
       ? await getAssetHistory(normalized, rangeRaw)
       : await getAssetHistory(normalized, rangeRaw, { market });
+
+    // Anti-cache vazio: nao armazena em CDN quando nao ha barras.
+    if (history.bars.length === 0) {
+      logRequest(EVENT, 503, startedAt, {
+        range: rangeRaw,
+        market,
+        ticker: normalized,
+        errorCode: 'MARKET_DATA_UNAVAILABLE',
+      });
+      return NextResponse.json(
+        {
+          error: {
+            code: 'MARKET_DATA_UNAVAILABLE',
+            message: `Historico de cotas indisponivel para ${normalized} (nenhuma barra retornada para o range ${rangeRaw}).`,
+          },
+        },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+
     logRequest(EVENT, 200, startedAt, { range: rangeRaw, market });
     return jsonResponse(history, CDN_CACHE_HISTORY);
   } catch (error) {

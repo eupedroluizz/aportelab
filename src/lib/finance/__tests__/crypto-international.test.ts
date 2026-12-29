@@ -587,7 +587,8 @@ describe('Tax segregation for CRYPTO and INTERNATIONAL', () => {
     const byTicker = new Map(items.map((i) => [i.ticker, i]));
 
     const btc = byTicker.get(asTickerSymbol('BTC'))!;
-    expect(btc.qty).toBe(d('0.00'));
+    // M1: CRYPTO qty preserva ate 8 casas decimais (nao trunca para '0.00').
+    expect(btc.qty).toBe(d('0.00000001'));
     // 0.00000001 * 500000 = 0.005 -> rounded to 2 decimals = 0.01
     expect(btc.fiscalCostBasisBrl).toBe(d('0.01'));
     expect(btc.custodyJurisdiction).toBe('BR_EXCHANGE');

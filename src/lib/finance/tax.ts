@@ -951,7 +951,10 @@ export function computeBensEDireitos(
       name: asset.name,
       assetClass: asset.assetClass,
       ...(cnpj ? { cnpj } : {}),
-      qty: toDecimalString(qty, 2),
+      qty:
+        asset.assetClass === 'CRYPTO'
+          ? toDecimalString(qty, 8)
+          : toDecimalString(qty, 2),
       averagePrice: toDecimalString(averagePrice, 2),
       fiscalCostBasisBrl: toDecimalString(fiscalCostBasisBrl, 2),
       currency,
@@ -1006,7 +1009,11 @@ function buildBensEDireitosDiscriminationText(input: DiscriminationTextInput): s
   lines.push(`Ativo: ${ticker}${name ? ` - ${name}` : ''}`);
   lines.push(`Classe: ${assetClass}`);
   lines.push(`CNPJ: ${cnpj ?? 'Não aplicável'}`);
-  lines.push(`Quantidade: ${toDecimalString(qty, 4)}`);
+  lines.push(
+    `Quantidade: ${
+      assetClass === 'CRYPTO' ? toDecimalString(qty, 8) : toDecimalString(qty, 4)
+    }`,
+  );
   lines.push(`Preço médio de aquisição: ${toDecimalString(averagePrice, 2)}`);
   lines.push(`Custo fiscal total (BRL): ${toDecimalString(fiscalCostBasisBrl, 2)}`);
   lines.push(`Moeda: ${currency}`);
@@ -1033,6 +1040,7 @@ export function evaluateDividendTaxAlerts(
   let jcpWithholdingTotal = ZERO;
   let jcpNetTotal = ZERO;
   let foreignWithholdingTotal = ZERO;
+  let foreignDividendsGrossBrl = ZERO;
   const alerts: DividendTaxAlert[] = [];
 
   // Dividendos por (assetId, month) para verificação do limite de R$ 50k/mês.
@@ -1047,21 +1055,34 @@ export function evaluateDividendTaxAlerts(
     const asset = state.assets.find((a) => a.id === d.assetId);
     const ticker = asset?.ticker ?? asTickerSymbol(d.assetId);
 
+    const isForeign =
+      asset?.assetClass === 'INTERNATIONAL' ||
+      d.currency === 'USD' ||
+      asset?.currency === 'USD';
+    const fx =
+      (d.currency === 'USD' || asset?.currency === 'USD') && d.fxRateToBrl
+        ? D(d.fxRateToBrl)
+        : ONE;
+    const grossBrl = gross.times(fx);
+
     foreignWithholdingTotal = foreignWithholdingTotal.plus(
-      D(d.foreignWithholdingTax ?? '0').times(
-        (d.currency === 'USD' || asset?.currency === 'USD') && d.fxRateToBrl
-          ? D(d.fxRateToBrl)
-          : ONE,
-      ),
+      D(d.foreignWithholdingTax ?? '0').times(fx),
     );
 
     if (d.type === 'DIVIDEND') {
-      const key = `${d.assetId}|${month}`;
-      const existing = dividendByAssetMonth.get(key);
-      if (existing) {
-        existing.gross = existing.gross.plus(gross);
+      if (isForeign) {
+        // Dividendos do exterior (Lei 15.270/2025): não entram na isenção
+        // mensal de R$ 50.000 por empresa brasileira nem no gatilho do mesmo
+        // ativo/mês; são apurados separadamente, já convertidos em BRL.
+        foreignDividendsGrossBrl = foreignDividendsGrossBrl.plus(grossBrl);
       } else {
-        dividendByAssetMonth.set(key, { gross, assetId: d.assetId, ticker, month });
+        const key = `${d.assetId}|${month}`;
+        const existing = dividendByAssetMonth.get(key);
+        if (existing) {
+          existing.gross = existing.gross.plus(gross);
+        } else {
+          dividendByAssetMonth.set(key, { gross, assetId: d.assetId, ticker, month });
+        }
       }
     } else if (d.type === 'FII_YIELD') {
       fiiYieldsTotal = fiiYieldsTotal.plus(gross);
@@ -1120,6 +1141,7 @@ export function evaluateDividendTaxAlerts(
     jcpGrossTotal: toDecimalString(jcpGrossTotal, 2),
     jcpWithholdingTotal: toDecimalString(jcpWithholdingTotal, 2),
     jcpNetTotal: toDecimalString(jcpNetTotal, 2),
+    foreignDividendsGrossBrl: toDecimalString(foreignDividendsGrossBrl, 2),
     foreignWithholdingTotal: toDecimalString(foreignWithholdingTotal, 2),
     alerts,
   };

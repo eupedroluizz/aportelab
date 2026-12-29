@@ -222,6 +222,19 @@ describe('canonical /api/market routes', () => {
     expect(body.interval).toBe('1d');
   });
 
+  it('M2: GET /api/market/history/[ticker] retorna 503 + Cache-Control: no-store quando bars vazio', async () => {
+    mockGetAssetHistory.mockResolvedValueOnce(buildHistory('ITSA4', { bars: [] }));
+    const response = await getHistoryRoute(
+      new Request('http://localhost/api/market/history/ITSA4?range=1y'),
+      { params: Promise.resolve({ ticker: 'ITSA4' }) },
+    );
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const body = (await response.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('MARKET_DATA_UNAVAILABLE');
+    expect(body.error.message).toContain('ITSA4');
+  });
+
   it('GET /api/market/fii-cvm returns dataset with long CDN cache header', async () => {
     mockGetFiiCvmDataset.mockResolvedValue({
       generatedAt: FIXED_NOW.toISOString(),

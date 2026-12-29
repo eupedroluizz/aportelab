@@ -129,7 +129,7 @@ export async function getCoinGeckoQuote(
   options: { fetchImpl?: typeof fetch; now?: Date } = {},
 ): Promise<MarketQuote | null> {
   const cgId = COINGECKO_SYMBOL_MAP[symbol];
-  if (!cgId) {
+  if (!Object.hasOwn(COINGECKO_SYMBOL_MAP, symbol) || !cgId) {
     return null;
   }
 
