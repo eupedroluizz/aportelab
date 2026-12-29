@@ -156,7 +156,7 @@ describe('market service cascade', () => {
     expect(macro.sp500.value).toBe('6000');
     expect(macro.ifix.value).toBe('3500');
     expect(macro.ifix.isProxy).toBe(true);
-    expect(macro.ifix.proxyLabel).toBe('IFIX (via ETF XFIX11)');
+    expect(macro.ifix.proxyLabel).toBe('XFIX11 (ETF proxy do IFIX na B3)');
     expect(macro.freshness.source).toBe('LIVE_AWESOMEAPI');
     expect(macro.freshness.isStale).toBe(false);
     expect(macro.freshness.referenceDate).toBe('2026-12-24');

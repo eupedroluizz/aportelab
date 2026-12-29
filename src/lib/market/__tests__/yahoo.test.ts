@@ -238,7 +238,8 @@ describe('yahoo provider (yahoo-finance2 v4 chart())', () => {
 
     expect(ifix.symbol).toBe('IFIX');
     expect(ifix.isProxy).toBe(true);
-    expect(ifix.proxyLabel).toBe('IFIX (via ETF XFIX11)');
+    expect(ifix.proxyLabel).toBe('XFIX11 (ETF proxy do IFIX na B3)');
+    expect(ifix.unit).toBe('BRL');
     expect(ifix.value).toBe('100');
     expect(ifix.sparkline).toEqual(['99.5', '100']);
     expect(ibov.symbol).toBe('IBOV');
