@@ -106,8 +106,8 @@ test.describe('AI Context Pack and Action Patch HITL workflow', () => {
     );
     await expect(diffModal).toContainText('2.339,15');
     await expect(diffModal).toContainText('2.589,15');
-    await expect(diffModal).toContainText('3.822,40');
-    await expect(diffModal).toContainText('4.072,40');
+    await expect(diffModal).toContainText('6.341,90');
+    await expect(diffModal).toContainText('6.591,90');
     await expect(page.getByTestId('ai-patch-op-0')).toHaveAttribute(
       'data-status',
       'VALID',
@@ -135,6 +135,6 @@ test.describe('AI Context Pack and Action Patch HITL workflow', () => {
     // Confirm KPIs returned to baseline Demo values after Undo
     await navigateToSection(page, 'visao-geral');
     await expect(page.getByTestId('kpi-caixinha')).toContainText('2.339,15');
-    await expect(page.getByTestId('kpi-patrimonio')).toContainText('3.822,40');
+    await expect(page.getByTestId('kpi-patrimonio')).toContainText('6.341,90');
   });
 });

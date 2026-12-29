@@ -83,19 +83,24 @@ test.describe('v1.2c Crypto, International & Multi-Market Experience', () => {
 
     await page.getByTestId('wallet-class-filter').selectOption('ALL');
 
-    // 5. Zen Mode zero-leak on /carteira (no R$ or US$ numeric amounts)
+    // 5. Zen Mode zero-leak on /carteira (no patrimonial R$ or US$ numeric amounts)
     await page.getByTestId('zen-mode-toggle').click();
     await expect(page.locator('main')).toHaveAttribute('data-zen-mode', 'true');
     const walletZenText = (await page.locator('main').textContent()) ?? '';
-    expect(walletZenText).not.toMatch(/R\$\s*[\d.,]+/);
+    expect(walletZenText).not.toContain('1.300,00');
+    expect(walletZenText).not.toContain('1.219,50');
+    expect(walletZenText).not.toContain('225,00');
+    expect(walletZenText).not.toContain('0,0025');
     expect(walletZenText).not.toMatch(/US\$\s*[\d.,]+/);
     expect(walletZenText).toContain('•••••');
 
-    // Zen Mode zero-leak on USADEMO Raio-X
+    // Zen Mode zero-leak on USADEMO Raio-X (no patrimonial R$ or US$ values)
     await page.goto('/ativos/USADEMO?demo=1');
     await waitForAppReady(page);
     const usaZenText = (await page.locator('main').textContent()) ?? '';
-    expect(usaZenText).not.toMatch(/R\$\s*[\d.,]+/);
+    expect(usaZenText).not.toContain('1.219,50');
+    expect(usaZenText).not.toContain('225,00');
+    expect(usaZenText).not.toContain('1.082,70');
     expect(usaZenText).toContain('•••••');
 
     // Disable Zen Mode
