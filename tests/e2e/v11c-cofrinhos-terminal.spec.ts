@@ -126,7 +126,7 @@ test.describe('v1.1c Cofrinhos, CustodyPool, packScope & Lightweight Charts v5',
     page.on('pageerror', (err) => consoleErrors.push(err.message));
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/evolucao?demo=1');
+    await page.goto('/evolucao?tab=projecoes&demo=1');
     await waitForAppReady(page);
 
     // 1. DRIP with decimal point + Zen Mode never leaks real equity in input
@@ -137,7 +137,7 @@ test.describe('v1.1c Cofrinhos, CustodyPool, packScope & Lightweight Charts v5',
 
     // Toggle Zen Mode -> input must NOT expose portfolio equity
     await page.getByTestId('zen-mode-toggle').click();
-    await page.goto('/evolucao');
+    await page.goto('/evolucao?tab=projecoes');
     await waitForAppReady(page);
     await expect(page.getByTestId('drip-initial')).toHaveValue('10000');
     await page.getByTestId('zen-mode-toggle').click();
@@ -272,6 +272,7 @@ test.describe('v1.1c Cofrinhos, CustodyPool, packScope & Lightweight Charts v5',
     await page.getByTestId('evolution-curve-view-base100').click();
     await page.getByTestId('evolution-real-toggle').click();
     await expect(page.getByTestId('evolution-kpi-retorno-real')).toBeVisible();
+    await page.getByTestId('evolution-tab-projecoes').click();
     await expect(page.getByTestId('portfolio-dividend-calendar')).toBeVisible();
 
     // Asset detail page with Lightweight Charts v5 markers

@@ -272,8 +272,8 @@ test.describe('v1.1b: Schema v2, Metas v2, Carteira, FIIs, Lançamentos & Person
   }) => {
     await installMarketMocks(page);
 
-    // 1. Calendar on /evolucao?demo=1: 7 weekdays DOM..SÁB (with SEG), filters, totals & mobile 375px no-overflow
-    await page.goto('/evolucao?demo=1');
+    // 1. Calendar on /evolucao?tab=projecoes&demo=1: 7 weekdays DOM..SÁB (with SEG), filters, totals & mobile 375px no-overflow
+    await page.goto('/evolucao?tab=projecoes&demo=1');
     await waitForAppReady(page);
 
     await expect(page.getByTestId('calendar-month-total')).toBeVisible();

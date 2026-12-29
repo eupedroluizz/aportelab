@@ -809,152 +809,7 @@ export function WalletPage() {
         aria-label="Filtros e ordenação da carteira"
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
       >
-        {/* Mobile collapsible secondary filters */}
-        <div className="sm:hidden">
-          <details className="group">
-            <summary
-              className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-within:ring-[3px] focus-within:ring-ring/50"
-              data-testid="wallet-mobile-filters-toggle"
-            >
-              <span>Filtros (</span>
-              <span className="font-semibold tabular-nums">
-                {[
-                  search.trim().length > 0,
-                  classFilter !== 'ALL',
-                  sectorFilter !== 'ALL',
-                  ceilingFilter !== 'ALL',
-                  goalFilter !== 'ALL',
-                ].filter(Boolean).length}
-              </span>
-              <span>)</span>
-              <ChevronDown
-                className="size-3.5 transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <div className="mt-2 space-y-2 pb-2">
-              <div className="relative min-w-0">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <label htmlFor="wallet-search-input-mobile" className="sr-only">
-                  Buscar por ticker, nome ou setor
-                </label>
-                <input
-                  id="wallet-search-input-mobile"
-                  type="search"
-                  data-testid="wallet-search-input-mobile"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Buscar ticker, nome ou setor"
-                  className="h-9 w-full rounded-md border border-input bg-surface pr-3 pl-8 text-sm text-foreground shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="wallet-class-filter-mobile" className="sr-only">
-                  Filtrar por classe de ativo
-                </label>
-                <select
-                  id="wallet-class-filter-mobile"
-                  data-testid="wallet-class-filter-mobile"
-                  aria-label="Filtrar por classe de ativo"
-                  value={classFilter}
-                  onChange={(event) =>
-                    setClassFilter(event.target.value as WalletClassFilter)
-                  }
-                  className={cn(selectClass, 'w-full')}
-                >
-                  <option value="ALL">Todas as classes</option>
-                  {ALL_ASSET_CLASSES.map((assetClass) => (
-                    <option key={assetClass} value={assetClass}>
-                      {ASSET_CLASS_LABELS[assetClass]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="wallet-sector-filter-mobile" className="sr-only">
-                  Filtrar por setor
-                </label>
-                <select
-                  id="wallet-sector-filter-mobile"
-                  data-testid="wallet-sector-filter-mobile"
-                  aria-label="Filtrar por setor"
-                  value={sectorFilter}
-                  onChange={(event) => setSectorFilter(event.target.value)}
-                  className={cn(selectClass, 'w-full')}
-                >
-                  <option value="ALL">Todos os setores</option>
-                  {sectorOptions.map((sector) => (
-                    <option key={sector} value={sector}>
-                      {sector}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="wallet-ceiling-filter-mobile" className="sr-only">
-                  Filtrar por status vs teto
-                </label>
-                <select
-                  id="wallet-ceiling-filter-mobile"
-                  data-testid="wallet-ceiling-filter-mobile"
-                  aria-label="Filtrar por status vs teto"
-                  value={ceilingFilter}
-                  onChange={(event) =>
-                    setCeilingFilter(event.target.value as WalletCeilingFilter)
-                  }
-                  className={cn(selectClass, 'w-full')}
-                >
-                  <option value="ALL">Status vs. Teto: Todos</option>
-                  <option value="BELOW_CEILING">Abaixo do Teto</option>
-                  <option value="NEAR_CEILING">No Limite</option>
-                  <option value="ABOVE_CEILING">Acima do Teto</option>
-                  <option value="DCA_NEUTRAL">Modo DCA</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="wallet-goal-filter-mobile" className="sr-only">
-                  Filtrar por ativos com meta
-                </label>
-                <select
-                  id="wallet-goal-filter-mobile"
-                  data-testid="wallet-goal-filter-mobile"
-                  aria-label="Filtrar por ativos com meta"
-                  value={goalFilter}
-                  onChange={(event) =>
-                    setGoalFilter(event.target.value as WalletGoalFilter)
-                  }
-                  className={cn(selectClass, 'w-full')}
-                >
-                  <option value="ALL">Meta: Todos</option>
-                  <option value="HAS_GOAL">Com meta</option>
-                  <option value="WITHOUT_GOAL">Sem meta</option>
-                </select>
-              </div>
-
-              {hasActiveFilters ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearFilters}
-                >
-                  <X aria-hidden="true" className="size-3.5" />
-                  Limpar filtros
-                </Button>
-              ) : null}
-            </div>
-          </details>
-        </div>
-
-        {/* Desktop always-expanded filters */}
-        <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="relative min-w-0 sm:w-56">
             <Search
               aria-hidden="true"
@@ -974,104 +829,231 @@ export function WalletPage() {
             />
           </div>
 
-          <div>
-            <label htmlFor="wallet-class-filter" className="sr-only">
-              Filtrar por classe de ativo
-            </label>
-            <select
-              id="wallet-class-filter"
-              data-testid="wallet-class-filter"
-              aria-label="Filtrar por classe de ativo"
-              value={classFilter}
-              onChange={(event) =>
-                setClassFilter(event.target.value as WalletClassFilter)
-              }
-              className={selectClass}
-            >
-              <option value="ALL">Todas as classes</option>
-              {ALL_ASSET_CLASSES.map((assetClass) => (
-                <option key={assetClass} value={assetClass}>
-                  {ASSET_CLASS_LABELS[assetClass]}
-                </option>
-              ))}
-            </select>
+          {/* Mobile collapsible secondary filters */}
+          <div className="sm:hidden">
+            <details className="group">
+              <summary
+                className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-muted focus-within:ring-[3px] focus-within:ring-ring/50"
+                data-testid="wallet-mobile-filters-toggle"
+              >
+                <span>Filtros (</span>
+                <span className="font-semibold tabular-nums">
+                  {[
+                    classFilter !== 'ALL',
+                    sectorFilter !== 'ALL',
+                    ceilingFilter !== 'ALL',
+                    goalFilter !== 'ALL',
+                  ].filter(Boolean).length}
+                </span>
+                <span>)</span>
+                <ChevronDown
+                  className="size-3.5 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="mt-2 space-y-2 pb-2">
+                <div>
+                  <label htmlFor="wallet-class-filter-mobile" className="sr-only">
+                    Filtrar por classe de ativo
+                  </label>
+                  <select
+                    id="wallet-class-filter-mobile"
+                    data-testid="wallet-class-filter-mobile"
+                    aria-label="Filtrar por classe de ativo"
+                    value={classFilter}
+                    onChange={(event) =>
+                      setClassFilter(event.target.value as WalletClassFilter)
+                    }
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Todas as classes</option>
+                    {ALL_ASSET_CLASSES.map((assetClass) => (
+                      <option key={assetClass} value={assetClass}>
+                        {ASSET_CLASS_LABELS[assetClass]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="wallet-sector-filter-mobile" className="sr-only">
+                    Filtrar por setor
+                  </label>
+                  <select
+                    id="wallet-sector-filter-mobile"
+                    data-testid="wallet-sector-filter-mobile"
+                    aria-label="Filtrar por setor"
+                    value={sectorFilter}
+                    onChange={(event) => setSectorFilter(event.target.value)}
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Todos os setores</option>
+                    {sectorOptions.map((sector) => (
+                      <option key={sector} value={sector}>
+                        {sector}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="wallet-ceiling-filter-mobile" className="sr-only">
+                    Filtrar por status vs teto
+                  </label>
+                  <select
+                    id="wallet-ceiling-filter-mobile"
+                    data-testid="wallet-ceiling-filter-mobile"
+                    aria-label="Filtrar por status vs teto"
+                    value={ceilingFilter}
+                    onChange={(event) =>
+                      setCeilingFilter(event.target.value as WalletCeilingFilter)
+                    }
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Status vs. Teto: Todos</option>
+                    <option value="BELOW_CEILING">Abaixo do Teto</option>
+                    <option value="NEAR_CEILING">No Limite</option>
+                    <option value="ABOVE_CEILING">Acima do Teto</option>
+                    <option value="DCA_NEUTRAL">Modo DCA</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="wallet-goal-filter-mobile" className="sr-only">
+                    Filtrar por ativos com meta
+                  </label>
+                  <select
+                    id="wallet-goal-filter-mobile"
+                    data-testid="wallet-goal-filter-mobile"
+                    aria-label="Filtrar por ativos com meta"
+                    value={goalFilter}
+                    onChange={(event) =>
+                      setGoalFilter(event.target.value as WalletGoalFilter)
+                    }
+                    className={cn(selectClass, 'w-full')}
+                  >
+                    <option value="ALL">Meta: Todos</option>
+                    <option value="HAS_GOAL">Com meta</option>
+                    <option value="WITHOUT_GOAL">Sem meta</option>
+                  </select>
+                </div>
+
+                {hasActiveFilters ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearFilters}
+                  >
+                    <X aria-hidden="true" className="size-3.5" />
+                    Limpar filtros
+                  </Button>
+                ) : null}
+              </div>
+            </details>
           </div>
 
-          <div>
-            <label htmlFor="wallet-sector-filter" className="sr-only">
-              Filtrar por setor
-            </label>
-            <select
-              id="wallet-sector-filter"
-              data-testid="wallet-sector-filter"
-              aria-label="Filtrar por setor"
-              value={sectorFilter}
-              onChange={(event) => setSectorFilter(event.target.value)}
-              className={selectClass}
-            >
-              <option value="ALL">Todos os setores</option>
-              {sectorOptions.map((sector) => (
-                <option key={sector} value={sector}>
-                  {sector}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Desktop always-expanded secondary filters */}
+          <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+            <div>
+              <label htmlFor="wallet-class-filter" className="sr-only">
+                Filtrar por classe de ativo
+              </label>
+              <select
+                id="wallet-class-filter"
+                data-testid="wallet-class-filter"
+                aria-label="Filtrar por classe de ativo"
+                value={classFilter}
+                onChange={(event) =>
+                  setClassFilter(event.target.value as WalletClassFilter)
+                }
+                className={selectClass}
+              >
+                <option value="ALL">Todas as classes</option>
+                {ALL_ASSET_CLASSES.map((assetClass) => (
+                  <option key={assetClass} value={assetClass}>
+                    {ASSET_CLASS_LABELS[assetClass]}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div>
-            <label htmlFor="wallet-ceiling-filter" className="sr-only">
-              Filtrar por status vs. preço teto
-            </label>
-            <select
-              id="wallet-ceiling-filter"
-              data-testid="wallet-ceiling-filter"
-              aria-label="Filtrar por status vs. preço teto"
-              value={ceilingFilter}
-              onChange={(event) =>
-                setCeilingFilter(event.target.value as WalletCeilingFilter)
-              }
-              className={selectClass}
-            >
-              <option value="ALL">Status vs. Teto: Todos</option>
-              <option value="BELOW_CEILING">Abaixo do Teto</option>
-              <option value="NEAR_CEILING">No Limite</option>
-              <option value="ABOVE_CEILING">Acima do Teto</option>
-              <option value="DCA_NEUTRAL">Modo DCA</option>
-            </select>
-          </div>
+            <div>
+              <label htmlFor="wallet-sector-filter" className="sr-only">
+                Filtrar por setor
+              </label>
+              <select
+                id="wallet-sector-filter"
+                data-testid="wallet-sector-filter"
+                aria-label="Filtrar por setor"
+                value={sectorFilter}
+                onChange={(event) => setSectorFilter(event.target.value)}
+                className={selectClass}
+              >
+                <option value="ALL">Todos os setores</option>
+                {sectorOptions.map((sector) => (
+                  <option key={sector} value={sector}>
+                    {sector}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div>
-            <label htmlFor="wallet-goal-filter" className="sr-only">
-              Filtrar por meta
-            </label>
-            <select
-              id="wallet-goal-filter"
-              data-testid="wallet-goal-filter"
-              aria-label="Filtrar por meta"
-              value={goalFilter}
-              onChange={(event) =>
-                setGoalFilter(event.target.value as WalletGoalFilter)
-              }
-              className={selectClass}
-            >
-              <option value="ALL">Meta: Todos</option>
-              <option value="HAS_GOAL">Com meta</option>
-              <option value="WITHOUT_GOAL">Sem meta</option>
-            </select>
-          </div>
+            <div>
+              <label htmlFor="wallet-ceiling-filter" className="sr-only">
+                Filtrar por status vs. preço teto
+              </label>
+              <select
+                id="wallet-ceiling-filter"
+                data-testid="wallet-ceiling-filter"
+                aria-label="Filtrar por status vs. preço teto"
+                value={ceilingFilter}
+                onChange={(event) =>
+                  setCeilingFilter(event.target.value as WalletCeilingFilter)
+                }
+                className={selectClass}
+              >
+                <option value="ALL">Status vs. Teto: Todos</option>
+                <option value="BELOW_CEILING">Abaixo do Teto</option>
+                <option value="NEAR_CEILING">No Limite</option>
+                <option value="ABOVE_CEILING">Acima do Teto</option>
+                <option value="DCA_NEUTRAL">Modo DCA</option>
+              </select>
+            </div>
 
-          {hasActiveFilters ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              data-testid="wallet-clear-filters-btn"
-              onClick={clearFilters}
-            >
-              <X aria-hidden="true" className="size-3.5" />
-              Limpar filtros
-            </Button>
-          ) : null}
+            <div>
+              <label htmlFor="wallet-goal-filter" className="sr-only">
+                Filtrar por meta
+              </label>
+              <select
+                id="wallet-goal-filter"
+                data-testid="wallet-goal-filter"
+                aria-label="Filtrar por meta"
+                value={goalFilter}
+                onChange={(event) =>
+                  setGoalFilter(event.target.value as WalletGoalFilter)
+                }
+                className={selectClass}
+              >
+                <option value="ALL">Meta: Todos</option>
+                <option value="HAS_GOAL">Com meta</option>
+                <option value="WITHOUT_GOAL">Sem meta</option>
+              </select>
+            </div>
+
+            {hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid="wallet-clear-filters-btn"
+                onClick={clearFilters}
+              >
+                <X aria-hidden="true" className="size-3.5" />
+                Limpar filtros
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">

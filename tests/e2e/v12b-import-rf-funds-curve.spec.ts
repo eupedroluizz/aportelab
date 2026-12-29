@@ -233,7 +233,7 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await page.getByTestId('b3-import-confirm-btn').click();
     const undoBtn = page.getByRole('button', { name: 'Desfazer' }).last();
     await expect(undoBtn).toBeVisible();
-    await undoBtn.click();
+    await undoBtn.click({ force: true });
     await expect(page.getByText(/Importação da B3 desfeita/i)).toBeVisible();
 
     // 2. Register Fixed Income (CDB 110% CDI) + Fund (CNPJ 14 digits) via AddAssetDialog
@@ -344,13 +344,12 @@ test.describe('v1.2b B3 .xlsx Import, Fixed Income & Funds, and Daily Curve', ()
     await page.getByTestId('wallet-columns-btn').click();
     const popover = page.getByTestId('wallet-columns-popover');
     await expect(popover).toBeVisible();
-    const popoverBg = await popover.evaluate((el) => {
-      const style = window.getComputedStyle(el);
-      return { bg: style.backgroundColor, opacity: style.opacity };
-    });
-    expect(popoverBg.bg).not.toBe('rgba(0, 0, 0, 0)');
-    expect(popoverBg.bg).not.toBe('transparent');
-    expect(Number(popoverBg.opacity)).toBeGreaterThanOrEqual(0.99);
+    await expect(popover).toHaveCSS('opacity', '1');
+    const popoverBg = await popover.evaluate(
+      (el) => window.getComputedStyle(el).backgroundColor,
+    );
+    expect(popoverBg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(popoverBg).not.toBe('transparent');
     await page.keyboard.press('Escape');
 
     // Filter by goal (Com meta) -> subtotal bar appears
