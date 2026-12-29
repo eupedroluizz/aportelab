@@ -1480,7 +1480,7 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
                 Agenda de Vencimentos de Renda Fixa
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Linha do tempo factual dos títulos FIXED_INCOME com
+                Linha do tempo factual dos títulos de Renda Fixa com
                 vencimento, mostrando dias restantes até o vencimento e valor
                 atual de mercado.
               </p>
@@ -1489,8 +1489,8 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
               <div className="mt-3 rounded-lg border border-border bg-surface p-4">
                 <p className="text-xs text-muted-foreground">
                   Não há títulos de renda fixa com data de vencimento cadastrada
-                  na carteira. Vencimentos aparecem aqui quando houver
-                  FIXED_INCOME com maturityDate informado.
+                  na carteira. Os vencimentos aparecem aqui quando houver um
+                  título de Renda Fixa com data de vencimento informada.
                 </p>
               </div>
             ) : (
