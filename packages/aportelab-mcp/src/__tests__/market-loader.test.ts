@@ -142,9 +142,11 @@ describe('loadPortfolioState with --market', () => {
     // 0.0025 BTCDEMO x 600000.00 snapshot price = 1500.00 (demo fixture price was 520000.00)
     expect(btc?.currentPrice).toBe('600000.00');
     expect(btc?.marketValue).toBe('1500.00');
-    // 2 USADEMO x 200.00 USD snapshot price = 400.00 native USD value
-    expect(usa?.currentPrice).toBe('200.00');
-    expect(usa?.nativeCurrentValue ?? usa?.marketValue).toBe('400.00');
+    // 2 USADEMO x 200.00 USD snapshot price = 400.00 native USD value (converted to BRL at fxUsdBrl 5.42)
+    expect(usa?.nativePrice).toBe('200.00');
+    expect(usa?.currentPrice).toBe('1084.00');
+    expect(usa?.nativeCurrentValue).toBe('400.00');
+    expect(usa?.marketValue).toBe('2168.00');
   });
 
   it('respects APORTELAB_MARKET_FILE env var (demo mode)', async () => {
