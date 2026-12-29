@@ -110,7 +110,7 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
    - [`/llms.txt`](./public/llms.txt): guia estruturado para agentes lerem rotas, `data-testid` estáveis e contrato de patches.
    - `/schemas/aportelab-v3.schema.json` e `/schemas/aportelab-patch-v3.schema.json` (além dos schemas `v1` e `v2` congelados para retrocompatibilidade): gerados automaticamente a partir dos schemas Zod via **`z.toJSONSchema()` (Zod v4, Draft 2020-12)** com `npm run schemas:generate`.
 4. **Ponte de Arquivo Local (Chromium):** vínculo opcional de `carteira.aportelab.json` via **File System Access API** com detecção de alterações externas por hash SHA-256 (sempre abrindo o Modal de Diff, nunca sobrescrevendo silenciosamente). Firefox e Safari usam Exportar/Importar padrão.
-5. **MCP Server Local (`stdio` — `packages/aportelab-mcp`, [ADR-009](./docs/adr/ADR-009-mcp-local-stdio.md)):** servidor MCP read-only sobre backup JSON local expondo 4 Resources e 3 Tools (`dryRun: true` obrigatório; `dryRun: false` rejeitado) reutilizando diretamente `src/lib/finance/` e `src/lib/ai/patch-engine.ts`.
+5. **MCP Server Local (`stdio` — `packages/aportelab-mcp`, [ADR-009](./docs/adr/ADR-009-mcp-local-stdio.md)):** servidor MCP read-only sobre backup JSON local expondo 4 Resources e 3 Tools (`dryRun: true` obrigatório; `dryRun: false` rejeitado) reutilizando diretamente `src/lib/finance/` e `src/lib/ai/patch-engine.ts`. Com `--market <snapshot.json>` (ou `APORTELAB_MARKET_FILE`), um `MarketContext` offline (objeto com o registro `quotes`: B3, EUA em USD e cripto) alimenta avaliação/simulação inclusive em modo `--file`, sem nenhuma chamada de rede; snapshot inválido aborta na inicialização. Composition aberta: o snapshot pode ser montado de **Dados B3 MCP**, **CoinGecko MCP** e **Yahoo Finance MCP** (ver [ADR-012](./docs/adr/ADR-012-crypto-international-mcp-ecosystem.md)); `--zen` omite valores em `R$`/`US$` também para `CRYPTO`/`INTERNATIONAL`.
 
 ---
 
@@ -122,7 +122,7 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
 - **Testes Unitários & *Property-Based*:** **233 testes unitários** em **29 suítes** na raiz (**99,32% de cobertura de linhas** em `src/lib/finance/**`, gate obrigatório `>= 90%`) + **26 testes** no servidor MCP (`packages/aportelab-mcp`) + **16 testes Python `unittest`** (`scripts/__tests__/test_sync_obsidian.py`), cobrindo regras B3/fiscais, isolamento de cofrinhos, reconciliação `CustodyPool`, curva diária/TWR/MWR/IPCA Real e invariantes via **`fast-check`**.
 - **Testes E2E (Playwright):** **8 suítes Playwright** (**47 testes aprovados + 1 desktop-only**, desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import `v1/v2 → v3`, fluxo `Action Patch` com Diff Modal, jornada exploratória pré-lançamento, UX `v1.1a`, `v1.1b` / `v1.1b-polish` e `v1.1c` — Cofrinhos isolados, `CustodyPool`, transferência ACID, `packScope` e TradingView Lightweight Charts v5).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
-- **10 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
+- **12 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
   - [ADR-002](./docs/adr/ADR-002-no-scraping-policy.md) — Política Estrita Anti-Scraping
   - [ADR-003](./docs/adr/ADR-003-twr-mwr-ipca-cvm-compliance.md) — TWR vs. MWR (XIRR Brent), IPCA Fisher e Compliance CVM Res. 19/20
@@ -134,6 +134,7 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
   - [ADR-009](./docs/adr/ADR-009-mcp-local-stdio.md) — Servidor MCP Local `stdio` (`packages/aportelab-mcp`)
   - [ADR-010](./docs/adr/ADR-010-schema-v4-monthly-tax.md) — Schema v4, Planejamento Mensal e Blindagem Fiscal IRPF 2026
   - [ADR-011](./docs/adr/ADR-011-b3-xlsx-fixed-income-funds.md) — Importação B3 `.xlsx`, Renda Fixa com Marcação na Curva e Fundos CVM
+  - [ADR-012](./docs/adr/ADR-012-crypto-international-mcp-ecosystem.md) — Cripto & Internacional: CoinGecko + Yahoo, `?market=B3|US|CRYPTO`, 8 casas decimais, conversão USD→BRL, IRPF segregado e MCP `--market`
 
 ---
 
@@ -200,7 +201,12 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
   - **Fundos CVM / Come-Cotas:** rota `/api/market/funds` (consulta de cotas por CNPJ via `inf_diario_fi_YYYYMM.zip`, degradação graciosa sem 500) + motor determinístico de `COME_COTAS` que preserva `fiscalCostBasis` intacto e exclui `COME_COTAS` do DARF 6015.
   - **Curva Diária Real:** `/api/market/macro/[series]` (BCB SGS `12` CDI, `433` IPCA com fallback IBGE, Yahoo `^BVSP` ibov) para TWR/curva real.
   - **Glossário & Docs:** 5 novos termos (`marcacao_na_curva`, `tesouro_direto`, `come_cotas`, `importacao_b3`, `cnpj_fundo`) + novo passo 7 da guia `/ajuda` + ADR-011 + Obsidian sync cobrindo `FIXED_INCOME`/`FUND`.
-- **`v1.2+` (Em planejamento):** importador oficial B3 `.xlsx` (`read-excel-file`), Tesouro Direto / CDB / Exterior / Cripto, módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
+- **`v1.2c` (Implementado na branch `eupedroluizz/v12c-mcp-obsidian-docs`):**
+  - **Criptoativos & Exterior/EUA:** classes `CRYPTO` (até **8 casas decimais**, custódia `BR_EXCHANGE`/`FOREIGN_EXCHANGE`/`SELF_CUSTODY`) e `INTERNATIONAL` (lançamentos em **USD**, conversão **USD/BRL PTAX**, retenção de **30%** sobre dividendos nos EUA), com fixtures offline `BTCDEMO`/`USADEMO` no Modo Demo.
+  - **Fontes multi-mercado (`?market=B3|US|CRYPTO`):** CoinGecko Demo API como fonte primária de cripto com fallback Yahoo Finance e snapshot degradado com selo *stale* ([ADR-012](./docs/adr/ADR-012-crypto-international-mcp-ecosystem.md)); IRPF em 4 domínios isolados (`6015` / `WITHHELD_SOURCE` / `CRYPTO_BR_4600` / `OFFSHORE_ANNUAL_15` Lei 14.754/2023).
+  - **MCP `--market` + Obsidian:** `aportelab-mcp --file ... --market snapshot.json` avalia tudo offline (inclusive via 4 Resources/3 Tools) e compõe com Dados B3 MCP, CoinGecko MCP e Yahoo Finance MCP; `scripts/sync_obsidian.py` formata quantidades cripto em até 8 casas decimais e exibe moeda/custódia, com `--zen` sem nenhum `R$`/`US$`.
+  - **Glossário & Ajuda:** 4 novos termos (`custodia_cripto`, `lei_14754`, `withholding_tax_eua`, `cambio_ptax`) + passos 8 (Cripto & Exterior) e 9 (Ecossistema MCP) em `/ajuda`.
+- **`v1.2+` (Em planejamento):** módulo auxiliar de IRPF 2026 e assistente interno BYOK / Ollama local.
 - **`v1.1c` (Implementado na branch `feat/v1.1c-piggybanks-terminal-mcp`):**
   - **Schema v3 com isolamento de Cofrinhos & `CustodyPool`:** `SCHEMA_VERSION = 3` com migração ACID `v2 → v3` (preservando `v1`/`v2` congelados em `public/schemas/`), 5 novas operações no Action Patch (total 20 ops), aba `/cofrinhos` com reconciliação CDI ao centavo, transferência ACID entre escopos e Zen Mode 100% `<MoneyValue />`.
   - **Terminal `Evolução` & Lightweight Charts v5:** curva patrimonial diária (split-adjusted + LOCF), Base 100 vs. CDI/IBOV/IPCA, TWR vs. MWR (XIRR >= 30d), toggle IPCA Real (equação de Fisher), marcadores de ordens no Raio-X (`/ativos/[ticker]`) e `DripSimulator`.

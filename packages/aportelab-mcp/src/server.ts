@@ -41,7 +41,9 @@ export interface McpServerHelpers {
 }
 
 function redactMonetaryText(text: string): string {
-  return text.replace(/[+-]?\s*R\$\s*[+-]?[\d.,]+/g, '[Zen]');
+  // Monotonic Zen redaction: covers BRL and USD-denominated amounts (and bare
+  // currency tokens with no amount) so CRYPTO/INTERNATIONAL text cannot leak.
+  return text.replace(/[+-]?\s*(?:R\$|US\$)\s*[+-]?[\d.,]*/g, '[Zen]');
 }
 
 /** Zen Mode: omit all absolute monetary values and R$ texts from simulation plan. */
@@ -57,14 +59,14 @@ function zenSafeSimulationPlan(plan: SimulationPlan): Record<string, unknown> {
     skippedAssets: plan.skippedAssets.map((sa) => ({
       assetId: sa.assetId,
       ticker: sa.ticker,
-      reason: sa.reason,
+      reason: redactMonetaryText(sa.reason),
     })),
     alternatives: plan.alternatives.map((a) => ({
       kind: a.kind,
       targetTicker: a.targetTicker,
       description: redactMonetaryText(a.description),
     })),
-    flags: plan.flags,
+    flags: plan.flags.map((flag) => redactMonetaryText(flag)),
   };
 }
 
@@ -136,7 +138,7 @@ function zenSafeGoals(
     },
     customGoals: customGoals.map((goal) => ({
       id: goal.id,
-      title: goal.title,
+      title: redactMonetaryText(goal.title),
       type: goal.type,
       ...(goal.assetClass !== undefined ? { assetClass: goal.assetClass } : {}),
       progressPct: goal.progressPct,
@@ -146,7 +148,7 @@ function zenSafeGoals(
         monthsRemaining: goal.deadline.monthsRemaining,
         paceStatus: goal.deadline.paceStatus,
       },
-      ...(goal.note !== undefined ? { note: goal.note } : {}),
+      ...(goal.note !== undefined ? { note: redactMonetaryText(goal.note) } : {}),
     })),
   };
 }
