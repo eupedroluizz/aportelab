@@ -46,7 +46,14 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { getTodayCivilDateSaoPaulo } from '@/lib/finance/decimal';
+import {
+  daysBetweenCivilDates,
+  getTodayCivilDateSaoPaulo,
+} from '@/lib/finance/decimal';
+import {
+  evaluateFixedIncomeFromState,
+  type FixedIncomeValuationResult,
+} from '@/lib/finance/fixed-income';
 import {
   asDecimalString,
   type AssetId,
@@ -84,6 +91,16 @@ const RULE_LABELS: Record<string, string> = {
   PVP_CAP: 'Cap P/VP',
   PL_CAP: 'Cap P/L',
   DCA_ONLY: 'DCA / sem teto',
+};
+
+const FIXED_INCOME_PRICE_SOURCE_LABELS: Record<
+  FixedIncomeValuationResult['priceSource'],
+  string
+> = {
+  MANUAL_PU: 'PU manual',
+  TESOURO_DIRETO: 'Tesouro Transparente',
+  CURVE: 'Curva ANBIMA CDI',
+  COST_BASIS: 'Custo',
 };
 
 const ORDER_SIDE_LABELS: Record<string, string> = {
@@ -528,6 +545,37 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
     simQtyInput || null,
   );
 
+  // Raio-X por classe: Renda Fixa e Fundos não usam os critérios de Renda
+  // Variável (Bazin/Graham/P/VP/Magic Number, proventos e histórico de preços).
+  const isFixedIncomeOrFund =
+    asset.assetClass === 'FIXED_INCOME' || asset.assetClass === 'FUND';
+
+  const fixedIncomeValuation: FixedIncomeValuationResult | null =
+    asset.assetClass === 'FIXED_INCOME' && asset.fixedIncomeSpec
+      ? (() => {
+          try {
+            return evaluateFixedIncomeFromState({
+              spec: asset.fixedIncomeSpec,
+              averagePrice: snapshot.averagePrice,
+              quantity: snapshot.qty,
+              asOfDate: incomeToday,
+              orders: state.orders.filter(
+                (order) => order.assetId === asset.id,
+              ),
+              market: market.context,
+            });
+          } catch {
+            return null;
+          }
+        })()
+      : null;
+  const fixedIncomeDaysToMaturity = asset.fixedIncomeSpec?.maturityDate
+    ? daysBetweenCivilDates(
+        incomeToday,
+        asset.fixedIncomeSpec.maturityDate,
+      )
+    : null;
+
   function addSimQty(delta: number) {
     setSimQtyInput((current) => {
       try {
@@ -586,7 +634,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 <MoneyValue
                   value={currentPrice}
                   kind="currency"
-                  sensitive={false}
+                  sensitive={isFixedIncomeOrFund}
                 />
               </p>
               <p
@@ -598,7 +646,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                 <MoneyValue
                   value={changePct}
                   kind="percent"
-                  sensitive={false}
+                  sensitive={isFixedIncomeOrFund}
                   showSign
                   placeholder="—"
                 />
@@ -606,7 +654,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   <MoneyValue
                     value={changeAmount}
                     kind="currency"
-                    sensitive={false}
+                    sensitive={isFixedIncomeOrFund}
                     showSign
                     className="text-[11px]"
                   />
@@ -675,6 +723,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
             </div>
           </AssetKpiCard>
 
+          {!isFixedIncomeOrFund ? (
           <AssetKpiCard testId="asset-kpi-criteria" title={'Critério & Teto'}>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -728,10 +777,15 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
               </dl>
             </div>
           </AssetKpiCard>
+          ) : null}
 
           <AssetKpiCard
             testId="asset-kpi-goal"
-            title="Progresso p/ Meta / Magic Number"
+            title={
+              isFixedIncomeOrFund
+                ? 'Progresso p/ Meta'
+                : 'Progresso p/ Meta / Magic Number'
+            }
           >
             <div className="space-y-2">
               <div>
@@ -768,6 +822,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   </span>
                 </div>
               </div>
+              {!isFixedIncomeOrFund ? (
               <div className="border-t border-border-subtle pt-2">
                 <div className="flex items-baseline justify-between gap-2 text-xs">
                   <span className="text-muted-foreground">Magic Number</span>
@@ -835,11 +890,117 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
                   )}
                 </p>
               </div>
+              ) : null}
             </div>
           </AssetKpiCard>
         </div>
       </section>
 
+      {fixedIncomeValuation ? (
+        <section
+          data-testid="fixed-income-summary"
+          aria-label={`Resumo de Renda Fixa de ${asset.ticker}`}
+          className="rounded-xl border border-border bg-surface p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Resumo de Renda Fixa
+            </h2>
+            <Badge variant="neutral">Estimativa matemática</Badge>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Valores estimados a partir da marcação atual do título, sem
+            recomendação de aquisição ou resgate.
+          </p>
+          <div
+            data-testid="fixed-income-valuation"
+            className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          >
+            <div data-testid="fixed-income-gross-value">
+              <p className="text-xs text-muted-foreground">Valor Bruto</p>
+              <p className="mt-1 text-base font-semibold tabular-nums">
+                <MoneyValue
+                  value={fixedIncomeValuation.grossValue}
+                  kind="currency"
+                />
+              </p>
+            </div>
+            <div data-testid="fixed-income-ir-estimate">
+              <p className="text-xs text-muted-foreground">
+                IR Regressivo Estimado
+              </p>
+              <p className="mt-1 text-base font-semibold tabular-nums">
+                <MoneyValue
+                  value={fixedIncomeValuation.estimatedIrRatePct}
+                  kind="percent"
+                />{' '}
+                <MoneyValue
+                  value={fixedIncomeValuation.estimatedIrAmount}
+                  kind="currency"
+                />
+              </p>
+              {fixedIncomeValuation.isTaxExempt ? (
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Isento de IR
+                </p>
+              ) : null}
+            </div>
+            <div data-testid="fixed-income-net-value">
+              <p className="text-xs text-muted-foreground">
+                Valor Líquido Estimado
+              </p>
+              <p className="mt-1 text-base font-semibold tabular-nums">
+                <MoneyValue
+                  value={fixedIncomeValuation.estimatedNetValue}
+                  kind="currency"
+                />
+              </p>
+            </div>
+            <div data-testid="fixed-income-days-to-maturity">
+              <p className="text-xs text-muted-foreground">
+                Dias até o vencimento
+              </p>
+              {fixedIncomeDaysToMaturity === null ? (
+                <p className="mt-1 text-sm font-medium text-foreground">
+                  Sem vencimento informado
+                </p>
+              ) : fixedIncomeDaysToMaturity < 0 ? (
+                <p className="mt-1 text-sm font-medium tabular-nums">
+                  Vencido há {Math.abs(fixedIncomeDaysToMaturity)} dias
+                </p>
+              ) : fixedIncomeDaysToMaturity === 0 ? (
+                <p className="mt-1 text-sm font-medium text-foreground">
+                  Vence hoje
+                </p>
+              ) : (
+                <p className="mt-1 text-sm font-medium tabular-nums">
+                  {fixedIncomeDaysToMaturity} dias
+                </p>
+              )}
+              {asset.fixedIncomeSpec?.maturityDate ? (
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Vencimento{' '}
+                  {formatCivilDateShort(asset.fixedIncomeSpec.maturityDate)}
+                </p>
+              ) : null}
+            </div>
+            <div data-testid="fixed-income-price-source">
+              <p className="text-xs text-muted-foreground">
+                Fonte da marcação
+              </p>
+              <p className="mt-1 text-sm font-medium text-foreground">
+                {
+                  FIXED_INCOME_PRICE_SOURCE_LABELS[
+                    fixedIncomeValuation.priceSource
+                  ]
+                }
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {!isFixedIncomeOrFund ? (
       <section
         aria-label={`Quanto recebo e quando — ${asset.ticker}`}
         data-testid="asset-income-when"
@@ -1048,7 +1209,9 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           </div>
         )}
       </section>
+      ) : null}
 
+      {supportsMarketHistory ? (
       <section className="rounded-xl border border-border bg-surface p-4">
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1139,8 +1302,9 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           />
         )}
       </section>
+      ) : null}
 
-      {!historyLoading && !historyError ? (
+      {supportsMarketHistory && !historyLoading && !historyError ? (
         <section
           data-testid="asset-lightweight-chart-section"
           aria-label={`Curva de preços e marcações de ${asset.ticker}`}
@@ -1167,10 +1331,14 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
         </section>
       ) : null}
 
-      <AssetEditPanel
-        key={`${asset.id}:${asset.thesisNotes ?? ''}:${asset.manualOverrides?.updatedAt ?? ''}`}
-        asset={asset}
-      />
+      {/* O painel agrega os Overrides Manuais de Renda Variável
+          (LPA/VPA/DPA/Teto), inaplicáveis a Renda Fixa e Fundos. */}
+      {!isFixedIncomeOrFund ? (
+        <AssetEditPanel
+          key={`${asset.id}:${asset.thesisNotes ?? ''}:${asset.manualOverrides?.updatedAt ?? ''}`}
+          asset={asset}
+        />
+      ) : null}
 
       {/* Fixed Income Detail Section */}
       {asset.assetClass === 'FIXED_INCOME' && asset.fixedIncomeSpec ? (
@@ -1439,6 +1607,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
         )}
       </section>
 
+      {!isFixedIncomeOrFund ? (
       <section
         aria-label={`Proventos de ${asset.ticker}`}
         className="rounded-xl border border-border bg-surface p-4"
@@ -1500,6 +1669,7 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
           </div>
         )}
       </section>
+      ) : null}
     </div>
   );
 }

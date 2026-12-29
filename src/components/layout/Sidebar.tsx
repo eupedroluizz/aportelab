@@ -17,7 +17,8 @@ import {
 
 export const SIDEBAR_STORAGE_KEY = 'aportelab:sidebar-expanded';
 export const SIDEBAR_COLLAPSED_WIDTH = 68;
-export const SIDEBAR_EXPANDED_WIDTH = 220;
+// Keep in sync with the expanded content offset in AppShell (`md:pl-[240px]`).
+export const SIDEBAR_EXPANDED_WIDTH = 240;
 const SIDEBAR_EXPANDED_EVENT = 'aportelab:sidebar-expanded-change';
 
 let fallbackSidebarExpanded = false;
@@ -138,14 +139,14 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
       <div
         className={cn(
           'flex h-14 w-full shrink-0 items-center border-b border-sidebar-border outline-none',
-          expanded ? 'justify-between px-3' : 'justify-center',
+          expanded ? 'justify-between gap-3 px-3' : 'justify-center',
         )}
       >
         <Link
           href="/"
           aria-label="AporteLab — Visão Geral"
           className={cn(
-            'flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+            'flex min-w-0 items-center gap-2.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
             !expanded && 'justify-center',
           )}
         >
@@ -167,7 +168,7 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
             aria-label="Recolher menu lateral"
             title="Recolher menu lateral"
             onClick={toggleExpanded}
-            className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
+            className="ml-2 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
           >
             <PanelLeftClose aria-hidden="true" className="size-5 shrink-0" />
           </button>
@@ -214,7 +215,7 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
                   className={cn(
                     'group relative flex h-11 min-w-0 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
                     expanded
-                      ? 'flex-1 justify-start gap-3 px-3'
+                      ? 'flex-1 justify-start gap-2.5 px-2.5'
                       : 'size-11 justify-center',
                     isActive &&
                       'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
@@ -255,7 +256,7 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
                 <div
                   role="group"
                   aria-label={`Sub-abas de ${item.label}`}
-                  className="ml-4 flex flex-col gap-0.5 border-l border-sidebar-border/80 pl-2"
+                  className="ml-3 flex flex-col gap-0.5 border-l border-sidebar-border/80 pl-1.5"
                 >
                   {item.subItems!.map((subItem, idx) => {
                     const subActive = isSubItemActive(pathname, activeTab, subItem, idx === 0);
@@ -266,7 +267,7 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
                         data-testid={`nav-sub-${item.id}-${subItem.id}`}
                         aria-current={subActive ? 'page' : undefined}
                         className={cn(
-                          'flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+                          'flex h-8 items-center rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
                           subActive && 'bg-sidebar-accent/80 text-sidebar-primary',
                         )}
                       >
@@ -297,7 +298,7 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
             title={item.label}
             className={cn(
               'group relative flex h-11 items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
-              expanded ? 'w-full justify-start gap-3 px-3' : 'size-11 justify-center',
+              expanded ? 'w-full justify-start gap-2.5 px-2.5' : 'size-11 justify-center',
               isNavItemActive(pathname, item.href) &&
                 'bg-sidebar-accent text-sidebar-primary ring-1 ring-sidebar-border',
             )}
@@ -340,7 +341,7 @@ function SidebarWithSearchParams() {
 
 /**
  * Desktop navigation sidebar with expandable sub-items. Collapsed by default as a
- * 68px icon rail and expandable to 220px with icon + label, persisting the
+ * 68px icon rail and expandable to 240px with icon + label, persisting the
  * preference in `localStorage`.
  */
 export function Sidebar() {
