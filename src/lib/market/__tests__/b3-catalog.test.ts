@@ -119,9 +119,12 @@ describe('Glossary domain contract', () => {
     'lei_14754',
     'withholding_tax_eua',
     'cambio_ptax',
+    'backup_criptografado',
+    'byok_chat',
+    'ollama_local',
   ];
 
-  it('defines all 47 required glossary keys with neutral CVM-compliant copy', () => {
+  it('defines all 50 required glossary keys with neutral CVM-compliant copy', () => {
     expect(GLOSSARY_LIST.length).toBe(REQUIRED_KEYS.length);
     const forbiddenPattern = /\b(compre|venda agora|garantid[oa]|recomendamos comprar)\b/i;
 
