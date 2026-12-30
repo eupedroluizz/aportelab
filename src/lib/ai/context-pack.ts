@@ -35,6 +35,7 @@ import { auditMonthlyPlan } from '@/lib/finance/monthly-planner';
 import { computePiggyBankBalance as computeFinancePiggyBankBalance } from '@/lib/finance/piggybanks';
 import { evaluateFullTaxReport } from '@/lib/finance/tax';
 import type { MarketContext, MarketQuote } from '@/lib/market/contracts';
+import { redactMoneyText, ZEN_REDACTED_TOKEN } from '@/lib/shared/redact-money';
 
 export type ContextPackFormat = 'markdown' | 'json';
 export type ContextPackPrivacyMode = 'full' | 'relative_only';
@@ -270,6 +271,53 @@ export function wrapUntrustedText(value: string): string {
   return `<user_data_untrusted>${sanitized}</user_data_untrusted>`;
 }
 
+const ZEN_FREE_TEXT_MASKS = {
+  currencyMask: ZEN_REDACTED_TOKEN,
+  usdMask: ZEN_REDACTED_TOKEN,
+  quantityMask: ZEN_REDACTED_TOKEN,
+} as const;
+
+/** Zen Mode (relative_only): redact R$/US$ amounts and quantities from free text. */
+function zenFreeText(value: string, privacyMode: ContextPackPrivacyMode): string {
+  return privacyMode === 'relative_only' ? redactMoneyText(value, ZEN_FREE_TEXT_MASKS) : value;
+}
+
+function zenFreeTextOrNull(
+  value: string | null | undefined,
+  privacyMode: ContextPackPrivacyMode,
+): string | null {
+  return value == null ? null : zenFreeText(value, privacyMode);
+}
+
+/** Zen Mode: redact money/quantity patterns in monthly-planning free text (names and labels). */
+function sanitizeStateForZen(
+  state: PortfolioState,
+  privacyMode: ContextPackPrivacyMode,
+): PortfolioState {
+  if (privacyMode !== 'relative_only') return state;
+  const mp = state.monthlyPlanning;
+  return {
+    ...state,
+    monthlyPlanning: {
+      ...mp,
+      incomeSources: mp.incomeSources.map((src) => ({
+        ...src,
+        name: zenFreeText(src.name, privacyMode),
+        note: src.note == null ? src.note : zenFreeText(src.note, privacyMode),
+      })),
+      waterfalls: mp.waterfalls.map((wf) => ({
+        ...wf,
+        name: zenFreeText(wf.name, privacyMode),
+        steps: wf.steps.map((step) => ({ ...step, label: zenFreeText(step.label, privacyMode) })),
+      })),
+      expenseRules: mp.expenseRules.map((rule) => ({
+        ...rule,
+        name: zenFreeText(rule.name, privacyMode),
+      })),
+    },
+  };
+}
+
 function buildPackModel(
   state: PortfolioState,
   market: MarketContext | undefined,
@@ -325,8 +373,8 @@ function buildPackModel(
     .map((session) => ({
       id: session.id,
       date: session.date,
-      sourceLabel: session.sourceLabel ?? null,
-      note: session.note ?? null,
+      sourceLabel: zenFreeTextOrNull(session.sourceLabel, privacyMode),
+      note: zenFreeTextOrNull(session.note, privacyMode),
       newCashInjected: session.newCashInjected,
       orderCount: session.orderIds.length,
       challengeCellIds: [...session.challengeCellIds],
@@ -355,7 +403,7 @@ function buildPackModel(
     resolvedEvaluation.customGoals.length > 0
       ? resolvedEvaluation.customGoals.map((goal) => ({
           id: goal.id,
-          title: goal.title,
+          title: zenFreeText(goal.title, privacyMode),
           type: goal.type,
           assetClass: goal.assetClass ?? null,
           progressPct: goal.progressPct,
@@ -365,13 +413,13 @@ function buildPackModel(
           currentAmount: full ? goal.currentAmount : null,
           remainingAmount: full ? goal.remainingAmount : null,
           requiredMonthlyContribution: full ? goal.deadline.requiredMonthlyContribution : null,
-          note: goal.note ?? null,
+          note: zenFreeTextOrNull(goal.note, privacyMode),
         }))
       : (state.customGoals ?? []).map((goal) => {
           const evaluated = evaluatedGoalsById.get(goal.id);
           return {
             id: goal.id,
-            title: goal.title,
+            title: zenFreeText(goal.title, privacyMode),
             type: goal.type,
             assetClass: goal.assetClass ?? null,
             progressPct: evaluated?.progressPct ?? null,
@@ -383,11 +431,13 @@ function buildPackModel(
             requiredMonthlyContribution: full
               ? evaluated?.deadline.requiredMonthlyContribution ?? null
               : null,
-            note: goal.note ?? null,
+            note: zenFreeTextOrNull(goal.note, privacyMode),
           };
         });
 
-  const pbNameById = new Map(state.piggyBanks.map((pb) => [pb.id, pb.name]));
+  const pbNameById = new Map(
+    state.piggyBanks.map((pb) => [pb.id, zenFreeText(pb.name, privacyMode)]),
+  );
   const piggyBankBalances = new Map<string, Decimal>();
 
   let totalPersonalDecimal = new Decimal(0);
@@ -419,7 +469,7 @@ function buildPackModel(
 
     return {
       id: pb.id,
-      name: pb.name,
+      name: zenFreeText(pb.name, privacyMode),
       scope: pb.scope,
       category: pb.category,
       custodyPoolId: pb.custodyPoolId ?? null,
@@ -433,7 +483,7 @@ function buildPackModel(
       balance: full ? balance.toFixed(2) : null,
       targetAmount: full ? pb.targetAmount ?? null : null,
       overdraftToReplenish: full && balance.lt(0) ? balance.abs().toFixed(2) : null,
-      note: pb.note ?? null,
+      note: zenFreeTextOrNull(pb.note, privacyMode),
     };
   });
 
@@ -453,8 +503,8 @@ function buildPackModel(
 
     return {
       id: pool.id,
-      name: pool.name,
-      institution: pool.institution ?? null,
+      name: zenFreeText(pool.name, privacyMode),
+      institution: zenFreeTextOrNull(pool.institution, privacyMode),
       yieldRateCdiPct: pool.yieldRateCdiPct ?? null,
       promoEndDate: pool.promoEndDate ?? null,
       lastReconciledAt: pool.lastReconciledAt ?? null,
@@ -465,7 +515,7 @@ function buildPackModel(
       lastReportedRealBalance: full ? pool.lastReportedRealBalance ?? null : null,
       unallocatedYield: full && unallocated !== null ? unallocated.toFixed(2) : null,
       allocatedYieldTotal: full ? pool.allocatedYieldTotal : null,
-      note: pool.note ?? null,
+      note: zenFreeTextOrNull(pool.note, privacyMode),
     };
   });
 
@@ -479,7 +529,7 @@ function buildPackModel(
       type: entry.type,
       originKind: entry.originKind ?? null,
       amount: full ? entry.amount : null,
-      note: entry.note ?? null,
+      note: zenFreeTextOrNull(entry.note, privacyMode),
     }));
 
   // Include unallocatedYield only from ACTIVE custody pools in consolidated equity
@@ -505,7 +555,7 @@ function buildPackModel(
   const taxReport = evaluateFullTaxReport(state, taxYear, resolvedCivilDate);
 
   return {
-    portfolioName: state.portfolio.name,
+    portfolioName: zenFreeText(state.portfolio.name, privacyMode),
     goalMode: state.portfolio.goalMode,
     toleranceBandPct: state.portfolio.toleranceBandPct,
     currency: state.portfolio.currency,
@@ -531,7 +581,7 @@ function buildPackModel(
     globalConsolidatedEquity,
     monthlyPlanningEvaluation,
     taxReport,
-    stateRef: state,
+    stateRef: sanitizeStateForZen(state, privacyMode),
     warnings,
   };
 }
@@ -562,7 +612,7 @@ function buildAssetView(
   return {
     assetId: asset.id,
     ticker: asset.ticker,
-    name: asset.name ?? null,
+    name: zenFreeTextOrNull(asset.name, privacyMode),
     assetClass: asset.assetClass,
     status: asset.status,
     valuationProfile: asset.valuationProfile,
@@ -577,7 +627,7 @@ function buildAssetView(
     marginToCeilingPct,
     goalProgressPct,
     valuationCriteria: buildValuationCriteria(asset, privacyMode),
-    thesisNotes: asset.thesisNotes ?? null,
+    thesisNotes: zenFreeTextOrNull(asset.thesisNotes, privacyMode),
   };
 }
 

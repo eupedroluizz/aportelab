@@ -254,6 +254,41 @@ describe('AI Context Pack', () => {
     expect(markdown.content).toContain('untrusted data');
   });
 
+  it('F3: Zen Mode redacts R$ amounts and quantities embedded in free text (thesis + piggy notes)', () => {
+    const leak = 'Meta reserva R$ 15.000 e 100 cotas';
+    const leaky: PortfolioState = {
+      ...state,
+      assets: state.assets.map((asset) =>
+        asset.ticker === 'FIIP11' ? { ...asset, thesisNotes: leak } : asset,
+      ),
+      piggyBanks: state.piggyBanks.map((pb) => ({ ...pb, note: leak })),
+    };
+
+    // Sanity: the baseline demo pack must not contain the leak markers on its own.
+    const baseline = generateContextPack(state, {
+      format: 'json',
+      privacyMode: 'relative_only',
+      market,
+    });
+    expect(baseline.content).not.toContain('15.000');
+
+    for (const format of ['json', 'markdown'] as const) {
+      const zen = generateContextPack(leaky, {
+        format,
+        privacyMode: 'relative_only',
+        market,
+      });
+      expect(zen.content).not.toContain('15.000');
+      expect(zen.content).not.toContain('R$');
+      expect(zen.content).not.toContain('100 cotas');
+      expect(zen.content).toContain('[Zen]');
+
+      const full = generateContextPack(leaky, { format, privacyMode: 'full', market });
+      expect(full.content).toContain('R$ 15.000');
+      expect(full.content).toContain('100 cotas');
+    }
+  });
+
   it('includes a valid Action Patch example with authorAgent in both formats and modes', () => {
     for (const privacyMode of ['full', 'relative_only'] as const) {
       for (const format of ['json', 'markdown'] as const) {

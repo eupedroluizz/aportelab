@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -125,6 +126,28 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
       const parsed = JSON.parse(readFileSync(abs, 'utf-8')) as Record<string, unknown>;
       expect(typeof parsed).toBe('object');
       expect(parsed).not.toBeNull();
+    }
+
+    // Byte-level freeze: legacy schemas v1..v3 (and their patches) are immutable.
+    // Migration code validates backups against the ORIGINAL payload SHA-256, so
+    // any byte change here would silently break v1/v2/v3 -> v4 migrations.
+    const frozenSchemaSha256: Record<string, string> = {
+      'public/schemas/aportelab-v1.schema.json':
+        'd86de4fb9f921272183d4fac9151524aa10d35c5ae5e86edf2692d1c101dfea3',
+      'public/schemas/aportelab-patch-v1.schema.json':
+        'e73ef36a93de9880253e7479e06a6509b8e3be17deb04071f9dfdcab8912b85d',
+      'public/schemas/aportelab-v2.schema.json':
+        '73f351a2f2e197bc1f7a4f467d2cd192e7b8d65a3b8700eb08547b4277634ff4',
+      'public/schemas/aportelab-patch-v2.schema.json':
+        'efceee41cf8449193b8db2bf8738386a09aa0f5b810a7bfae375a61c6227f7ae',
+      'public/schemas/aportelab-v3.schema.json':
+        'cd6de056f55d0b6df394a06a641d4ad2e5519dd620a21df4aadc72cb02889412',
+      'public/schemas/aportelab-patch-v3.schema.json':
+        '3caaa2470d6951ff9a4368cf902ed786f04c5e1c59d4f8d018580d1a2a2b3113',
+    };
+    for (const [rel, digest] of Object.entries(frozenSchemaSha256)) {
+      const actual = createHash('sha256').update(readFileSync(path.join(ROOT, rel))).digest('hex');
+      expect(actual, `Frozen schema bytes changed: ${rel}`).toBe(digest);
     }
   });
 
