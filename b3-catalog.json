@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-30T02:46:00.982Z",
+  "generatedAt": "2026-12-30T21:28:17.791Z",
   "source": "cdn",
-  "count": 1373,
+  "count": 1375,
   "items": [
     {
       "ticker": "A1MD34",
@@ -118,6 +118,12 @@
       "assetClass": "ETF",
       "sector": "ETF Global",
       "currency": "BRL"
+    },
+    {
+      "ticker": "ACWX39",
+      "name": "ISHARES MSCI ACWI EX U.S. ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "ADA",
@@ -397,12 +403,6 @@
       "currency": "BRL"
     },
     {
-      "ticker": "ARMT34",
-      "name": "ARMT34",
-      "assetClass": "BDR",
-      "sector": "Non-Energy Minerals"
-    },
-    {
       "ticker": "ARNC34",
       "name": "ARNC34",
       "assetClass": "BDR",
@@ -451,12 +451,6 @@
       "name": "ATOM EDUCAÇÃO E EDITORA S.A.",
       "assetClass": "STOCK",
       "sector": "Technology Services"
-    },
-    {
-      "ticker": "ATSA11",
-      "name": "FII HATRIUM",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "ATTB34",
@@ -664,12 +658,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BAGG39",
-      "name": "ISHARES CORE U.S. AGGREGATE BOND ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BAIQ39",
       "name": "GLOBAL X ARTIFICIAL INTELLIGENCE & TECHNOLOGY ETF",
       "assetClass": "BDR",
@@ -705,6 +693,12 @@
       "assetClass": "FII",
       "sector": "FII Papel (CRI)",
       "currency": "BRL"
+    },
+    {
+      "ticker": "BARY39",
+      "name": "ISHARES FUTURE AI & TECH ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "BAUH4",
@@ -762,12 +756,6 @@
       "ticker": "BBIG11",
       "name": "FII BBIG",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BBIL39",
-      "name": "JPMORGAN BETABUILDERS INTERNATIONAL EQUITY ETF",
-      "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
     {
@@ -894,12 +882,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BDEF11",
-      "name": "B INDEX DEFE",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BDEV11",
       "name": "B INDEX BDEV",
       "assetClass": "FII",
@@ -1005,12 +987,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BEIS39",
-      "name": "ISHARES MSCI ISRAEL ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BEMC39",
       "name": "ISHARES MSCI EMERGING MARKETS EX CHINA ETF",
       "assetClass": "BDR",
@@ -1019,6 +995,12 @@
     {
       "ticker": "BEMV39",
       "name": "ISHARES MSCI EMERGING MARKETS MIN VOL FACTOR ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BEPP39",
+      "name": "ISHARES MSCI PACIFIC EX JAPAN ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1050,12 +1032,6 @@
     {
       "ticker": "BEWG39",
       "name": "ISHARES MSCI GERMANY ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BEWI39",
-      "name": "ISHARES MSCI ITALY ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1102,18 +1078,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BEWZ39",
-      "name": "ISHARES MSCI BRAZIL ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BEZA39",
-      "name": "ISHARES MSCI SOUTH AFRICA ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BEZU39",
       "name": "ISHARES MSCI EUROZONE ETF",
       "assetClass": "BDR",
@@ -1138,10 +1102,10 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BGIP3",
-      "name": "BCO ESTADO DE SERGIPE S.A. - BANESE",
-      "assetClass": "STOCK",
-      "sector": "Finance"
+      "ticker": "BGAR39",
+      "name": "ISHARES MSCI USA QUALITY GARP ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "BGIP4",
@@ -1192,6 +1156,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BHEF39",
+      "name": "ISHARES CURRENCY HEDGED MSCI EAFE ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BHER39",
       "name": "GLOBAL X VIDEO GAMES & ESPORTS ETF",
       "assetClass": "BDR",
@@ -1207,6 +1177,12 @@
     {
       "ticker": "BHYG39",
       "name": "ISHARES IBOXX HIGH YIELD CORPORATE BOND ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BIAG39",
+      "name": "ISHARES CORE INTERNATIONAL AGGREGATE BOND ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1235,6 +1211,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BICL39",
+      "name": "ISHARES GLOBAL CLEAN ENERGY ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BICV39",
       "name": "ISHARES CONVERTIBLE BOND ETF",
       "assetClass": "BDR",
@@ -1244,12 +1226,6 @@
       "ticker": "BIDB11",
       "name": "FIC INTER",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BIDN39",
-      "name": "ISHARES GENOMICS IMMUNOLOGY AND HEALTHCARE ETF",
-      "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
     {
@@ -1319,12 +1295,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BIGF39",
-      "name": "ISHARES GLOBAL INFRASTRUCTURE ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BIGO39",
       "name": "ISHARES INTERNATIONAL TREASURY BOND ETF",
       "assetClass": "BDR",
@@ -1355,8 +1325,14 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BIJH39",
-      "name": "ISHARES CORE S&P MID-CAP ETF",
+      "ticker": "BIIB34",
+      "name": "BIIB34",
+      "assetClass": "BDR",
+      "sector": "Health Technology"
+    },
+    {
+      "ticker": "BIJR39",
+      "name": "ISHARES CORE S&P SMALL-CAP ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1367,16 +1343,16 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BIJT39",
+      "name": "ISHARES S&P SMALL-CAP 600 GROWTH ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BILB34",
       "name": "BILB34",
       "assetClass": "BDR",
       "sector": "Finance"
-    },
-    {
-      "ticker": "BILF39",
-      "name": "ISHARES LATIN AMERICA 40 ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "BIMA11",
@@ -1440,12 +1416,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BITO39",
-      "name": "ISHARES CORE S&P TOTAL US STOCK MARKET ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BIVB39",
       "name": "ISHARES CORE S&P 500 ETF",
       "assetClass": "BDR",
@@ -1470,8 +1440,8 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BIXC39",
-      "name": "ISHARES GLOBAL ENERGY ETF",
+      "ticker": "BIXG39",
+      "name": "ISHARES GLOBAL FINANCIALS ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1494,6 +1464,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BIYC39",
+      "name": "ISHARES US CONSUMER DISCRETIONARY ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BIYE39",
       "name": "ISHARES U.S. ENERGY ETF",
       "assetClass": "BDR",
@@ -1506,18 +1482,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BIYG39",
-      "name": "ISHARES U.S. FINANCIAL SERVICES ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BIYK39",
-      "name": "ISHARES US CONSUMER STAPLES ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BIYP39",
       "name": "ISHARES US TRANSPORTATION ETF",
       "assetClass": "BDR",
@@ -1526,6 +1490,12 @@
     {
       "ticker": "BIYT39",
       "name": "ISHARES 7-10 YEAR TREASURY BOND ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BIYW39",
+      "name": "ISHARES US TECHNOLOGY ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1588,12 +1558,6 @@
       "ticker": "BLBT39",
       "name": "GLOBAL X LITHIUM & BATTERY TECH ETF",
       "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BLCA11",
-      "name": "FII BLCA VBI",
-      "assetClass": "FII",
       "sector": "Miscellaneous"
     },
     {
@@ -1850,8 +1814,8 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BQUA39",
-      "name": "ISHARES MSCI USA QUALITY FACTOR ETF",
+      "ticker": "BQQW39",
+      "name": "FIRST TRUST NASDAQ-100 SELECT EQUAL WEIGHT ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -2125,12 +2089,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BTIP39",
-      "name": "ISHARES TIPS BOND ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BTLG11",
       "name": "BTG Pactual Logística FII",
       "assetClass": "FII",
@@ -2174,12 +2132,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BUTL39",
-      "name": "ISHARES US UTILITIES ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BVBR11",
       "name": "INVCONSTQBRL",
       "assetClass": "FII",
@@ -2188,18 +2140,6 @@
     {
       "ticker": "BVEG39",
       "name": "ISHARES MSCI AGRICULTURE PRODUCERS ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BVLU39",
-      "name": "ISHARES MSCI USA VALUE FACTOR ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BXTC39",
-      "name": "ISHARES FUTURE EXPONENTIAL TECHNOLOGIES ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -2422,6 +2362,12 @@
       "sector": "Finance"
     },
     {
+      "ticker": "CHPX39",
+      "name": "GLOBAL X AI SEMICONDUCTOR & QUANTUM ETF",
+      "assetClass": "BDR",
+      "sector": "BDR"
+    },
+    {
       "ticker": "CHVX34",
       "name": "Chevron Corp. BDR",
       "assetClass": "BDR",
@@ -2604,12 +2550,6 @@
       "name": "COWC34",
       "assetClass": "BDR",
       "sector": "Retail Trade"
-    },
-    {
-      "ticker": "CPDI11",
-      "name": "CAPINFR CPDI",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "CPFE3",
@@ -2885,6 +2825,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "CYLD11",
+      "name": "FII CYLD",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "CYRE3",
       "name": "Cyrela ON",
       "assetClass": "STOCK",
@@ -2904,6 +2850,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "DAMT11",
+      "name": "FII DIAMANTE",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "DASA3",
       "name": "DIAGNOSTICOS DA AMERICA S.A.",
       "assetClass": "STOCK",
@@ -2914,12 +2866,6 @@
       "name": "FII DAYC REM",
       "assetClass": "FII",
       "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "DBAG34",
-      "name": "DBAG34",
-      "assetClass": "BDR",
-      "sector": "Finance"
     },
     {
       "ticker": "DBIN11",
@@ -2969,12 +2915,6 @@
       "name": "DEFI TECHNOLOGIES INC",
       "assetClass": "BDR",
       "sector": "Finance"
-    },
-    {
-      "ticker": "DEOP34",
-      "name": "DEOP34",
-      "assetClass": "BDR",
-      "sector": "Consumer Non-Durables"
     },
     {
       "ticker": "DESK3",
@@ -3053,6 +2993,12 @@
       "name": "SPARTA DIVS",
       "assetClass": "FII",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "DLTR34",
+      "name": "DLTR34",
+      "assetClass": "BDR",
+      "sector": "Retail Trade"
     },
     {
       "ticker": "DMVF3",
@@ -3137,10 +3083,10 @@
       "sector": "Communications"
     },
     {
-      "ticker": "DVER11",
-      "name": "BB ETF DVER",
-      "assetClass": "ETF",
-      "sector": "Miscellaneous"
+      "ticker": "DUOL34",
+      "name": "DUOL34",
+      "assetClass": "BDR",
+      "sector": "Technology Services"
     },
     {
       "ticker": "DVFF11",
@@ -3174,10 +3120,10 @@
       "sector": "BDR"
     },
     {
-      "ticker": "EBIT11",
-      "name": "EMPIRICUSBTC",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "ticker": "EBAY34",
+      "name": "EBAY34",
+      "assetClass": "BDR",
+      "sector": "Retail Trade"
     },
     {
       "ticker": "EBTA11",
@@ -3208,12 +3154,6 @@
       "ticker": "EDEN39",
       "name": "ISHARES MSCI DENMARK ETF",
       "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "EDFO11",
-      "name": "FII OURINVES",
-      "assetClass": "FII",
       "sector": "Miscellaneous"
     },
     {
@@ -3248,28 +3188,10 @@
       "sector": "Fundo Imobiliário"
     },
     {
-      "ticker": "EIDO39",
-      "name": "ISHARES MSCI INDONESIA ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "EIRA11",
-      "name": "FII EIRA",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "EKTR4",
       "name": "ELEKTRO REDES S.A.",
       "assetClass": "STOCK",
       "sector": "Utilities"
-    },
-    {
-      "ticker": "ELAS11",
-      "name": "SAFRAETFELAS",
-      "assetClass": "ETF",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "ELCI34",
@@ -3392,9 +3314,9 @@
       "currency": "BRL"
     },
     {
-      "ticker": "ESGB11",
-      "name": "ETF ESG BTG",
-      "assetClass": "ETF",
+      "ticker": "ERPA11",
+      "name": "FII EUROPA",
+      "assetClass": "FII",
       "sector": "Miscellaneous"
     },
     {
@@ -3446,6 +3368,12 @@
       "ticker": "ETHY11",
       "name": "ETF BV ETHY",
       "assetClass": "ETF",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "EUAT11",
+      "name": "GLPG EUA TM",
+      "assetClass": "FII",
       "sector": "Miscellaneous"
     },
     {
@@ -3549,6 +3477,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "FBOV11",
+      "name": "GLPG IBOV FA",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "FCFL11",
       "name": "FII CAMPUSFL",
       "assetClass": "FII",
@@ -3571,12 +3505,6 @@
       "name": "GLPG IDIV FA",
       "assetClass": "FII",
       "sector": "Fundo Imobiliário"
-    },
-    {
-      "ticker": "FDMO34",
-      "name": "FDMO34",
-      "assetClass": "BDR",
-      "sector": "Consumer Durables"
     },
     {
       "ticker": "FESA3",
@@ -3821,6 +3749,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "GCDL11",
+      "name": "FII GCDL",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "GCRA11",
       "name": "GALÁPAGOS RECEBÍVEIS DO AGRONEGÓCIO FIAGRO - IMOBILIÁRIO",
       "assetClass": "FII",
@@ -3930,12 +3864,6 @@
       "ticker": "GLDX11",
       "name": "INVESTO GLDX",
       "assetClass": "ETF",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "GLFT11",
-      "name": "GLPG TEVALFT",
-      "assetClass": "FII",
       "sector": "Miscellaneous"
     },
     {
@@ -4217,6 +4145,12 @@
       "currency": "BRL"
     },
     {
+      "ticker": "HBTS5",
+      "name": "CIA HABITASUL DE PARTICIPACOES",
+      "assetClass": "STOCK",
+      "sector": "Finance"
+    },
+    {
       "ticker": "HCRI11",
       "name": "FII CRIANCA",
       "assetClass": "FII",
@@ -4228,6 +4162,12 @@
       "assetClass": "FII",
       "sector": "FII Papel (CRI)",
       "currency": "BRL"
+    },
+    {
+      "ticker": "HDEL11",
+      "name": "FII HEDGE DV",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "HERT11",
@@ -4247,6 +4187,12 @@
       "assetClass": "FII",
       "sector": "FII FoF",
       "currency": "BRL"
+    },
+    {
+      "ticker": "HGAG11",
+      "name": "HIGH AGRO - FIAGRO - IMOBILIÁRIO RESPONSABILIDADE LIMITADA",
+      "assetClass": "FII",
+      "sector": "Fiagro"
     },
     {
       "ticker": "HGBL11",
@@ -4270,12 +4216,6 @@
     {
       "ticker": "HGCR11",
       "name": "FII HGCR PAX",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "HGIC11",
-      "name": "FII HGI CRI",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4333,12 +4273,6 @@
       "currency": "BRL"
     },
     {
-      "ticker": "HONB34",
-      "name": "HONB34",
-      "assetClass": "BDR",
-      "sector": "Producer Manufacturing"
-    },
-    {
       "ticker": "HOND34",
       "name": "HOND34",
       "assetClass": "BDR",
@@ -4353,6 +4287,12 @@
     {
       "ticker": "HOSI11",
       "name": "FII HOUSI",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "HPDP11",
+      "name": "FII HEDGEPDP",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4409,6 +4349,12 @@
     {
       "ticker": "HTMX11",
       "name": "FII HOTEL MX",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "HUCG11",
+      "name": "FII UNIMED C",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4852,6 +4798,12 @@
       "name": "JOAO FORTES ENGENHARIA S.A.",
       "assetClass": "STOCK",
       "sector": "Consumer Durables"
+    },
+    {
+      "ticker": "JFLL11",
+      "name": "FII JFL LIV",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "JHSF3",
@@ -5395,6 +5347,12 @@
       "currency": "BRL"
     },
     {
+      "ticker": "MAGM11",
+      "name": "FII MAGM",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "MALL11",
       "name": "Genial Malls FII",
       "assetClass": "FII",
@@ -5407,6 +5365,18 @@
       "assetClass": "FII",
       "sector": "FII Hedge Fund",
       "currency": "BRL"
+    },
+    {
+      "ticker": "MAPT4",
+      "name": "CEMEPE INVESTIMENTOS S.A.",
+      "assetClass": "STOCK",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "MARG11",
+      "name": "BTG MARGDEB",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "MATB11",
@@ -5596,6 +5566,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "MOOO34",
+      "name": "MOOO34",
+      "assetClass": "BDR",
+      "sector": "Consumer Non-Durables"
+    },
+    {
       "ticker": "MOSC34",
       "name": "MOSC34",
       "assetClass": "BDR",
@@ -5724,12 +5700,6 @@
       "name": "NATURA COSMETICOS S.A.",
       "assetClass": "STOCK",
       "sector": "Consumer Non-Durables"
-    },
-    {
-      "ticker": "NAUI11",
-      "name": "FII NAUI",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "NBIT11",
@@ -5917,6 +5887,12 @@
       "currency": "BRL"
     },
     {
+      "ticker": "NVHO11",
+      "name": "FII NOVOHORI",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "NVRP11",
       "name": "FIP NVRAPOSO",
       "assetClass": "FII",
@@ -5971,6 +5947,12 @@
       "name": "OURINVEST INNOVATION FIAGRO IMOBILIARIO",
       "assetClass": "FII",
       "sector": "Fiagro"
+    },
+    {
+      "ticker": "OLEO11",
+      "name": "INVESTOOLEO",
+      "assetClass": "ETF",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "ONCO11",
@@ -6048,6 +6030,12 @@
       "sector": "Energy Minerals"
     },
     {
+      "ticker": "PABY11",
+      "name": "FII PANAMBY",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "PACB11",
       "name": "BTG INF LONG",
       "assetClass": "FII",
@@ -6083,6 +6071,12 @@
       "name": "COMPASS GAS E ENERGIA S.A.",
       "assetClass": "STOCK",
       "sector": "Utilities"
+    },
+    {
+      "ticker": "PATA11",
+      "name": "FII PATA",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "PATC11",
@@ -6151,6 +6145,12 @@
       "name": "CIA PARTICIPACOES ALIANCA DA BAHIA",
       "assetClass": "STOCK",
       "sector": "Finance"
+    },
+    {
+      "ticker": "PEMA11",
+      "name": "FII PERFORMA",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "PEPB34",
@@ -6224,6 +6224,12 @@
       "assetClass": "STOCK",
       "sector": "Saúde e Farmácias",
       "currency": "BRL"
+    },
+    {
+      "ticker": "PHGN34",
+      "name": "PHGN34",
+      "assetClass": "BDR",
+      "sector": "Health Services"
     },
     {
       "ticker": "PHIP11",
@@ -6301,6 +6307,12 @@
       "currency": "BRL"
     },
     {
+      "ticker": "PLRI11",
+      "name": "FII POLO I",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "PLUS11",
       "name": "ETF BV PLUS",
       "assetClass": "ETF",
@@ -6330,12 +6342,6 @@
       "name": "FII PMRL",
       "assetClass": "FII",
       "sector": "Fundo Imobiliário"
-    },
-    {
-      "ticker": "PNCS34",
-      "name": "PNCS34",
-      "assetClass": "BDR",
-      "sector": "Finance"
     },
     {
       "ticker": "PNVL3",
@@ -6397,12 +6403,6 @@
       "sector": "Fundo Imobiliário"
     },
     {
-      "ticker": "PPLA11",
-      "name": "PPLA PARTICIPATIONS LTD.",
-      "assetClass": "BDR",
-      "sector": "Finance"
-    },
-    {
       "ticker": "PQAG11",
       "name": "FII PARQ ANH",
       "assetClass": "FII",
@@ -6431,6 +6431,12 @@
       "name": "TREND IRFM",
       "assetClass": "ETF",
       "sector": "ETF"
+    },
+    {
+      "ticker": "PRIF11",
+      "name": "INFRA PRIF",
+      "assetClass": "FII",
+      "sector": "FI-Infra"
     },
     {
       "ticker": "PRIO3",
@@ -6741,12 +6747,6 @@
       "currency": "BRL"
     },
     {
-      "ticker": "RCFA11",
-      "name": "FII GP RCFA",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "RCRB11",
       "name": "Rio Bravo Renda Corporativa FII",
       "assetClass": "FII",
@@ -6865,6 +6865,12 @@
       "name": "GUARARAPES CONFECCOES S.A.",
       "assetClass": "STOCK",
       "sector": "Distribution Services"
+    },
+    {
+      "ticker": "RICO11",
+      "name": "ETF RICO",
+      "assetClass": "ETF",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "RIFF11",
@@ -7019,6 +7025,12 @@
       "name": "FII ARCTIUM",
       "assetClass": "FII",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "RZDL11",
+      "name": "FIP RZDL",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "RZLC11",
@@ -7176,12 +7188,6 @@
       "sector": "Transportation"
     },
     {
-      "ticker": "SEQR11",
-      "name": "FII SEQUOIA",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "SFIX11",
       "name": "BTGP SFIX",
       "assetClass": "FII",
@@ -7199,12 +7205,6 @@
       "name": "GLOBAL X DEFENSE TECH ETF",
       "assetClass": "BDR",
       "sector": "BDR"
-    },
-    {
-      "ticker": "SHPH11",
-      "name": "FII HIGIENOP",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "SHPP11",
@@ -7261,6 +7261,12 @@
       "ticker": "SLVR11",
       "name": "TREND PRATA",
       "assetClass": "ETF",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "SLXB39",
+      "name": "VANECK STEEL ETF",
+      "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
     {
@@ -7527,6 +7533,12 @@
       "sector": "Fundo Imobiliário"
     },
     {
+      "ticker": "STYI11",
+      "name": "FII STYI",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "STZB34",
       "name": "STZB34",
       "assetClass": "BDR",
@@ -7586,6 +7598,12 @@
       "assetClass": "STOCK",
       "sector": "Energia Elétrica",
       "currency": "BRL"
+    },
+    {
+      "ticker": "TAKP34",
+      "name": "TAKP34",
+      "assetClass": "BDR",
+      "sector": "Health Technology"
     },
     {
       "ticker": "TASA3",
@@ -7690,12 +7708,6 @@
       "sector": "Transportation"
     },
     {
-      "ticker": "TGTB34",
-      "name": "TGTB34",
-      "assetClass": "BDR",
-      "sector": "Retail Trade"
-    },
-    {
       "ticker": "TIMS3",
       "name": "TIM Brasil ON",
       "assetClass": "STOCK",
@@ -7719,6 +7731,12 @@
       "name": "TMCO34",
       "assetClass": "BDR",
       "sector": "Consumer Durables"
+    },
+    {
+      "ticker": "TMOS34",
+      "name": "TMOS34",
+      "assetClass": "BDR",
+      "sector": "Health Technology"
     },
     {
       "ticker": "TMPS11",
@@ -7804,6 +7822,12 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "TRPL11",
+      "name": "FII TRPL",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
+    },
+    {
       "ticker": "TRUE11",
       "name": "FII TRUEMULT",
       "assetClass": "FII",
@@ -7883,6 +7907,12 @@
       "currency": "BRL"
     },
     {
+      "ticker": "TURK39",
+      "name": "ISHARES MSCI TURKEY ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "TVRI11",
       "name": "FII TIVIO RI",
       "assetClass": "FII",
@@ -7899,12 +7929,6 @@
       "name": "TXSA34",
       "assetClass": "BDR",
       "sector": "Non-Energy Minerals"
-    },
-    {
-      "ticker": "UBSG34",
-      "name": "UBSG34",
-      "assetClass": "BDR",
-      "sector": "Finance"
     },
     {
       "ticker": "UCAS3",
@@ -7964,6 +7988,12 @@
       "name": "UPSS34",
       "assetClass": "BDR",
       "sector": "Transportation"
+    },
+    {
+      "ticker": "URHF11",
+      "name": "FII URHF",
+      "assetClass": "FII",
+      "sector": "Fundo Imobiliário"
     },
     {
       "ticker": "URPR11",
@@ -8079,12 +8109,6 @@
       "sector": "Fundo Imobiliário"
     },
     {
-      "ticker": "VCTH11",
-      "name": "FII VCTH",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
-    },
-    {
       "ticker": "VERZ34",
       "name": "VERZ34",
       "assetClass": "BDR",
@@ -8117,12 +8141,6 @@
       "assetClass": "FII",
       "sector": "FII Papel (CRI)",
       "currency": "BRL"
-    },
-    {
-      "ticker": "VGRH11",
-      "name": "FII VGRH",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
     },
     {
       "ticker": "VGRI11",
@@ -8220,6 +8238,12 @@
       "name": "VALID SOLUÇÕES S.A.",
       "assetClass": "STOCK",
       "sector": "Commercial Services"
+    },
+    {
+      "ticker": "VLOE34",
+      "name": "VLOE34",
+      "assetClass": "BDR",
+      "sector": "Energy Minerals"
     },
     {
       "ticker": "VMRK34",
@@ -8386,12 +8410,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "WABC34",
-      "name": "WABC34",
-      "assetClass": "BDR",
-      "sector": "Finance"
-    },
-    {
       "ticker": "WALM34",
       "name": "Walmart Inc. BDR",
       "assetClass": "BDR",
@@ -8447,12 +8465,6 @@
       "assetClass": "STOCK",
       "sector": "Seguros e Serviços",
       "currency": "BRL"
-    },
-    {
-      "ticker": "WLMM3",
-      "name": "WLM PART. E COMÉRCIO DE MÁQUINAS E VEÍCULOS S.A.",
-      "assetClass": "STOCK",
-      "sector": "Distribution Services"
     },
     {
       "ticker": "WLMM4",
