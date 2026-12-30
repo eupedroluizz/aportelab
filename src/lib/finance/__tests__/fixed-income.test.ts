@@ -513,3 +513,166 @@ describe('evaluateFixedIncomeFromState — startDate resolution', () => {
     expect(ipcaFactor!.toFixed(3)).toBe('1.020');
   });
 });
+
+describe('F4: FIFO por lote (avos) — IR regressivo por data de aquisição', () => {
+  const fifoOrders = [
+    { date: cd('2024-01-01'), side: 'BUY', qty: ds('10'), unitPrice: ds('100') },
+    { date: cd('2026-11-01'), side: 'BUY', qty: ds('10'), unitPrice: ds('110') },
+    { date: cd('2026-12-01'), side: 'SELL', qty: ds('5'), unitPrice: ds('120') },
+  ];
+  // Posição remanescente: 5 de 2024-01-01 (custo 500) + 10 de 2026-11-01 (custo 1100).
+  const remainingAvg = ds('106.66666666666666666667');
+
+  it('MANUAL_PU: aplica alíquota regressiva por lote (15% avo antigo + 22.5% avo novo)', () => {
+    const r = evaluateFixedIncomeFromState({
+      spec: makeSpec({
+        indexer: 'PREFIXADO',
+        rateMode: 'FIXED',
+        ratePct: ds('0'),
+        manualUnitPrice: ds('121'),
+      }),
+      averagePrice: remainingAvg,
+      quantity: ds('15'),
+      asOfDate,
+      orders: fifoOrders,
+      market: makeMarket(),
+    });
+    expect(r.priceSource).toBe('MANUAL_PU');
+    expect(r.grossValue).toBe('1815.00');
+    expect(r.grossGain).toBe('215.00');
+    // lot A: 5 × (121-100) = 105 × 15% (1092 dias) = 15.75
+    // lot B: 10 × (121-110) = 110 × 22.5% (57 dias) = 24.75
+    expect(r.estimatedIrAmount).toBe('40.50');
+    expect(r.estimatedNetValue).toBe('1774.50');
+    expect(r.holdingDays).toBe(daysBetweenCivilDates(cd('2024-01-01'), asOfDate));
+    expect(r.estimatedIrRatePct).toBe('18.84');
+  });
+
+  it('CURVE: marca cada lote a partir da data do próprio lote (não da posição inteira)', () => {
+    const spec = makeSpec({ indexer: 'PREFIXADO', rateMode: 'FIXED', ratePct: ds('100') });
+    const inputs = {
+      asOfDate,
+      cdiAnnualPct: null,
+      selicAnnualPct: null,
+      ipca12mPct: null,
+      ipcaMonthlySeries: null,
+    };
+    const bd1 = countBusinessDaysBetweenCivilDates(cd('2025-12-28'), asOfDate);
+    const bd2 = countBusinessDaysBetweenCivilDates(cd('2026-06-28'), asOfDate);
+    const f1 = fixedIncomeGrowthFactor(spec, { ...inputs, startDate: cd('2025-12-28') }, bd1)!;
+    const f2 = fixedIncomeGrowthFactor(spec, { ...inputs, startDate: cd('2026-06-28') }, bd2)!;
+    const expectedGross = D('1000').times(f1).plus(D('1000').times(f2)).toFixed(2);
+    // Legado (bug): marca a posição inteira (20 cotas) desde 2025-12-28.
+    const legacyGross = D('2000').times(f1).toFixed(2);
+    expect(expectedGross).not.toBe(legacyGross);
+
+    const r = evaluateFixedIncomeFromState({
+      spec,
+      averagePrice: ds('100'),
+      quantity: ds('20'),
+      asOfDate,
+      orders: [
+        { date: cd('2025-12-28'), side: 'BUY', qty: ds('10'), unitPrice: ds('100') },
+        { date: cd('2026-06-28'), side: 'BUY', qty: ds('10'), unitPrice: ds('100') },
+      ],
+      market: makeMarket(),
+    });
+    expect(r.priceSource).toBe('CURVE');
+    expect(r.grossValue).toBe(expectedGross);
+    expect(r.grossValue).not.toBe(legacyGross);
+  });
+
+  it('COST_BASIS: sem curva disponível, custo fiscal total (soma dos lotes) sem ganho', () => {
+    const r = evaluateFixedIncomeFromState({
+      spec: makeSpec({}),
+      averagePrice: remainingAvg,
+      quantity: ds('15'),
+      asOfDate,
+      orders: fifoOrders,
+      market: makeMarket(),
+    });
+    expect(r.priceSource).toBe('COST_BASIS');
+    expect(r.grossValue).toBe('1600.00');
+    expect(r.grossGain).toBe('0.00');
+    expect(r.estimatedIrAmount).toBe('0.00');
+    expect(r.unitPrice).toBe('106.67');
+  });
+
+  it('TESOURO_DIRETO: mesmo motor FIFO por lote com sellPrice único', () => {
+    const r = evaluateFixedIncomeFromState({
+      spec: makeSpec({
+        indexer: 'PREFIXADO',
+        rateMode: 'FIXED',
+        ratePct: ds('0'),
+        tesouroCode: 'TESOURO_SELIC_2029',
+      }),
+      averagePrice: remainingAvg,
+      quantity: ds('15'),
+      asOfDate,
+      orders: fifoOrders,
+      market: makeMarket({
+        tesouroQuotes: {
+          TESOURO_SELIC_2029: {
+            code: 'TESOURO_SELIC_2029',
+            title: 'Tesouro Selic',
+            maturityDate: cd('2029-03-01'),
+            buyPrice: ds('118.00'),
+            sellPrice: ds('121.00'),
+            buyRatePct: ds('11.50'),
+            sellRatePct: ds('11.75'),
+            referenceDate: cd('2026-12-28'),
+            freshness: freshness(),
+          },
+        },
+      }),
+    });
+    expect(r.priceSource).toBe('TESOURO_DIRETO');
+    expect(r.grossValue).toBe('1815.00');
+    expect(r.estimatedIrAmount).toBe('40.50');
+  });
+
+  it('paridade: lote único com qty equivale ao legado evaluateFixedIncomeValuation', () => {
+    const spec = makeSpec({
+      indexer: 'PREFIXADO',
+      rateMode: 'FIXED',
+      ratePct: ds('0'),
+      manualUnitPrice: ds('121'),
+    });
+    const legacy = evaluateFixedIncomeValuation({
+      spec,
+      averagePrice: ds('100'),
+      quantity: ds('10'),
+      startDate: cd('2026-01-01'),
+      asOfDate,
+      market: makeMarket(),
+    });
+    const fifo = evaluateFixedIncomeFromState({
+      spec,
+      averagePrice: ds('100'),
+      quantity: ds('10'),
+      asOfDate,
+      orders: [{ date: cd('2026-01-01'), side: 'BUY', qty: ds('10'), unitPrice: ds('100') }],
+      market: makeMarket(),
+    });
+    expect(fifo).toEqual(legacy);
+  });
+
+  it('legado preservado: ordens sem qty caem no caminho de posição única', () => {
+    const r = evaluateFixedIncomeFromState({
+      spec: makeSpec({
+        indexer: 'PREFIXADO',
+        rateMode: 'FIXED',
+        ratePct: ds('0'),
+        manualUnitPrice: ds('121'),
+      }),
+      averagePrice: remainingAvg,
+      quantity: ds('15'),
+      asOfDate,
+      orders: [{ date: cd('2024-01-01'), side: 'BUY' }],
+      market: makeMarket(),
+    });
+    expect(r.priceSource).toBe('MANUAL_PU');
+    // Comportamento legado: alíquota única sobre holdingDays da posição inteira.
+    expect(r.estimatedIrAmount).toBe('32.25');
+  });
+});

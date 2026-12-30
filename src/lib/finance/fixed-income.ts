@@ -350,22 +350,179 @@ export function evaluateFixedIncomeValuation(params: {
 }
 
 /**
- * Convenience wrapper that resolves startDate = earliest BUY/SUBSCRIPTION
+ * Convenience wrapper that evaluates per-lot FIFO (when orders carry `qty`)
+ * or falls back to single-position evaluation using earliest BUY/SUBSCRIPTION
  * order date ?? spec.issueDate ?? asOfDate.
  */
+export interface FixedIncomeLotOrderInput {
+  date: CivilDate;
+  side: string;
+  qty?: DecimalString;
+  unitPrice?: DecimalString;
+  fees?: DecimalString;
+  sequence?: number;
+}
+
 export interface EvaluateFixedIncomeFromStateParams {
   spec: FixedIncomeSpec;
   averagePrice: DecimalString;
   quantity: DecimalString;
   asOfDate: CivilDate;
-  orders: ReadonlyArray<{ date: CivilDate; side: string }>;
+  orders: ReadonlyArray<FixedIncomeLotOrderInput>;
   market: MarketContext;
+}
+
+interface FiFifoLot {
+  date: CivilDate;
+  qty: Decimal;
+  unitCost: Decimal;
+}
+
+function buildRemainingFifoLots(
+  orders: ReadonlyArray<FixedIncomeLotOrderInput>,
+  asOfDate: CivilDate,
+  fallbackAvg: Decimal,
+): FiFifoLot[] {
+  const sorted = orders
+    .filter((o) => compareCivilDates(o.date, asOfDate) <= 0)
+    .map((order, idx) => ({ order, idx }))
+    .sort((a, b) => {
+      const cmp = compareCivilDates(a.order.date, b.order.date);
+      if (cmp !== 0) return cmp;
+      const pA = a.order.side === 'SELL' ? 2 : 1;
+      const pB = b.order.side === 'SELL' ? 2 : 1;
+      if (pA !== pB) return pA - pB;
+      return (a.order.sequence ?? a.idx) - (b.order.sequence ?? b.idx);
+    });
+
+  const lots: FiFifoLot[] = [];
+  for (const { order } of sorted) {
+    if (!order.qty) continue;
+    const q = D(order.qty);
+    if (q.lte(ZERO)) continue;
+    if (order.side === 'BUY' || order.side === 'SUBSCRIPTION') {
+      const unitCost = order.unitPrice
+        ? D(order.unitPrice).plus(order.fees ? D(order.fees).div(q) : ZERO)
+        : fallbackAvg;
+      lots.push({ date: order.date, qty: q, unitCost });
+    } else if (order.side === 'SELL') {
+      let remaining = q;
+      while (remaining.gt(ZERO) && lots.length > 0) {
+        const head = lots[0]!;
+        if (head.qty.lte(remaining)) {
+          remaining = remaining.minus(head.qty);
+          lots.shift();
+        } else {
+          head.qty = head.qty.minus(remaining);
+          remaining = ZERO;
+        }
+      }
+    }
+  }
+  return lots;
 }
 
 export function evaluateFixedIncomeFromState(
   params: EvaluateFixedIncomeFromStateParams,
 ): FixedIncomeValuationResult {
   const { spec, asOfDate, orders, market } = params;
+  const fallbackAvg = D(params.averagePrice);
+  const hasLotQty = orders.some(
+    (o) => (o.side === 'BUY' || o.side === 'SUBSCRIPTION') && o.qty !== undefined,
+  );
+
+  if (hasLotQty) {
+    const lots = buildRemainingFifoLots(orders, asOfDate, fallbackAvg);
+    if (lots.length > 0) {
+      const isTaxExempt = isFixedIncomeTaxExempt(spec);
+      const valuationDate = fixedIncomeValuationDate(asOfDate, spec.maturityDate);
+      const holdingDays = Math.max(0, daysBetweenCivilDates(lots[0]!.date, valuationDate));
+      const baseInputs: FixedIncomeMarketInputs = {
+        asOfDate,
+        valuationDate,
+        cdiAnnualPct: market.macro?.cdi?.value ?? null,
+        selicAnnualPct: market.macro?.selic?.value ?? null,
+        ipca12mPct: market.macro?.ipca12m?.value ?? null,
+        ipcaMonthlySeries: market.macroSeries?.ipcaMonthly ?? null,
+      };
+
+      const fixedUnitPrice =
+        spec.manualUnitPrice !== undefined && D(spec.manualUnitPrice).gt(ZERO)
+          ? { price: D(spec.manualUnitPrice), source: 'MANUAL_PU' as const }
+          : spec.tesouroCode && market.tesouroQuotes?.[spec.tesouroCode]
+            ? { price: D(market.tesouroQuotes[spec.tesouroCode]!.sellPrice), source: 'TESOURO_DIRETO' as const }
+            : null;
+
+      let priceSource: FixedIncomePriceSource = fixedUnitPrice?.source ?? 'COST_BASIS';
+      let lotGrossList: Decimal[];
+      if (fixedUnitPrice) {
+        lotGrossList = lots.map((lot) => lot.qty.times(fixedUnitPrice.price));
+      } else {
+        const curveValues: Decimal[] = [];
+        let allValid = true;
+        let anyAccrued = false;
+        for (const lot of lots) {
+          const bd = countBusinessDaysBetweenCivilDates(lot.date, valuationDate);
+          const cost = lot.qty.times(lot.unitCost);
+          if (bd <= 0) {
+            curveValues.push(cost);
+            continue;
+          }
+          const factor = fixedIncomeGrowthFactor(spec, { ...baseInputs, startDate: lot.date }, bd);
+          if (factor !== null && factor.gt(ZERO)) {
+            curveValues.push(cost.times(factor));
+            anyAccrued = true;
+          } else {
+            allValid = false;
+            break;
+          }
+        }
+        if (allValid && anyAccrued) {
+          priceSource = 'CURVE';
+          lotGrossList = curveValues;
+        } else {
+          priceSource = 'COST_BASIS';
+          lotGrossList = lots.map((lot) => lot.qty.times(lot.unitCost));
+        }
+      }
+
+      let totalQty = ZERO;
+      let totalGross = ZERO;
+      let totalGain = ZERO;
+      let totalIr = ZERO;
+      for (let i = 0; i < lots.length; i += 1) {
+        const lot = lots[i]!;
+        const gross = lotGrossList[i]!;
+        const cost = lot.qty.times(lot.unitCost);
+        const gain = clampMinZero(gross.minus(cost));
+        const lotDays = Math.max(0, daysBetweenCivilDates(lot.date, valuationDate));
+        const irRate = isTaxExempt ? ZERO : regressiveIrRatePct(lotDays);
+        totalQty = totalQty.plus(lot.qty);
+        totalGross = totalGross.plus(gross);
+        totalGain = totalGain.plus(gain);
+        totalIr = totalIr.plus(gain.times(irRate));
+      }
+
+      const unitPrice = totalQty.gt(ZERO) ? totalGross.div(totalQty) : fallbackAvg;
+      const effectiveIrRate = isTaxExempt
+        ? ZERO
+        : totalGain.gt(ZERO)
+          ? totalIr.div(totalGain)
+          : regressiveIrRatePct(holdingDays);
+
+      return {
+        unitPrice: roundMoney(unitPrice),
+        grossValue: roundMoney(totalGross),
+        grossGain: roundMoney(totalGain),
+        estimatedIrRatePct: roundMoney(effectiveIrRate.times(HUNDRED)),
+        estimatedIrAmount: roundMoney(totalIr),
+        estimatedNetValue: roundMoney(totalGross.minus(totalIr)),
+        holdingDays,
+        isTaxExempt,
+        priceSource,
+      };
+    }
+  }
 
   let earliestOrderDate: CivilDate | null = null;
   for (const order of orders) {
