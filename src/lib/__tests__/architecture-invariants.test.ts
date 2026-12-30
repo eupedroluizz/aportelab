@@ -11,14 +11,6 @@ const MAX_MODULE_LINES = 600;
 const MAX_MODULARIZED_LINE_LENGTH = 260;
 
 /**
- * Temporary allowlist cleared once Worker 2 uncompacts these two files in v1.2c-hardening.
- */
-const PENDING_LONG_LINE_CLEANUP = new Set([
-  'src/components/portfolio/AssetDetailPage.tsx',
-  'src/components/portfolio/EvolutionReturnsTab.tsx',
-]);
-
-/**
  * Frozen line budgets for legacy files above 600 lines.
  * No new file may be added here, and no listed file may grow past its cap.
  */
@@ -41,7 +33,6 @@ const LEGACY_LINE_BUDGETS: Record<string, number> = {
   'src/components/transactions/TransactionList.tsx': 790,
   'src/components/goals/ChallengeGrid.tsx': 775,
   'src/components/tax/TaxesPage.tsx': 730,
-  'src/components/portfolio/HomeDashboard.tsx': 725,
   'src/lib/finance/valuation.ts': 705,
   'src/lib/domain/schemas.ts': 705,
   'src/components/ai/LocalFileSyncPanel.tsx': 695,
@@ -300,7 +291,7 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
       if (lineCount > budget) {
         offenders.push(`${rel}: ${lineCount} lines (max ${budget})`);
       }
-      if (!isLegacy && !PENDING_LONG_LINE_CLEANUP.has(rel)) {
+      if (!isLegacy) {
         lines.forEach((line, idx) => {
           if (line.length > MAX_MODULARIZED_LINE_LENGTH && !isExemptLongLine(line)) {
             compactedLines.push(`${rel}:${idx + 1} (${line.length} chars)`);
