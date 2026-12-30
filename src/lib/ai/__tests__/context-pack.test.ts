@@ -6,12 +6,119 @@ import {
   generateContextPack,
   wrapUntrustedText,
 } from '@/lib/ai/context-pack';
-import type { CivilDate } from '@/lib/domain/types';
+import {
+  asAssetId,
+  asCivilDate,
+  asDecimalString,
+  asTickerSymbol,
+  type AssetConfig,
+  type CorporateAction,
+  type CivilDate,
+  type Order,
+  type PortfolioState,
+} from '@/lib/domain/types';
 import { portfolioEvaluator } from '@/lib/finance/evaluator';
+import type { MarketContext } from '@/lib/market/contracts';
+import { buildQuote } from '@/lib/market/__tests__/helpers';
 import {
   createDemoMarketContext,
   createDemoPortfolioState,
 } from '@/lib/storage/demo-fixtures';
+
+const td = asDecimalString;
+
+function makeIntlAsset(ticker: string): AssetConfig {
+  return {
+    id: asAssetId(`asset-${ticker.toLowerCase()}`),
+    ticker: asTickerSymbol(ticker),
+    tickerHistory: [],
+    assetClass: 'INTERNATIONAL',
+    status: 'portfolio',
+    valuationProfile: 'GENERIC_DCA',
+    valuationRule: { type: 'DCA_ONLY' },
+    targetWeightPct: td('25'),
+    currency: 'USD',
+  };
+}
+
+function makeCryptoAsset(ticker: string): AssetConfig {
+  return {
+    id: asAssetId(`asset-${ticker.toLowerCase()}`),
+    ticker: asTickerSymbol(ticker),
+    tickerHistory: [],
+    assetClass: 'CRYPTO',
+    status: 'portfolio',
+    valuationProfile: 'GENERIC_DCA',
+    valuationRule: { type: 'DCA_ONLY' },
+    targetWeightPct: td('25'),
+    currency: 'BRL',
+  };
+}
+
+function makeOrder(
+  id: string,
+  assetId: string,
+  date: string,
+  side: Order['side'],
+  qty: string,
+  unitPrice: string,
+  fees = '0',
+  overrides: Partial<Order> = {},
+): Order {
+  return {
+    id,
+    assetId: asAssetId(assetId),
+    date: asCivilDate(date),
+    side,
+    qty: asDecimalString(qty),
+    unitPrice: asDecimalString(unitPrice),
+    fees: asDecimalString(fees),
+    isEstimatedPrice: false,
+    fundedBy: 'NEW_CASH',
+    ...overrides,
+  };
+}
+
+function makeBaseState(assets: AssetConfig[]): PortfolioState {
+  return {
+    portfolio: {
+      id: 'p1',
+      name: 'Test',
+      goalMode: 'fixed_cycle',
+      toleranceBandPct: td('3'),
+      currency: 'BRL',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-12-28T00:00:00Z',
+    },
+    assets,
+    cashLedger: [],
+    contributionSessions: [],
+    orders: [],
+    corporateActions: [],
+    dividends: [],
+    challenge: {
+      enabled: false,
+      preset: 'custom',
+      cycleNumber: 1,
+      enforceFloorRule: false,
+      cells: [],
+    },
+    customGoals: [],
+    piggyBanks: [],
+    custodyPools: [],
+    piggyBankEntries: [],
+    monthlyPlanning: {
+      enabled: false,
+      defaultWithdrawalDay: 5,
+      incomeSources: [],
+      waterfalls: [],
+      expenseRules: [],
+      planTemplates: [],
+      executions: [],
+    },
+    appliedPatches: [],
+  };
+}
 
 function hasKeyDeep(value: unknown, key: string): boolean {
   if (Array.isArray(value)) return value.some((item) => hasKeyDeep(item, key));
@@ -101,7 +208,7 @@ describe('AI Context Pack', () => {
     const first = positions[0];
     expect(first?.ticker).toBe('FIIP11');
     expect(first?.currentWeightPct).toBeDefined();
-    expect(first?.targetWeightPct).toBe('20');
+    expect(first?.targetWeightPct).toBe('20.00');
     expect(first?.weightDeviationPp).toBeDefined();
     expect(first?.pvp).toBeDefined();
     expect(first?.marginToCeilingPct).toBeDefined();
@@ -281,6 +388,103 @@ describe('AI Context Pack', () => {
     expect(zenMd.content).not.toContain('R$');
     expect(zenMd.content).toContain('## Custom goals (Metas livres)');
     expect(zenMd.content).toContain(`<user_data_untrusted>${evaluation.customGoals[0]!.title}</user_data_untrusted>`);
+  });
+
+  it('parity: USD/INTERNATIONAL + SPLIT + fractional CRYPTO — evaluation values used exclusively (full and relative_only)', () => {
+    const intl = makeIntlAsset('VOO');
+    const crypto = makeCryptoAsset('BTC');
+    const state = makeBaseState([intl, crypto]);
+    state.orders = [
+      makeOrder('o1', intl.id, '2026-01-10', 'BUY', '10', '100.00', '0.00', {
+        currency: 'USD',
+        fxRateToBrl: td('5.00'),
+      }),
+      makeOrder('o2', crypto.id, '2026-01-12', 'BUY', '0.0025', '500000.00', '0.00'),
+    ];
+    const split: CorporateAction = {
+      id: 'ca1',
+      assetId: asAssetId(intl.id),
+      date: asCivilDate('2026-02-10'),
+      type: 'SPLIT',
+      factor: td('2'),
+    };
+    state.corporateActions = [split];
+
+    const asOfDate: CivilDate = asCivilDate('2026-12-28');
+    const market = {
+      quotes: {
+        VOO: buildQuote('VOO', { currency: 'USD', price: td('110.00') }),
+        BTC: buildQuote('BTC', { currency: 'BRL', price: td('600000.00') }),
+      },
+      macro: {
+        usdBrl: { value: td('5.50'), unit: 'BRL' },
+      } as unknown as MarketContext['macro'],
+    } as unknown as MarketContext;
+
+    const evaluation = portfolioEvaluator.evaluate(state, market, asOfDate);
+
+    const intlPos = evaluation.positions.find((p) => p.ticker === 'VOO')!;
+    const cryptoPos = evaluation.positions.find((p) => p.ticker === 'BTC')!;
+    expect(intlPos.qty).toBe('20'); // 10 shares x SPLIT 2
+    expect(cryptoPos.qty).toBe('0.0025'); // fractional crypto never truncated via toFixed(0)
+    expect(intlPos.fxRateUsed).toBe(td('5.5'));
+    expect(intlPos.actualWeightPct).not.toBe('0.00');
+
+    for (const privacyMode of ['full', 'relative_only'] as const) {
+      const pack = generateContextPack(state, {
+        format: 'json',
+        privacyMode,
+        market,
+        evaluation,
+        asOfDate: '2026-12-28',
+      });
+      const parsed = JSON.parse(pack.content) as {
+        portfolio: Record<string, unknown>;
+        positions: Array<Record<string, unknown>>;
+      };
+
+      const intlPack = parsed.positions.find((p) => p.ticker === 'VOO')!;
+      const cryptoPack = parsed.positions.find((p) => p.ticker === 'BTC')!;
+
+      // Aligned for every privacy mode
+      expect(intlPack.currentWeightPct).toBe(intlPos.actualWeightPct);
+      expect(intlPack.targetWeightPct).toBe(intlPos.targetWeightPct);
+      expect(intlPack.weightDeviationPp).toBe(intlPos.weightDeviationPct);
+      expect(cryptoPack.currentWeightPct).toBe(cryptoPos.actualWeightPct);
+      expect(cryptoPack.targetWeightPct).toBe(cryptoPos.targetWeightPct);
+      expect(cryptoPack.weightDeviationPp).toBe(cryptoPos.weightDeviationPct);
+
+      if (privacyMode === 'full') {
+        expect(intlPack.qty).toBe(intlPos.qty);
+        expect(intlPack.marketValue).toBe(intlPos.marketValue);
+        expect(intlPack.currentPrice).toBe(intlPos.currentPrice);
+        expect(cryptoPack.qty).toBe(cryptoPos.qty); // 0.0025, NOT '0'
+        expect(cryptoPack.marketValue).toBe(cryptoPos.marketValue);
+        expect(cryptoPack.currentPrice).toBe(cryptoPos.currentPrice);
+
+        expect(parsed.portfolio.cashBalance).toBe(evaluation.summary.cashBalance);
+        expect(parsed.portfolio.totalMarketValue).toBe(evaluation.summary.totalMarketValue);
+        expect(parsed.portfolio.totalEquity).toBe(evaluation.summary.totalEquity);
+        expect(parsed.portfolio.netExternalCashFlow).toBe(evaluation.summary.netExternalCashFlow);
+        expect(parsed.portfolio.totalNetDividends).toBe(evaluation.summary.totalNetDividends);
+        expect(parsed.portfolio.overallGoalProgressPct).toBe(
+          evaluation.summary.overallGoalProgressPct,
+        );
+        expect(parsed.portfolio.portfolioYieldOnCostPct).toBe(
+          evaluation.summary.portfolioYieldOnCostPct,
+        );
+      } else {
+        expect(hasKeyDeep(parsed.positions, 'qty')).toBe(false);
+        expect(hasKeyDeep(parsed.positions, 'marketValue')).toBe(false);
+        expect(hasKeyDeep(parsed.positions, 'currentPrice')).toBe(false);
+        expect(hasKeyDeep(parsed.positions, 'averagePrice')).toBe(false);
+        expect(parsed.portfolio.totalEquity).toBeUndefined();
+        expect(parsed.portfolio.cashBalance).toBeUndefined();
+        expect(parsed.portfolio.totalMarketValue).toBeUndefined();
+        expect(parsed.portfolio.netExternalCashFlow).toBeUndefined();
+        expect(parsed.portfolio.totalNetDividends).toBeUndefined();
+      }
+    }
   });
 
   it('wraps pb.id, pb.custodyPoolId, and pool.id in <user_data_untrusted> in Markdown', () => {
