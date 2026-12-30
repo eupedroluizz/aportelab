@@ -100,7 +100,7 @@ test.describe('v1.2d Encrypted Backup (.aportelab.enc), BYOK/Ollama Chat & Phase
       operations: [
         {
           op: 'UPDATE_PORTFOLIO_GOALS',
-          toleranceBandPp: '3.0',
+          toleranceBandPct: '3.0',
         },
       ],
     };
