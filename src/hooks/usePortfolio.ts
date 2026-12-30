@@ -58,6 +58,7 @@ export interface UsePortfolioApi {
     options?: ApplyPatchOptions,
   ) => Promise<CommitPatchResult | null>;
   exportBackup: () => Promise<ExportedBackup | null>;
+  markBackupExported: () => Promise<void>;
   importBackup: (input: string | unknown) => Promise<BackupImportOutcome | null>;
   switchMode: (next: StorageMode) => void;
   toggleDemoMode: () => void;
@@ -220,6 +221,12 @@ export function usePortfolio(options: UsePortfolioOptions = {}): UsePortfolioApi
     return exported;
   }, [getRepository, mode, refreshBackupStatus, state]);
 
+  const markBackupExported = useCallback(async (): Promise<void> => {
+    const repository = getRepository(mode);
+    await repository.markExported();
+    await refreshBackupStatus();
+  }, [getRepository, mode, refreshBackupStatus]);
+
   const importPortfolio = useCallback(
     async (input: string | unknown): Promise<BackupImportOutcome | null> => {
       const repository = getRepository(mode);
@@ -306,6 +313,7 @@ export function usePortfolio(options: UsePortfolioOptions = {}): UsePortfolioApi
       simulatePatch: simulate,
       applyPatch: apply,
       exportBackup: exportPortfolio,
+      markBackupExported,
       importBackup: importPortfolio,
       switchMode,
       toggleDemoMode,
@@ -322,6 +330,7 @@ export function usePortfolio(options: UsePortfolioOptions = {}): UsePortfolioApi
       exportPortfolio,
       importPortfolio,
       isLoading,
+      markBackupExported,
       mode,
       quarantineError,
       refreshBackupStatus,

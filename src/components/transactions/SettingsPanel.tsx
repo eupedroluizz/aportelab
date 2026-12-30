@@ -14,7 +14,6 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { NAV_ITEMS } from '@/components/layout/nav-items';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
@@ -25,6 +24,7 @@ import {
   hashPinSha256,
   clearLocalProfile,
 } from '@/components/onboarding/local-profile';
+import { EncryptedBackupControls } from './EncryptedBackupControls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -789,6 +789,7 @@ export function SettingsPanel() {
           <Button
             type="button"
             data-testid="open-backup-modal-btn"
+            className="h-auto max-w-full whitespace-normal text-left"
             onClick={() => openBackupModal()}
           >
             <Download aria-hidden="true" className="size-4" />
@@ -798,11 +799,11 @@ export function SettingsPanel() {
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
           A exportação de backup preserva os valores reais mesmo com o Zen Mode
-          ativo. Este botão não sincroniza automaticamente com ferramentas externas
-          ou backup local: use o arquivo exportado com seu conector local ou com a
-          vinculação opcional em Arquivo Local na Central de IA.
+          ativo. Para proteção com senha, use o Backup Criptografado abaixo.
         </p>
       </section>
+
+      <EncryptedBackupControls />
 
       <section
         aria-labelledby="pwa-advisory-title"

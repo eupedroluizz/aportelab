@@ -87,8 +87,11 @@ export function HomePatrimonialSection({
       zenMode ? a.label.localeCompare(b.label, 'pt-BR') : b.amount - a.amount,
     );
 
-  const activePiggyBanksBreakdown = (piggyBanksEval?.activePiggyBanks ?? [])
-    .map((pb) => {
+  const unallocatedPoolYieldAmount =
+    Number(piggyBanksEval?.totalUnallocatedPoolYieldDecimalString ?? '0') || 0;
+
+  const activePiggyBanksBreakdown = [
+    ...(piggyBanksEval?.activePiggyBanks ?? []).map((pb) => {
       const amount = Math.max(0, Number(pb.balanceDecimalString) || 0);
       return {
         id: pb.piggyBank.id,
@@ -97,8 +100,26 @@ export function HomePatrimonialSection({
         amount,
         pct: piggyBanksTotalBrl > 0 ? (amount / piggyBanksTotalBrl) * 100 : 0,
       };
-    })
-    .filter((pb) => pb.amount > 0)
+    }),
+    ...(unallocatedPoolYieldAmount !== 0
+      ? [
+          {
+            id: '__unallocated_pool_yield__',
+            name:
+              unallocatedPoolYieldAmount > 0
+                ? 'Rendimento não alocado (Pools)'
+                : 'Divergência negativa (Pools)',
+            scope: 'PERSONAL_GOAL' as const,
+            amount: unallocatedPoolYieldAmount,
+            pct:
+              piggyBanksTotalBrl > 0
+                ? (unallocatedPoolYieldAmount / piggyBanksTotalBrl) * 100
+                : 0,
+          },
+        ]
+      : []),
+  ]
+    .filter((pb) => pb.amount !== 0)
     .sort((a, b) =>
       zenMode ? a.name.localeCompare(b.name, 'pt-BR') : b.amount - a.amount,
     );

@@ -363,8 +363,11 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
       }
     }
 
-    // Use only personal cofrinhos (never globalConsolidatedBalance) to avoid double-counting investment cashBalance
-    const cofrinhos = D(dailyCurve?.piggyBankBreakdown.totalPersonalBalance ?? '0');
+    // Use only personal cofrinhos + unallocated pool yield (never globalConsolidatedBalance)
+    // to avoid double-counting investment cashBalance while matching Home's Consolidated Total.
+    const cofrinhos = D(
+      dailyCurve?.piggyBankBreakdown.totalPersonalBalance ?? '0',
+    ).plus(D(dailyCurve?.piggyBankBreakdown.totalUnallocatedPoolYield ?? '0'));
     const total = caixa
       .plus(rfLiquidaDiaria)
       .plus(rvLiquida)
@@ -383,24 +386,42 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
     };
   }, [portfolioPositions, state, evaluation, dailyCurve]);
 
+  const marketUsdBrl = market.context.macro?.usdBrl?.value ?? null;
+
   const rendaOrigem = React.useMemo(() => {
     if (!state) return { entries: [], total: ZERO };
     const cutoff = addMonthsToCivilDate(today, -12);
     const dividends12m = state.dividends.filter(
       (d) => d.payDate >= cutoff && d.payDate <= today,
     );
+    const fallbackFx =
+      marketUsdBrl && D(marketUsdBrl).gt(ZERO) ? D(marketUsdBrl) : null;
     const byTicker = new Map<string, { ticker: string; total: Decimal }>();
     for (const d of dividends12m) {
-      const ticker =
-        state.assets.find((a) => a.id === d.assetId)?.ticker ?? '—';
+      const asset = state.assets.find((a) => a.id === d.assetId);
+      const ticker = asset?.ticker ?? '—';
+      let amountBrl = D(d.netAmount);
+      const isUsd = d.currency === 'USD' || asset?.currency === 'USD';
+      if (isUsd) {
+        const eventFx =
+          d.fxRateToBrl && D(d.fxRateToBrl).gt(ZERO) ? D(d.fxRateToBrl) : null;
+        const quoteFxRaw = asset
+          ? market.context.quotes[asset.ticker]?.fxUsdBrl
+          : undefined;
+        const quoteFx =
+          quoteFxRaw && D(quoteFxRaw).gt(ZERO) ? D(quoteFxRaw) : null;
+        const fx = eventFx ?? quoteFx ?? fallbackFx;
+        if (!fx) continue;
+        amountBrl = amountBrl.times(fx);
+      }
       const existing = byTicker.get(ticker) ?? { ticker, total: ZERO };
-      existing.total = existing.total.plus(D(d.netAmount));
+      existing.total = existing.total.plus(amountBrl);
       byTicker.set(ticker, existing);
     }
     const entries = [...byTicker.values()].sort((a, b) => b.total.cmp(a.total));
     const total = entries.reduce((acc, e) => acc.plus(e.total), ZERO);
     return { entries, total };
-  }, [state, today]);
+  }, [state, today, marketUsdBrl, market.context.quotes]);
 
   const rfVencimentos = React.useMemo(() => {
     if (!state) return [];

@@ -100,7 +100,7 @@ export function AiResourcesPanel() {
               target="_blank"
               rel="noreferrer"
               data-testid={`ai-resource-link-${link.href.includes('llms') ? 'llms' : link.href.includes('patch') ? 'patch-schema' : 'backup-schema'}`}
-              className="group flex flex-col rounded-lg border border-border-subtle bg-background p-3 transition-colors hover:border-primary/50 hover:bg-accent/40"
+              className="group flex min-w-0 flex-col rounded-lg border border-border-subtle bg-background p-3 transition-colors hover:border-primary/50 hover:bg-accent/40"
             >
               <span className="flex items-center justify-between gap-2 text-sm font-medium group-hover:text-primary">
                 <span className="inline-flex min-w-0 items-center gap-1.5">

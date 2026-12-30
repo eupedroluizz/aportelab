@@ -121,6 +121,11 @@ export function LocalLockGate({
           <p className="text-sm text-muted-foreground">
             Informe seu PIN ou Senha local para desbloquear o acesso.
           </p>
+          <p className="mt-2 text-xs text-muted-foreground/80">
+            O PIN local é um <strong>Bloqueio de Tela Opcional</strong> de conveniência: protege o
+            acesso neste navegador, mas não criptografa os dados. Para criptografia real de
+            arquivo, use <strong>Backup Criptografado (.aportelab.enc)</strong> em Lançamentos → Configurações.
+          </p>
         </div>
 
         <form
