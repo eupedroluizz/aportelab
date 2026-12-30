@@ -284,6 +284,7 @@ export function ActionPatchPanel({
               variant="outline"
               onClick={() => {
                 setPatchText('');
+                setLastIncomingPatch(null);
                 setError(null);
                 setReport(null);
                 setActivePatch(null);

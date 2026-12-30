@@ -90,7 +90,7 @@ export function EncryptedBackupControls({}: EncryptedBackupControlsProps) {
       return;
     }
 
-    if (exportPassphrase.length < MIN_PASSPHRASE_LENGTH) {
+    if (exportPassphrase.trim().length < MIN_PASSPHRASE_LENGTH) {
       toast.error(`A senha deve ter pelo menos ${MIN_PASSPHRASE_LENGTH} caracteres.`);
       return;
     }
@@ -100,6 +100,7 @@ export function EncryptedBackupControls({}: EncryptedBackupControlsProps) {
       const result = await encryptPortfolioBackup(state, exportPassphrase);
       if (result) {
         downloadTextFile(result.filename, result.json, 'application/json');
+        await portfolio.markBackupExported();
         toast.success('Backup criptografado exportado com sucesso.');
         setExportPassphrase('');
         setExportConfirmPassphrase('');

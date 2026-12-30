@@ -400,24 +400,28 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
     for (const d of dividends12m) {
       const asset = state.assets.find((a) => a.id === d.assetId);
       const ticker = asset?.ticker ?? '—';
-      const existing = byTicker.get(ticker) ?? { ticker, total: ZERO };
       let amountBrl = D(d.netAmount);
       const isUsd = d.currency === 'USD' || asset?.currency === 'USD';
       if (isUsd) {
         const eventFx =
           d.fxRateToBrl && D(d.fxRateToBrl).gt(ZERO) ? D(d.fxRateToBrl) : null;
-        const fx = eventFx ?? fallbackFx;
-        if (fx) {
-          amountBrl = amountBrl.times(fx);
-        }
+        const quoteFxRaw = asset
+          ? market.context.quotes[asset.ticker]?.fxUsdBrl
+          : undefined;
+        const quoteFx =
+          quoteFxRaw && D(quoteFxRaw).gt(ZERO) ? D(quoteFxRaw) : null;
+        const fx = eventFx ?? quoteFx ?? fallbackFx;
+        if (!fx) continue;
+        amountBrl = amountBrl.times(fx);
       }
+      const existing = byTicker.get(ticker) ?? { ticker, total: ZERO };
       existing.total = existing.total.plus(amountBrl);
       byTicker.set(ticker, existing);
     }
     const entries = [...byTicker.values()].sort((a, b) => b.total.cmp(a.total));
     const total = entries.reduce((acc, e) => acc.plus(e.total), ZERO);
     return { entries, total };
-  }, [state, today, marketUsdBrl]);
+  }, [state, today, marketUsdBrl, market.context.quotes]);
 
   const rfVencimentos = React.useMemo(() => {
     if (!state) return [];

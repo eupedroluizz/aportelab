@@ -71,10 +71,16 @@ function wrapUntrusted(text: string): string {
 function isAllowedByokEndpoint(endpoint: string): boolean {
   try {
     const parsed = new URL(endpoint);
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+      return false;
+    }
     if (parsed.protocol === 'https:') return true;
     return (
       parsed.protocol === 'http:' &&
-      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      (parsed.hostname === 'localhost' ||
+        parsed.hostname === '127.0.0.1' ||
+        parsed.hostname === '[::1]' ||
+        parsed.hostname === '::1')
     );
   } catch {
     return false;
@@ -128,6 +134,14 @@ export async function testOllamaConnection(
   fetchImpl?: typeof fetch,
 ): Promise<OllamaConnectionResult> {
   const base = normalizeEndpoint(endpoint ?? DEFAULT_OLLAMA_ENDPOINT);
+  if (!isAllowedByokEndpoint(base)) {
+    return {
+      ok: false,
+      models: [],
+      isCorsError: false,
+      error: 'Ollama endpoint must use http://localhost (127.0.0.1 / [::1]) or https:// without credentials or query parameters.',
+    };
+  }
   const doFetch = fetchImpl ?? fetch;
   try {
     const res = await doFetch(`${base}/api/tags`);
@@ -146,11 +160,11 @@ export async function testOllamaConnection(
       : [];
     return { ok: true, models };
   } catch (err: unknown) {
-    const message =
-      isNetworkOrCorsError(err)
-        ? ollamaHintMessage(base)
-        : `Could not reach Ollama at ${base}: ${err instanceof Error ? err.message : String(err)}`;
-    return { ok: false, models: [], isCorsError: true, error: message };
+    const cors = isNetworkOrCorsError(err);
+    const message = cors
+      ? ollamaHintMessage(base)
+      : `Could not reach Ollama at ${base}: ${err instanceof Error ? err.message : String(err)}`;
+    return { ok: false, models: [], isCorsError: cors, error: message };
   }
 }
 
@@ -178,6 +192,9 @@ export async function sendByokChatMessage(
 
   if (provider === 'ollama') {
     const base = normalizeEndpoint(config.endpoint ?? DEFAULT_OLLAMA_ENDPOINT);
+    if (!isAllowedByokEndpoint(base)) {
+      throw new Error('ollama endpoint must use http://localhost (127.0.0.1 / [::1]) or https://.');
+    }
     url = `${base}/api/chat`;
     bodyPayload = { model: config.model, stream: false, messages: fullMessages };
     headers = { 'content-type': 'application/json' };

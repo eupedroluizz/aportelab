@@ -789,6 +789,7 @@ export function SettingsPanel() {
           <Button
             type="button"
             data-testid="open-backup-modal-btn"
+            className="h-auto max-w-full whitespace-normal text-left"
             onClick={() => openBackupModal()}
           >
             <Download aria-hidden="true" className="size-4" />
