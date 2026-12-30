@@ -238,12 +238,21 @@ export function getDisplayAmount(
 /** Exact decimal totals for a set of entries (Confirmado + Projetado). */
 export function summarizeEntries(
   entries: ReadonlyArray<DividendCalendarEntry>,
+  targetCurrency?: 'BRL' | 'USD',
 ): CalendarTotals {
   let confirmed = new Decimal(0);
   let projected = new Decimal(0);
 
+  const effectiveCurrency: 'BRL' | 'USD' =
+    targetCurrency ??
+    (entries.length > 0 && entries.every((e) => getDisplayAmount(e).currency === 'USD')
+      ? 'USD'
+      : 'BRL');
+
   for (const entry of entries) {
     const display = getDisplayAmount(entry);
+    // Never sum raw USD into BRL totals when a USD entry lacks fxRateToBrl
+    if (!targetCurrency && display.currency !== effectiveCurrency) continue;
     const amount = safeAmount(display.amount);
     if (!amount) continue;
 

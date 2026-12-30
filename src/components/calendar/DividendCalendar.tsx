@@ -82,6 +82,8 @@ export interface DividendCalendarProps {
   entries: readonly DividendCalendarEntry[];
   /** Initial month as "YYYY-MM"; defaults to the current month (America/Sao_Paulo). */
   initialMonth?: string;
+  /** Optional fixed display currency (e.g., 'USD' on single-asset USD detail views). */
+  currency?: 'BRL' | 'USD';
   /** When true, hides the "Classe de ativo" filter (for single asset views). */
   singleAsset?: boolean;
   'data-testid'?: string;
@@ -101,6 +103,7 @@ export interface DividendCalendarProps {
 export function DividendCalendar({
   entries,
   initialMonth,
+  currency,
   singleAsset = false,
   'data-testid': dataTestId,
   className,
@@ -117,28 +120,26 @@ export function DividendCalendar({
   const grid = React.useMemo(() => getCalendarMonthGrid(monthKey), [monthKey]);
   const { year, month } = React.useMemo(() => yearMonthPart(monthKey), [monthKey]);
 
-  const monthEntries = React.useMemo(
-    () => filterEntriesForMonth(entries, monthKey, { mode: dateMode, classFilter }),
-    [entries, monthKey, dateMode, classFilter],
-  );
-
-  const totals = React.useMemo(
-    () => summarizeEntries(monthEntries),
-    [monthEntries],
-  );
-
-  const displayCurrency: 'BRL' | 'USD' = React.useMemo(
+  const normalizedEntries = React.useMemo(
     () =>
-      entries.length > 0 &&
-      entries.every((e) => getDisplayAmount(e).currency === 'USD')
-        ? 'USD'
-        : 'BRL',
-    [entries],
+      currency === 'USD'
+        ? entries.map((e) => ({ ...e, currency: 'USD' as const, fxRateToBrl: undefined }))
+        : entries,
+    [entries, currency],
   );
-
+  const monthEntries = React.useMemo(
+    () => filterEntriesForMonth(normalizedEntries, monthKey, { mode: dateMode, classFilter }),
+    [normalizedEntries, monthKey, dateMode, classFilter],
+  );
+  const displayCurrency: 'BRL' | 'USD' = React.useMemo(() => {
+    if (currency) return currency;
+    const sample = monthEntries.length > 0 ? monthEntries : normalizedEntries;
+    return sample.length > 0 && sample.every((e) => getDisplayAmount(e).currency === 'USD') ? 'USD' : 'BRL';
+  }, [currency, monthEntries, normalizedEntries]);
+  const totals = React.useMemo(() => summarizeEntries(monthEntries, currency), [monthEntries, currency]);
   const annualSummary = React.useMemo(
-    () => year === null ? [] : buildAnnualSummary(entries, year, { mode: dateMode, classFilter }),
-    [entries, year, dateMode, classFilter],
+    () => (year === null ? [] : buildAnnualSummary(normalizedEntries, year, { mode: dateMode, classFilter })),
+    [normalizedEntries, year, dateMode, classFilter],
   );
 
   const annualTotals = React.useMemo(

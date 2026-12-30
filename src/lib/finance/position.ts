@@ -424,7 +424,11 @@ export function computeAssetPosition(
       // netAmount is already net in the event's currency; never subtract
       // foreignWithholdingTax twice. Convert to BRL when currency is USD.
       let net = D(dividend.netAmount);
-      if ((dividend.currency === 'USD' || asset.currency === 'USD') && dividend.fxRateToBrl) {
+      if (
+        (dividend.currency === 'USD' || asset.currency === 'USD') &&
+        dividend.fxRateToBrl &&
+        D(dividend.fxRateToBrl).gt(ZERO)
+      ) {
         net = net.times(D(dividend.fxRateToBrl));
       }
       netDividendsReceived = netDividendsReceived.plus(net);

@@ -586,9 +586,13 @@ function deterministicHashHex(input: string): string {
   return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
 }
 
-/** Movements that are NOT acquisitions of the fixed-income asset (never a fake BUY/SELL). */
+const NON_PURCHASE_RF_TOKENS = [
+  'resgate', 'vencimento', 'pagamento de juros', 'juros', 'cupom',
+  'transferencia', 'atualizacao', 'reembolso', 'emprestimo', 'estorno', 'incorporacao', 'cisao',
+] as const;
+
 function isNonPurchaseRfEvent(movement: string): boolean {
-  return ['resgate', 'vencimento', 'pagamento de juros', 'transferencia'].some((p) => movement.includes(p));
+  return NON_PURCHASE_RF_TOKENS.some((p) => movement.includes(p));
 }
 
 function parseMovimentacaoRow(headers: HeaderMap, row: unknown[], existingTickers: Set<string>, orderOccurrence: Map<string, number>): ParsedRow | null {

@@ -14,6 +14,7 @@ import {
   asTickerSymbol,
 } from '@/lib/domain/types';
 import { asUsdAmount, convertUsdToBrl, D, ZERO } from '@/lib/finance/decimal';
+import { buildDailyEquityCurve } from '@/lib/finance/daily-curve';
 import { computeAssetPosition } from '@/lib/finance/position';
 import { evaluatePortfolio } from '@/lib/finance/evaluator';
 import { formatAssetQty } from '@/lib/finance/format';
@@ -389,6 +390,65 @@ describe('USD -> BRL conversion in evaluator.ts', () => {
     expect(pos.fxRateUsed).toBe(d('4.8'));
     expect(pos.currentPrice).toBe('528.00');
     expect(pos.marketValue).toBe('5280.00');
+  });
+
+  it('ignores non-positive fxRateToBrl orders and tiebreaks same-day orders by sequence', () => {
+    const asset = makeIntlAsset('VOO');
+    const state = baseState([asset]);
+    state.orders = [
+      {
+        ...makeOrder('o1', asset.id, '2026-01-10', 'BUY', '5', '100.00', '0.00', {
+          currency: 'USD',
+          fxRateToBrl: d('4.90'),
+        }),
+        sequence: 1,
+      },
+      {
+        ...makeOrder('o2', asset.id, '2026-01-10', 'BUY', '5', '100.00', '0.00', {
+          currency: 'USD',
+          fxRateToBrl: d('5.10'),
+        }),
+        sequence: 2,
+      },
+      {
+        ...makeOrder('o3', asset.id, '2026-01-15', 'BUY', '1', '100.00', '0.00', {
+          currency: 'USD',
+          fxRateToBrl: d('0'),
+        }),
+      },
+    ];
+    state.dividends = [
+      {
+        id: 'd-zero-fx',
+        assetId: asset.id,
+        payDate: '2026-02-10' as never,
+        type: 'DIVIDEND',
+        grossAmount: d('10.00'),
+        withholdingTax: d('3.00'),
+        netAmount: d('7.00'),
+        taxRate: d('0.30'),
+        currency: 'USD',
+        fxRateToBrl: d('0'),
+      },
+    ];
+
+    const market: MarketContext = {
+      quotes: {
+        VOO: buildQuote('VOO', {
+          currency: 'USD',
+          price: d('110.00'),
+        }),
+      },
+    } as unknown as MarketContext;
+
+    const result = evaluatePortfolio(state, market, AS_OF);
+    const pos = result.positions.find((p) => p.ticker === 'VOO')!;
+
+    expect(pos.fxRateUsed).toBe(d('5.1'));
+    expect(pos.netDividendsReceived).toBe('7.00');
+
+    const curve = buildDailyEquityCurve(state, market, { asOfDate: AS_OF });
+    expect(curve.points.length).toBeGreaterThan(0);
   });
 
   it('falls back defensively (no fx rate invented) when no factual rate exists', () => {

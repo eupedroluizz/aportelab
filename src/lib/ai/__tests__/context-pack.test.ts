@@ -276,6 +276,7 @@ describe('AI Context Pack', () => {
       const zen = generateContextPack(leaky, {
         format,
         privacyMode: 'relative_only',
+        packScope: 'full',
         market,
       });
       expect(zen.content).not.toContain('15.000');
@@ -283,7 +284,12 @@ describe('AI Context Pack', () => {
       expect(zen.content).not.toContain('100 cotas');
       expect(zen.content).toContain('[Zen]');
 
-      const full = generateContextPack(leaky, { format, privacyMode: 'full', market });
+      const full = generateContextPack(leaky, {
+        format,
+        privacyMode: 'full',
+        packScope: 'full',
+        market,
+      });
       expect(full.content).toContain('R$ 15.000');
       expect(full.content).toContain('100 cotas');
     }

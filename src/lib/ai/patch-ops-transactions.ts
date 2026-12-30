@@ -208,6 +208,11 @@ export function applyAddOrder(
 
   // M5: ordem em USD (operacao ou ativo) exige fxRateToBrl > 0, evitando
   // custo fiscal distorcido em 1 USD = 1 BRL.
+  if (operation.currency === 'BRL' && asset.currency === 'USD') {
+    throw new OperationRejected(
+      `ADD_ORDER ${operation.ticker}: ativo em USD nao aceita currency 'BRL' explicita.`,
+    );
+  }
   const opUsd = operation.currency === 'USD' || asset?.currency === 'USD';
   if (opUsd) {
     const fxRate = D(operation.fxRateToBrl ?? '0');
@@ -359,6 +364,11 @@ export function applyAddDividend(
 
   // M5: dividendo em USD (operacao ou ativo) exige fxRateToBrl > 0, evitando
   // custo fiscal distorcido em 1 USD = 1 BRL.
+  if (operation.currency === 'BRL' && asset.currency === 'USD') {
+    throw new OperationRejected(
+      `ADD_DIVIDEND ${operation.ticker}: ativo em USD nao aceita currency 'BRL' explicita.`,
+    );
+  }
   const opUsd = operation.currency === 'USD' || asset?.currency === 'USD';
   if (opUsd) {
     const fxRate = D(operation.fxRateToBrl ?? '0');
