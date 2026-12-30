@@ -3,13 +3,17 @@
 import * as React from 'react';
 
 import { useZenMode } from '@/hooks/useZenMode';
+import {
+  redactMoneyText,
+  ZEN_CURRENCY_MASK,
+  ZEN_USD_MASK,
+} from '@/lib/shared/redact-money';
 import { cn } from '@/lib/utils';
 
 export type MoneyValueKind = 'currency' | 'quantity' | 'percent' | 'plain';
 
 /** Literal DOM masks — never derived from the real value. */
-export const ZEN_CURRENCY_MASK = 'R$ •••••';
-export const ZEN_USD_MASK = 'US$ •••••';
+export { redactMoneyText, ZEN_CURRENCY_MASK, ZEN_USD_MASK };
 export const ZEN_QUANTITY_MASK = '••••';
 export const ZEN_PERCENT_MASK = '•••%';
 export const ZEN_PLAIN_MASK = '••••';
@@ -34,30 +38,6 @@ export interface MoneyValueProps
   /** Rendered when the value is null/undefined/NaN. */
   placeholder?: string;
   as?: 'span' | 'div' | 'p' | 'dd' | 'td';
-}
-
-const MONEY_TEXT_PATTERN = /R\$\s*[+-]?\s*\d[\d.,]*/g;
-const US_MONEY_TEXT_PATTERN = /US\$\s*[+-]?\s*\d[\d.,]*/g;
-const QUANTITY_NOTE_PATTERN = /\b\d[\d.,]*\s*cotas?\b/gi;
-
-/**
- * Redacts `R$`, `US$` amounts and share quantities embedded in free-form text
- * (notes, patch summaries, change logs). Used by Zen Mode surfaces that cannot
- * rely on `<MoneyValue />`.
- */
-export function redactMoneyText(text: string): string {
-  return redactQuantityText(
-    text
-      .replace(US_MONEY_TEXT_PATTERN, ZEN_USD_MASK)
-      .replace(MONEY_TEXT_PATTERN, ZEN_CURRENCY_MASK),
-  );
-}
-
-/**
- * Redacts quantity patterns like "123 cotas" or "1.234,56 cotas" in notes.
- */
-function redactQuantityText(text: string): string {
-  return text.replace(QUANTITY_NOTE_PATTERN, '[Zen]');
 }
 
 function maskForKind(kind: MoneyValueKind): string {
