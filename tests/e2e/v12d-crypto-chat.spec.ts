@@ -106,11 +106,25 @@ test.describe('v1.2d Encrypted Backup (.aportelab.enc), BYOK/Ollama Chat & Phase
     };
 
     await page.route('**/api/chat', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-methods': 'POST, OPTIONS',
+            'access-control-allow-headers': 'content-type, authorization',
+          },
+        });
+        return;
+      }
       const postData = route.request().postData() ?? '';
       capturedBodies.push(postData);
       await route.fulfill({
         status: 200,
-        contentType: 'application/json',
+        headers: {
+          'access-control-allow-origin': '*',
+          'content-type': 'application/json',
+        },
         body: JSON.stringify({
           message: {
             role: 'assistant',
