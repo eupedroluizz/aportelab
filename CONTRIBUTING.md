@@ -11,10 +11,14 @@ Obrigado pelo interesse em contribuir com o **AporteLab**! Este projeto segue **
 
 ```bash
 npm ci
+npm run check:invariants   # guardrails arquitetônicos de Camada 0 (< 2s)
 npm run typecheck        # tsc --noEmit (TypeScript strict + noUncheckedIndexedAccess)
 npm run lint             # eslint . (inclui eslint-plugin-jsx-a11y)
+npm run test             # vitest (unidade: domínio, finanças, storage, IA, mercado, UI)
+npm run test --project mcp   # testes do servidor MCP (packages/aportelab-mcp)
 npm run test:coverage    # vitest run --coverage (>= 90% obrigatório em src/lib/finance/**)
-npm run e2e              # playwright test (4 suítes E2E com /api/market/* mockado)
+cd scripts && python -m unittest discover -s __tests__  # testes Python unittest (scripts/__tests__)
+npm run e2e              # playwright test (12 specs E2E com /api/market/* mockado)
 npm run build            # next build
 ```
 
@@ -46,7 +50,8 @@ Os arquivos abaixo formam a fronteira de contratos compartilhados entre o motor 
 Qualquer alteração nesses arquivos deve:
 - Manter compatibilidade retroativa com `schemaVersion` (ou adicionar passo de migração testado em `src/lib/storage/migrations.ts`);
 - Incluir testes atualizados em `src/lib/domain/__tests__/contracts.test.ts` e nas camadas consumidoras;
-- Regenerar `public/schemas/*.json` e revisar `public/llms.txt` caso o contrato de Backup ou Action Patch mude.
+- Regenerar `public/schemas/*.json` e revisar `public/llms.txt` caso o contrato de Backup ou Action Patch mude;
+- **Schemas `v1`, `v2` e `v3` estão congelados** (`public/schemas/aportelab-v{1,2,3}.schema.json` e `aportelab-patch-v{1,2,3}.schema.json`): nunca edite esses arquivos. Somente o schema `v4` é ativo e passível de regeneração via `npm run schemas:generate`.
 
 ---
 
@@ -74,7 +79,7 @@ O AporteLab é uma ferramenta educacional e de controle pessoal — nunca um rec
 Antes de abrir um Pull Request, confirme todos os itens abaixo:
 
 - [ ] **Zero dados pessoais no Git:** nenhum caminho local de máquina, nome pessoal de carteira real, saldos reais, CPFs, CNPJs pessoais ou tokens/chaves de API.
-- [ ] **Dados Demo 100% fictícios:** testes e fixtures usam apenas tickers fictícios (`FIIP11`, `FIIT11`, `BANK4`, `ENER3`, `SANE4`, `GROW3`, `TECH11`) e zero chamadas a `/api/market/*` no Modo Demo.
+- [ ] **Dados Demo 100% fictícios:** testes e fixtures usam apenas tickers fictícios (`FIIP11`, `FIIT11`, `BANK4`, `ENER3`, `SANE4`, `GROW3`, `TECH11` para B3; `CDBDEMO`, `FIMDEMO` para renda fixa/fundos; `BTCDEMO`, `USADEMO` para cripto/exterior) e zero chamadas a `/api/market/*` no Modo Demo.
 - [ ] **Zero scraping:** nenhuma requisição a portais protegidos por WAF/Cloudflare ou endpoints privados não-oficiais ([ADR-002](./docs/adr/ADR-002-no-scraping-policy.md)).
 - [ ] **Validação estrita & anti-SSRF:** entradas externas validadas com Zod (`z.strictObject`), allowlists fechadas, `new URL()` + `encodeURIComponent()` e `AbortSignal.timeout(5000)`.
 - [ ] **Segredos server-side:** tokens como `BRAPI_TOKEN` nunca usam prefixo `NEXT_PUBLIC_` e nunca aparecem em logs.
