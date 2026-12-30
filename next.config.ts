@@ -2,12 +2,13 @@ import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
-const baseCspDirectives = [
+const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
+  "connect-src 'self' http://localhost:* http://127.0.0.1:* https:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -15,13 +16,11 @@ const baseCspDirectives = [
   ...(isDev ? [] : ['upgrade-insecure-requests']),
 ];
 
-const cspDirectives = [...baseCspDirectives, "connect-src 'self'"];
-const iaCspDirectives = [
-  ...baseCspDirectives,
-  "connect-src 'self' http://localhost:* http://127.0.0.1:* https:",
-];
-
-const commonSecurityHeaders = [
+const securityHeaders = [
+  {
+    key: 'Content-Security-Policy',
+    value: cspDirectives.join('; '),
+  },
   ...(isDev
     ? []
     : [
@@ -48,22 +47,6 @@ const commonSecurityHeaders = [
   },
 ];
 
-const securityHeaders = [
-  {
-    key: 'Content-Security-Policy',
-    value: cspDirectives.join('; '),
-  },
-  ...commonSecurityHeaders,
-];
-
-const iaSecurityHeaders = [
-  {
-    key: 'Content-Security-Policy',
-    value: iaCspDirectives.join('; '),
-  },
-  ...commonSecurityHeaders,
-];
-
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -72,10 +55,6 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: securityHeaders,
-      },
-      {
-        source: '/ia',
-        headers: iaSecurityHeaders,
       },
     ];
   },
