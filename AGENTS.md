@@ -31,4 +31,4 @@ npm run build              # next build
 
 ## On-Demand Reference
 - Rules: `.agents/rules/finance-domain.md`, `.agents/rules/security.md`
-- Specs & ADRs: `.agents/specs/*.md`, `docs/adr/ADR-001..010.md`, `public/llms.txt`
+- Specs & ADRs: `.agents/specs/*.md`, `docs/adr/ADR-001..013.md`, `public/llms.txt`
