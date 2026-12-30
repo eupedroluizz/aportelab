@@ -56,11 +56,11 @@ export function redactMoneyText(text: string): string {
 /**
  * Redacts quantity patterns like "123 cotas" or "1.234,56 cotas" in notes.
  */
-export function redactQuantityText(text: string): string {
+function redactQuantityText(text: string): string {
   return text.replace(QUANTITY_NOTE_PATTERN, '[Zen]');
 }
 
-export function maskForKind(kind: MoneyValueKind): string {
+function maskForKind(kind: MoneyValueKind): string {
   switch (kind) {
     case 'quantity':
       return ZEN_QUANTITY_MASK;

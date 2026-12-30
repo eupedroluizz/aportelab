@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type {
   AssetConfig,
-  AssetId,
   CivilDate,
-  DecimalString,
   PortfolioState,
 } from '@/lib/domain/types';
 import { asAssetId, asCivilDate, asDecimalString, asTickerSymbol } from '@/lib/domain/types';
 import type { MarketContext } from '@/lib/market/contracts';
-import { D, daysBetweenCivilDates } from '@/lib/finance/decimal';
+import { D } from '@/lib/finance/decimal';
 import { evaluatePortfolio } from '@/lib/finance/evaluator';
 
 const ds = asDecimalString;
@@ -57,8 +55,8 @@ function baseState(assets: AssetConfig[]): PortfolioState {
 function fixedIncomeAsset(
   ticker: string,
   overrides: Partial<AssetConfig['fixedIncomeSpec']> = {},
-  qty = '10',
-  unitPrice = '100',
+  _qty = '10',
+  _unitPrice = '100',
 ): AssetConfig {
   return {
     id: asAssetId(ticker.toLowerCase()),

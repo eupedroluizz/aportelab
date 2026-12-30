@@ -44,7 +44,7 @@ import {
   WaterfallStepSchema,
   YearMonthSchema,
 } from '@/lib/domain/schemas';
-import type { AssetCurrency, DecimalString, TickerSymbol } from '@/lib/domain/types';
+import type { DecimalString, TickerSymbol } from '@/lib/domain/types';
 import type { PortfolioEvaluation } from '@/lib/finance/contracts';
 
 /**

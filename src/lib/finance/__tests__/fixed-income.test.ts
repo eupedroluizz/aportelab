@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type {
   CivilDate,
-  DecimalString,
   FixedIncomeSpec,
   FixedIncomeSubType,
 } from '@/lib/domain/types';

@@ -6,6 +6,20 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
     rules: {
       // Reinforce WCAG 2.1 AA accessibility checks via jsx-a11y (registered by next/core-web-vitals)
       'jsx-a11y/alt-text': 'error',
@@ -59,6 +73,25 @@ const eslintConfig = defineConfig([
           selector: "NewExpression[callee.name='Date'][arguments.length>0]",
           message:
             'Do not call new Date(arg) in src/lib/finance/** (UTC shift risk). Use CivilDate helpers from ./decimal.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/components/**/*.{ts,tsx}'],
+    ignores: ['src/components/**/__tests__/**', 'src/components/**/demo-history.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TemplateElement[value.raw=/#\\{[a-zA-Z_]/]',
+          message:
+            "Template literal contains '#{...}' without '$'. Use '${...}' for interpolation.",
+        },
+        {
+          selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+          message:
+            'Do not use Math.random() in src/components/** outside tests/demo fixtures. Use crypto.randomUUID() or a deterministic counter.',
         },
       ],
     },

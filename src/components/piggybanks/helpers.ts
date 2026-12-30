@@ -33,11 +33,13 @@ export function toMoneyDecimalString(value: Decimal): DecimalString {
   return toDecimalString(roundDecimal(value, 2), 2);
 }
 
+let helperIdSeq = 0;
+
 export function generateId(prefix: string): string {
   const randomPart =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID().slice(0, 12)
-      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      : `${Date.now().toString(36)}-${++helperIdSeq}`;
   return `${prefix}-${randomPart}`.slice(0, 120);
 }
 

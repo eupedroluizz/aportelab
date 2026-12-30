@@ -4,7 +4,6 @@ import {
   asCivilDate,
   asDecimalString,
   asTickerSymbol,
-  type CivilDate,
   type DecimalString,
   type PortfolioState,
 } from '@/lib/domain/types';
@@ -19,7 +18,6 @@ import {
 } from '@/lib/finance/tax';
 
 const d = (value: string): DecimalString => value as DecimalString;
-const c = (value: string): CivilDate => value as CivilDate;
 
 describe('Brazilian IRPF 2026 Tax Engine (Official Spec Tests #25–#27 + Edge Cases)', () => {
   it('#25 stock swing <= R$ 20k is exempt WITHOUT consuming carry-forward loss; > R$ 20k taxes 15% after offsetting loss', () => {

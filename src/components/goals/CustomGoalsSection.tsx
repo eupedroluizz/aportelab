@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { MoneyValue } from '@/components/shared/MoneyValue';
+import { ZenInput } from '@/components/shared/ZenInput';
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,6 @@ import {
 import { isValidCivilDate } from '@/lib/finance/decimal';
 import { cn } from '@/lib/utils';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
-import { useZenMode } from '@/hooks/useZenMode';
 import {
   ASSET_CLASS_LABELS,
   isValidPositiveDecimal,
@@ -197,6 +197,8 @@ const EMPTY_FORM = {
   note: '',
 };
 
+let customGoalIdSeq = 0;
+
 function generateGoalId(): string {
   if (
     typeof globalThis.crypto !== 'undefined' &&
@@ -204,7 +206,8 @@ function generateGoalId(): string {
   ) {
     return `custom-goal-${globalThis.crypto.randomUUID()}`;
   }
-  return `custom-goal-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  customGoalIdSeq += 1;
+  return `custom-goal-${Date.now()}-${customGoalIdSeq}`;
 }
 
 /**
@@ -217,7 +220,6 @@ export function CustomGoalsSection({
   onSave,
 }: CustomGoalsSectionProps) {
   const { isEssential } = useExperienceMode();
-  const { zenMode } = useZenMode();
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -464,19 +466,19 @@ export function CustomGoalsSection({
                 <Label htmlFor="custom-goal-target" className="text-xs">
                   Valor-alvo (R$)
                 </Label>
-                <Input
+                <ZenInput
                   id="custom-goal-target"
                   data-testid="custom-goal-target-input"
                   inputMode="decimal"
-                  value={zenMode ? '' : form.targetAmount}
+                  sensitive
+                  value={form.targetAmount}
                   onChange={(event) =>
                     setForm((prev) => ({
                       ...prev,
                       targetAmount: event.target.value,
                     }))
                   }
-                  placeholder={zenMode ? '•••••' : 'Ex.: 10000,00'}
-                  disabled={zenMode}
+                  placeholder="Ex.: 10000,00"
                   className="min-h-[44px]"
                 />
               </div>

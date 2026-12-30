@@ -210,7 +210,7 @@ export function useMarketData(
       }
 
       let mergedQuotes: MarketQuotesMap = {};
-      for (const [index, [label, promise]] of requests.entries()) {
+      for (const [index, [label]] of requests.entries()) {
         const outcome = settled[index];
         const useful = outcome?.status === 'fulfilled' ? outcome.value : null;
 

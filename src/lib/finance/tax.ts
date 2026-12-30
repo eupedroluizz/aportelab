@@ -53,7 +53,6 @@ import type {
   TaxDomainSummary,
 } from '@/lib/finance/contracts';
 import {
-  addMonthsToCivilDate,
   clampMinZero,
   compareCivilDates,
   D,
@@ -63,7 +62,6 @@ import {
   roundDecimal,
   roundMoney,
   toDecimalString,
-  type CivilDateParts,
   type Decimal,
   type DecimalInput,
 } from './decimal';
