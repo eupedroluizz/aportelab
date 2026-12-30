@@ -9,8 +9,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { encryptPortfolioBackup } from '@/lib/storage/backup-crypto';
-import { type EncryptedBackupErrorCode, MIN_PASSPHRASE_LENGTH } from '@/lib/storage/backup-crypto-contracts';
+import {
+  decryptBackupEnvelope,
+  encryptPortfolioBackup,
+  isEncryptedBackupJson,
+} from '@/lib/storage/backup-crypto';
+import {
+  EncryptedBackupError,
+  type EncryptedBackupErrorCode,
+  MIN_PASSPHRASE_LENGTH,
+} from '@/lib/storage/backup-crypto-contracts';
 import { downloadTextFile } from '@/components/ai/utils';
 
 // Password strength validator
@@ -99,14 +107,14 @@ export function EncryptedBackupControls({}: EncryptedBackupControlsProps) {
         toast.error('Não foi possível gerar o backup criptografado.');
       }
     } catch (e) {
-      const code = e instanceof Error ? (e.message as EncryptedBackupErrorCode) : 'CRYPTO_UNAVAILABLE';
-      toast.error(`Falha no exportação: ${getErrorMessage(code)}`);
+      const code: EncryptedBackupErrorCode =
+        e instanceof EncryptedBackupError ? e.code : 'CRYPTO_UNAVAILABLE';
+      toast.error(`Falha na exportação: ${getErrorMessage(code)}`);
     } finally {
       setIsExporting(false);
     }
   };
 
-  // Handle import - for now, supports both encrypted and plain backup JSON
   const handleImport = async () => {
     if (!importFile || !importPassphrase) {
       toast.error('Selecione um arquivo e informe a senha.');
@@ -118,29 +126,43 @@ export function EncryptedBackupControls({}: EncryptedBackupControlsProps) {
 
     try {
       const rawText = await importFile.text();
-      // Try importing directly first (plain backup or encrypted envelope handled by importBackup)
-      const outcome = await importBackup(rawText);
+      if (!isEncryptedBackupJson(rawText)) {
+        const msg = getErrorMessage('INVALID_ENVELOPE');
+        setImportError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const decryptedEnvelope = await decryptBackupEnvelope(
+        rawText,
+        importPassphrase,
+      );
+      const outcome = await importBackup(JSON.stringify(decryptedEnvelope));
 
       if (!outcome || outcome.status !== 'ok') {
-        const message = outcome?.message ?? 'Falha ao importar o backup.';
+        const message = outcome?.message ?? 'Falha ao restaurar o backup descriptografado.';
         setImportError(message);
         toast.error(message);
         return;
       }
 
-      toast.success('Backup importado com sucesso.');
-
-      // Clear state
+      toast.success('Backup criptografado restaurado com sucesso.');
       setImportFile(null);
       setImportPassphrase('');
       setImportError(null);
 
-      // Reset file input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     } catch (e) {
-      toast.error(`Falha ao importar: ${e instanceof Error ? e.message : 'erro desconhecido'}`);
+      const message =
+        e instanceof EncryptedBackupError
+          ? getErrorMessage(e.code)
+          : e instanceof Error
+            ? e.message
+            : 'Erro desconhecido ao descriptografar o backup.';
+      setImportError(message);
+      toast.error(message);
     } finally {
       setIsImporting(false);
     }
