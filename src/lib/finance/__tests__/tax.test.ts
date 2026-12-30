@@ -1782,3 +1782,266 @@ describe('evaluateFullTaxReport (v1.2a)', () => {
     expect(offshore.totalTaxDue).toBe(d('30.00'));
   });
 });
+
+interface TaxFixtureAsset {
+  id: string;
+  ticker: string;
+  assetClass: 'STOCK' | 'ETF' | 'FUND' | 'INTERNATIONAL';
+  currency?: 'BRL' | 'USD';
+  custodyJurisdiction?: 'BR_EXCHANGE' | 'FOREIGN_EXCHANGE';
+  fundSpec?: { cnpj: string; fundTaxRegime: 'LONG_TERM' | 'SHORT_TERM'; hasComeCotas?: boolean };
+}
+
+interface TaxFixtureOrder {
+  id: string;
+  assetId: string;
+  date: string;
+  side: 'BUY' | 'SELL';
+  qty: string;
+  unitPrice: string;
+  fees?: string;
+  currency?: 'USD' | 'BRL';
+  fxRateToBrl?: string;
+}
+
+interface TaxFixtureAction {
+  id: string;
+  assetId: string;
+  date: string;
+  type:
+    | 'SPLIT'
+    | 'REVERSE_SPLIT'
+    | 'BONUS'
+    | 'AMORTIZATION'
+    | 'TICKER_CHANGE'
+    | 'COME_COTAS';
+  factor: string;
+  attributedUnitCost?: string;
+  cashAmount?: string;
+  unitCashAmount?: string;
+}
+
+function makeTaxFixtureState(
+  assets: TaxFixtureAsset[],
+  orders: TaxFixtureOrder[],
+  corporateActions: TaxFixtureAction[] = [],
+): PortfolioState {
+  return {
+    portfolio: {
+      id: 'f2-p1',
+      name: 'F2 Fixture',
+      goalMode: 'percentage',
+      toleranceBandPct: d('3'),
+      currency: 'BRL',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-12-31T00:00:00Z',
+    },
+    assets: assets.map((asset) => ({
+      id: asAssetId(asset.id),
+      ticker: asTickerSymbol(asset.ticker),
+      tickerHistory: [],
+      assetClass: asset.assetClass,
+      status: 'portfolio' as const,
+      valuationProfile: 'STOCK_DIVIDEND' as const,
+      valuationRule: { type: 'DCA_ONLY' as const },
+      targetWeightPct: d('100'),
+      ...(asset.currency ? { currency: asset.currency } : {}),
+      ...(asset.custodyJurisdiction ? { custodyJurisdiction: asset.custodyJurisdiction } : {}),
+      ...(asset.fundSpec
+        ? { fundSpec: { ...asset.fundSpec, hasComeCotas: asset.fundSpec.hasComeCotas ?? true } }
+        : {}),
+    })),
+    cashLedger: [],
+    contributionSessions: [],
+    orders: orders.map((order) => ({
+      id: order.id,
+      assetId: asAssetId(order.assetId),
+      date: asCivilDate(order.date),
+      side: order.side,
+      qty: d(order.qty),
+      unitPrice: d(order.unitPrice),
+      fees: d(order.fees ?? '0'),
+      isEstimatedPrice: false,
+      fundedBy: 'NEW_CASH' as const,
+      ...(order.currency ? { currency: order.currency } : {}),
+      ...(order.fxRateToBrl ? { fxRateToBrl: d(order.fxRateToBrl) } : {}),
+    })),
+    corporateActions: corporateActions.map((action) => ({
+      id: action.id,
+      assetId: asAssetId(action.assetId),
+      date: asCivilDate(action.date),
+      type: action.type,
+      factor: d(action.factor),
+      ...(action.attributedUnitCost
+        ? { attributedUnitCost: d(action.attributedUnitCost) }
+        : {}),
+      ...(action.cashAmount ? { cashAmount: d(action.cashAmount) } : {}),
+      ...(action.unitCashAmount ? { unitCashAmount: d(action.unitCashAmount) } : {}),
+    })),
+    dividends: [],
+    challenge: {
+      enabled: false,
+      preset: '60_aportes',
+      cycleNumber: 1,
+      enforceFloorRule: true,
+      cells: [],
+    },
+    customGoals: [],
+    piggyBanks: [],
+    custodyPools: [],
+    piggyBankEntries: [],
+    monthlyPlanning: {
+      enabled: false,
+      defaultWithdrawalDay: 1,
+      incomeSources: [],
+      waterfalls: [],
+      expenseRules: [],
+      planTemplates: [],
+      executions: [],
+    },
+    appliedPatches: [],
+  };
+}
+
+describe('F2: corporate-action parity (tax.ts ↔ position.ts), FX e custo de venda', () => {
+  it('F2a: computeMonthlyTaxSummaries aplica COME_COTAS antes da alienação do fundo (WITHHELD_SOURCE)', () => {
+    const state = makeTaxFixtureState(
+      [
+        {
+          id: 'fnd-1',
+          ticker: 'FND1',
+          assetClass: 'FUND',
+          fundSpec: {
+            cnpj: '12.345.678/0001-99',
+            fundTaxRegime: 'LONG_TERM',
+            hasComeCotas: true,
+          },
+        },
+      ],
+      [
+        { id: 'o1', assetId: 'fnd-1', date: '2026-01-10', side: 'BUY', qty: '100', unitPrice: '10.00' },
+        { id: 'o2', assetId: 'fnd-1', date: '2026-06-15', side: 'SELL', qty: '98', unitPrice: '12.00' },
+      ],
+      [{ id: 'ca1', assetId: 'fnd-1', date: '2026-05-31', type: 'COME_COTAS', factor: '0.98' }],
+    );
+
+    const summaries = computeMonthlyTaxSummaries(state);
+    const jun = summaries.find((s) => s.month === '2026-06');
+    expect(jun?.bucket).toBe('WITHHELD_SOURCE');
+    expect(jun?.grossSales).toBe(d('1176.00'));
+    // COME_COTAS 0.98: 100 -> 98 cotas, custo fiscal intacto (1000).
+    // Venda de 98 cotas a 12.00: ganho = 1176 - 1000 = 176.00 (não 196.00).
+    expect(jun?.netGainBeforeLossOffset).toBe(d('176.00'));
+    expect(jun?.taxDue).toBe(d('0.00'));
+  });
+
+  it('F2b: computeBensEDireitos aplica floor e remoção de custo fracionário no REVERSE_SPLIT', () => {
+    const state = makeTaxFixtureState(
+      [{ id: 'stk-1', ticker: 'STK1', assetClass: 'STOCK' }],
+      [{ id: 'o1', assetId: 'stk-1', date: '2026-01-10', side: 'BUY', qty: '101', unitPrice: '10.00' }],
+      [{ id: 'ca1', assetId: 'stk-1', date: '2026-06-01', type: 'REVERSE_SPLIT', factor: '0.5' }],
+    );
+
+    const items = computeBensEDireitos(state, 2026);
+    expect(items).toHaveLength(1);
+    // 101 × 0.5 = 50.5 -> 50 cotas; custo fracionário 1010 × 0.5/50.5 = 10 removido.
+    expect(items[0]?.qty).toBe(d('50.00'));
+    expect(items[0]?.fiscalCostBasisBrl).toBe(d('1000.00'));
+    expect(items[0]?.averagePrice).toBe(d('20.00'));
+  });
+
+  it('F2c: computeBensEDireitos aplica fator de conversão no TICKER_CHANGE', () => {
+    const state = makeTaxFixtureState(
+      [{ id: 'stk-2', ticker: 'STK2', assetClass: 'STOCK' }],
+      [{ id: 'o1', assetId: 'stk-2', date: '2026-01-10', side: 'BUY', qty: '100', unitPrice: '10.00' }],
+      [{ id: 'ca1', assetId: 'stk-2', date: '2026-06-01', type: 'TICKER_CHANGE', factor: '2' }],
+    );
+
+    const items = computeBensEDireitos(state, 2026);
+    expect(items[0]?.qty).toBe(d('200.00'));
+    expect(items[0]?.fiscalCostBasisBrl).toBe(d('1000.00'));
+    expect(items[0]?.averagePrice).toBe(d('5.00'));
+  });
+
+  it('F2d: computeBensEDireitos aplica floor nas frações de BONUS', () => {
+    const state = makeTaxFixtureState(
+      [{ id: 'stk-3', ticker: 'STK3', assetClass: 'STOCK' }],
+      [{ id: 'o1', assetId: 'stk-3', date: '2026-01-10', side: 'BUY', qty: '105', unitPrice: '10.00' }],
+      [
+        {
+          id: 'ca1',
+          assetId: 'stk-3',
+          date: '2026-06-01',
+          type: 'BONUS',
+          factor: '0.1',
+          attributedUnitCost: '5.00',
+        },
+      ],
+    );
+
+    const items = computeBensEDireitos(state, 2026);
+    // floor(105 × 0.1) = 10 bônus (não 10.5); custo += 10 × 5 = 50.
+    expect(items[0]?.qty).toBe(d('115.00'));
+    expect(items[0]?.fiscalCostBasisBrl).toBe(d('1100.00'));
+  });
+
+  it('F2e: computeBensEDireitos converte ordens USD quando a MOEDA DO ATIVO é USD (ordem sem currency)', () => {
+    const state = makeTaxFixtureState(
+      [
+        {
+          id: 'intl-1',
+          ticker: 'INTL1',
+          assetClass: 'INTERNATIONAL',
+          currency: 'USD',
+          custodyJurisdiction: 'FOREIGN_EXCHANGE',
+        },
+      ],
+      [
+        {
+          id: 'o1',
+          assetId: 'intl-1',
+          date: '2026-05-12',
+          side: 'BUY',
+          qty: '10',
+          unitPrice: '100.00',
+          fxRateToBrl: '5.40',
+        },
+      ],
+    );
+
+    const items = computeBensEDireitos(state, 2026);
+    expect(items[0]?.fiscalCostBasisBrl).toBe(d('5400.00'));
+    expect(items[0]?.averagePrice).toBe(d('540.00'));
+  });
+
+  it('F2f: computeMonthlyTaxSummaries fecha o custo fiscal integral quando a venda excede a posição (>=)', () => {
+    const state = makeTaxFixtureState(
+      [{ id: 'etf-1', ticker: 'ETF1', assetClass: 'ETF' }],
+      [
+        { id: 'o1', assetId: 'etf-1', date: '2026-01-10', side: 'BUY', qty: '100', unitPrice: '10.00' },
+        { id: 'o2', assetId: 'etf-1', date: '2026-06-15', side: 'SELL', qty: '120', unitPrice: '12.00' },
+      ],
+    );
+
+    const summaries = computeMonthlyTaxSummaries(state);
+    const jun = summaries.find((s) => s.month === '2026-06');
+    expect(jun?.bucket).toBe('COMMON_SWING');
+    expect(jun?.grossSales).toBe(d('1440.00'));
+    // Venda de 120 sobre posição de 100: custo total 1000 (não 120 × avg 10 = 1200).
+    expect(jun?.netGainBeforeLossOffset).toBe(d('440.00'));
+    expect(jun?.taxableBase).toBe(d('440.00'));
+    expect(jun?.taxDue).toBe(d('66.00'));
+  });
+
+  it('F2g: discriminationText usa 2 casas decimais para quantidade não-crypto', () => {
+    const state = makeTaxFixtureState(
+      [{ id: 'stk-4', ticker: 'STK4', assetClass: 'STOCK' }],
+      [{ id: 'o1', assetId: 'stk-4', date: '2026-01-10', side: 'BUY', qty: '200', unitPrice: '10.00' }],
+    );
+
+    const items = computeBensEDireitos(state, 2026);
+    const text = items[0]?.discriminationText ?? '';
+    expect(text).toContain('Quantidade: 200.00\n');
+    expect(text).not.toContain('200.0000');
+  });
+});

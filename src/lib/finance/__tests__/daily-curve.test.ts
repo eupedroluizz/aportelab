@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { evaluatePortfolio } from '../evaluator';
 import {
   asAssetId,
   asCivilDate,
@@ -948,5 +949,68 @@ describe('daily equity curve, benchmarks, TWR/MWR & real return', () => {
       (s) => s.assetClass === 'INTERNATIONAL',
     );
     expect(intlSlice2?.value).toBe('1155.00');
+  });
+
+  it('F7 + USD dividends: zero future FX leakage in evaluator/daily-curve and cumulativeNetDividends converts USD to BRL (R$ 157,65 parity)', () => {
+    const usdAsset = makeAsset({
+      id: asAssetId('asset-us-f7'),
+      ticker: 'USAF7',
+      assetClass: 'INTERNATIONAL',
+      currency: 'USD',
+    });
+    const state = makeState({
+      assets: [usdAsset],
+      orders: [
+        {
+          ...order('o-past', usdAsset.id, '2026-01-10', 'BUY', '10', '100.00'),
+          currency: 'USD',
+          fxRateToBrl: asDecimalString('5.00'),
+        },
+        {
+          ...order('o-future', usdAsset.id, '2026-06-10', 'BUY', '5', '100.00'),
+          currency: 'USD',
+          fxRateToBrl: asDecimalString('7.00'),
+        },
+      ],
+      cashLedger: [
+        cash('c1', '2026-01-10', 'DEPOSIT', '5000.00'),
+        cash('c2', '2026-01-10', 'BUY_DEBIT', '5000.00'),
+      ],
+    });
+    const baseMarket = makeMarket();
+    const marketNoMacroFx: MarketContext = {
+      ...baseMarket,
+      macro: undefined,
+      quotes: {
+        USAF7: {
+          ticker: asTickerSymbol('USAF7'),
+          price: asDecimalString('110.00'),
+          currency: 'USD',
+          freshness: baseMarket.macro!.freshness,
+        },
+      },
+    };
+
+    // Evaluating at 2026-03-01 MUST use past order FX (5.00), NOT future 2026-06-10 FX (7.00).
+    const evalPast = evaluatePortfolio(state, marketNoMacroFx, asCivilDate('2026-03-01'));
+    const pos = evalPast.positions.find((p) => p.ticker === 'USAF7');
+    expect(pos?.marketValue).toBe('5500.00'); // 10 * 110 * 5.00 = 5500 (not 7700)
+
+    const curvePast = buildDailyEquityCurve(state, marketNoMacroFx, {
+      asOfDate: asCivilDate('2026-03-01'),
+    });
+    const intlSlice = curvePast.assetClassBreakdown.find((s) => s.assetClass === 'INTERNATIONAL');
+    expect(intlSlice?.value).toBe('5500.00');
+
+    // Demo portfolio: evolution cumulativeNetDividends converts USD dividend (USADEMO) to BRL,
+    // matching Home's totalNetDividends (R$ 157,65 instead of raw R$ 126,85).
+    const demoEval = evaluatePortfolio(
+      createDemoPortfolioState(),
+      createDemoMarketContext(),
+      asCivilDate('2026-12-19'),
+    );
+    const lastEvo = demoEval.evolution[demoEval.evolution.length - 1];
+    expect(lastEvo?.cumulativeNetDividends).toBe('157.65');
+    expect(lastEvo?.cumulativeNetDividends).toBe(demoEval.summary.totalNetDividends);
   });
 });

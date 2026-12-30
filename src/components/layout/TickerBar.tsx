@@ -585,7 +585,7 @@ export function TickerBar({
         })}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 border-l border-border bg-surface px-2">
+      <div className="flex shrink-0 items-center gap-1 border-l border-border bg-surface pl-2">
         <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}>
           <DialogTrigger asChild>
             <button
@@ -618,7 +618,7 @@ export function TickerBar({
         </Dialog>
 
         {macro ? (
-          <div className="flex shrink-0 items-center border-l border-border pl-2">
+          <div className="flex shrink-0 items-center border-l border-border pl-2 pr-2">
             <FreshnessBadge meta={macro.freshness} />
           </div>
         ) : null}

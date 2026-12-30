@@ -41,7 +41,8 @@ import { B3_CATALOG_SEED } from '@/lib/market/b3-catalog-seed';
 import readXlsxFile from 'read-excel-file/universal';
 
 export const MAX_FILES = 20;
-export const MAX_FILE_SIZE_MB = 10;
+/** Pre-parse anti-ZIP-bomb guard: reject oversized workbooks before read-excel-file touches them. */
+export const MAX_XLSX_FILE_BYTES = 15 * 1024 * 1024;
 export const MAX_ROWS_PER_SHEET = 20_000;
 
 const FORMULA_INJECTION_PREFIXES = /^[\s\t\r\n]*[=\-+@\t\r\n]+/;
@@ -143,8 +144,10 @@ export function parseB3BrazilianNumber(raw: unknown): DecimalString | null {
   if (s.includes(',')) {
     // Brazilian decimal comma; dots are thousand separators.
     s = s.replace(/\./g, '').replace(',', '.');
-  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
-    // Dots only as thousand separators (no decimal comma).
+  } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s) || /^-?\d+(\.\d{3}){2,}$/.test(s)) {
+    // Dots as thousand separators only when the leading group is 1-3 digits
+    // starting non-zero (e.g. "1.234", "1.234.567") or there are 2+ .ddd groups;
+    // "0.125" and "12.34" stay decimal fractions.
     s = s.replace(/\./g, '');
   }
   if (!/^-?\d+(\.\d+)?$/.test(s)) {
@@ -282,6 +285,7 @@ export function parseB3XlsxRows(
   const warnings: string[] = [];
   const seenFps = new Set<string>();
   const seenAssetTickers = new Set<string>();
+  const orderOccurrence = new Map<string, number>();
 
   let rowCount = 0;
   let skippedRows = 0;
@@ -298,7 +302,7 @@ export function parseB3XlsxRows(
     }
 
     try {
-      const parsed = parseRow(sheetType, headers, row, fileName, existingTickers);
+      const parsed = parseRow(sheetType, headers, row, fileName, existingTickers, orderOccurrence);
       if (!parsed) {
         skippedRows += 1;
         continue;
@@ -354,9 +358,13 @@ function buildExistingFingerprints(state: PortfolioState): {
   const dividends = new Set<string>();
   const corporateActions = new Set<string>();
   const assetById = new Map(state.assets.map((a) => [a.id, a.ticker]));
+  const orderOccurrence = new Map<string, number>();
   for (const o of state.orders) {
     const ticker = assetById.get(o.assetId) ?? o.assetId;
-    orders.add(fpOrder(ticker, o.date, o.side, o.qty, o.unitPrice));
+    const base = `${ticker}|${o.date}|${o.side}|${D(o.qty).toFixed()}|${D(o.unitPrice).toFixed()}`;
+    const occurrence = orderOccurrence.get(base) ?? 0;
+    orderOccurrence.set(base, occurrence + 1);
+    orders.add(fpOrder(ticker, o.date, o.side, o.qty, o.unitPrice, occurrence));
   }
   for (const d of state.dividends) {
     const ticker = assetById.get(d.assetId) ?? d.assetId;
@@ -364,19 +372,13 @@ function buildExistingFingerprints(state: PortfolioState): {
   }
   for (const c of state.corporateActions) {
     const ticker = assetById.get(c.assetId) ?? c.assetId;
-    corporateActions.add(fpCA(ticker, c.date, c.type, c.factor));
+    corporateActions.add(fpCA(ticker, c.date, c.type, c.factor, c.cashAmount));
   }
   return { orders, dividends, corporateActions };
 }
 
-function fpOrder(
-  ticker: string,
-  date: CivilDate,
-  side: Order['side'],
-  qty: DecimalString,
-  unitPrice: DecimalString,
-): string {
-  return `ORDER|${ticker}|${date}|${side}|${D(qty).toFixed()}|${D(unitPrice).toFixed()}`;
+function fpOrder(ticker: string, date: CivilDate, side: Order['side'], qty: DecimalString, unitPrice: DecimalString, occurrence: number): string {
+  return `ORDER|${ticker}|${date}|${side}|${D(qty).toFixed()}|${D(unitPrice).toFixed()}|#${occurrence}`;
 }
 function fpDiv(
   ticker: string,
@@ -386,13 +388,8 @@ function fpDiv(
 ): string {
   return `DIV|${ticker}|${payDate}|${type}|${D(netAmount).toFixed()}`;
 }
-function fpCA(
-  ticker: string,
-  date: CivilDate,
-  type: CorporateAction['type'],
-  factor: DecimalString,
-): string {
-  return `CA|${ticker}|${date}|${type}|${D(factor).toFixed()}`;
+function fpCA(ticker: string, date: CivilDate, type: CorporateAction['type'], factor: DecimalString, cashAmount?: DecimalString): string {
+  return `CA|${ticker}|${date}|${type}|${D(factor).toFixed()}|${cashAmount != null ? D(cashAmount).toFixed() : '0'}`;
 }
 
 interface ParsedRow {
@@ -400,27 +397,13 @@ interface ParsedRow {
   warnings: string[];
 }
 
-function parseRow(
-  sheetType: B3ImportSheetType,
-  headers: HeaderMap,
-  row: unknown[],
-  fileName: string,
-  existingTickers: Set<string>,
-): ParsedRow | null {
-  if (sheetType === 'NEGOCIACAO') {
-    return parseNegociacaoRow(headers, row, existingTickers);
-  }
-  if (sheetType === 'MOVIMENTACAO') {
-    return parseMovimentacaoRow(headers, row, existingTickers);
-  }
+function parseRow(sheetType: B3ImportSheetType, headers: HeaderMap, row: unknown[], fileName: string, existingTickers: Set<string>, orderOccurrence: Map<string, number>): ParsedRow | null {
+  if (sheetType === 'NEGOCIACAO') return parseNegociacaoRow(headers, row, existingTickers, orderOccurrence);
+  if (sheetType === 'MOVIMENTACAO') return parseMovimentacaoRow(headers, row, existingTickers, orderOccurrence);
   return null; // unknown sheet: skip
 }
 
-function parseNegociacaoRow(
-  headers: HeaderMap,
-  row: unknown[],
-  existingTickers: Set<string>,
-): ParsedRow | null {
+function parseNegociacaoRow(headers: HeaderMap, row: unknown[], existingTickers: Set<string>, orderOccurrence: Map<string, number>): ParsedRow | null {
   const dateIdx = findHeaderIndex(headers, 'data do negócio', 'data do negocio');
   const tipoIdx = findHeaderIndex(headers, 'tipo de movimentação', 'tipo de movimentacao');
   const tickerIdx = findHeaderIndex(headers, 'código de negociação', 'codigo de negociacao');
@@ -458,9 +441,12 @@ function parseNegociacaoRow(
     return { items: [], warnings: ['tipo de movimentação não reconhecido (Compra/Venda)'] };
   }
 
+  const orderBase = `${ticker}|${date}|${side}|${D(qty).toFixed()}|${D(price).toFixed()}`;
+  const orderOcc = orderOccurrence.get(orderBase) ?? 0;
+  orderOccurrence.set(orderBase, orderOcc + 1);
   const orderItem: B3ImportItem = {
     kind: 'ORDER',
-    fingerprint: fpOrder(ticker, date, side, qty, price),
+    fingerprint: fpOrder(ticker, date, side, qty, price, orderOcc),
     ticker,
     order: {
       date,
@@ -600,11 +586,16 @@ function deterministicHashHex(input: string): string {
   return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
 }
 
-function parseMovimentacaoRow(
-  headers: HeaderMap,
-  row: unknown[],
-  existingTickers: Set<string>,
-): ParsedRow | null {
+const NON_PURCHASE_RF_TOKENS = [
+  'resgate', 'vencimento', 'pagamento de juros', 'juros', 'cupom',
+  'transferencia', 'atualizacao', 'reembolso', 'emprestimo', 'estorno', 'incorporacao', 'cisao',
+] as const;
+
+function isNonPurchaseRfEvent(movement: string): boolean {
+  return NON_PURCHASE_RF_TOKENS.some((p) => movement.includes(p));
+}
+
+function parseMovimentacaoRow(headers: HeaderMap, row: unknown[], existingTickers: Set<string>, orderOccurrence: Map<string, number>): ParsedRow | null {
   const dateIdx = findHeaderIndex(headers, 'data');
   const movimentoIdx = findHeaderIndex(headers, 'movimentação', 'movimentacao');
   const produtoIdx = findHeaderIndex(headers, 'produto');
@@ -739,15 +730,12 @@ function parseMovimentacaoRow(
         warnings: [`subscrição de ${ticker} em ${date} com quantidade/preço inválidos`],
       };
     }
+    const subBase = `${ticker}|${date}|SUBSCRIPTION|${D(qtdD).toFixed()}|${D(precoUnitD).toFixed()}`;
+    const subOcc = orderOccurrence.get(subBase) ?? 0;
+    orderOccurrence.set(subBase, subOcc + 1);
     items.push({
       kind: 'ORDER',
-      fingerprint: fpOrder(
-        ticker,
-        date,
-        'SUBSCRIPTION',
-        toDecimalString(qtdD),
-        toDecimalString(precoUnitD),
-      ),
+      fingerprint: fpOrder(ticker, date, 'SUBSCRIPTION', toDecimalString(qtdD), toDecimalString(precoUnitD), subOcc),
       ticker,
       order: {
         date,
@@ -769,7 +757,7 @@ function parseMovimentacaoRow(
     }
     items.push({
       kind: 'CORPORATE_ACTION',
-      fingerprint: fpCA(ticker, date, 'AMORTIZATION', asDecimalString('1')),
+      fingerprint: fpCA(ticker, date, 'AMORTIZATION', asDecimalString('1'), toDecimalString(valorD)),
       ticker,
       corporateAction: {
         date,
@@ -779,6 +767,11 @@ function parseMovimentacaoRow(
         note: produto ? `Amortização: ${produto.slice(0, 120)}` : undefined,
       },
     });
+  } else if (subType !== null && isNonPurchaseRfEvent(m)) {
+    return {
+      items: [],
+      warnings: [`evento de Renda Fixa não-compra ignorado (${ticker} · ${date} · ${movimento})`],
+    };
   } else if (subType) {
     const effectiveQtyD = qtdD.gt(D(0)) ? qtdD : valorD.gt(D(0)) ? D(1) : D(0);
     const effectivePriceD = precoUnitD.gt(D(0))
@@ -793,6 +786,11 @@ function parseMovimentacaoRow(
       };
     }
     const isExempt = isTaxExemptSubType(subType);
+    if (!subType.startsWith('TESOURO_')) {
+      warnings.push(
+        `Renda Fixa bancária (${ticker}) importada sem taxa contratada em ${date}: informe a taxa manualmente.`,
+      );
+    }
     if (!existingTickers.has(ticker)) {
       items.push({
         kind: 'ASSET_CONFIG',
@@ -818,15 +816,12 @@ function parseMovimentacaoRow(
         },
       });
     }
+    const rfBase = `${ticker}|${date}|${side}|${D(effectiveQtyD).toFixed()}|${D(effectivePriceD).toFixed()}`;
+    const rfOcc = orderOccurrence.get(rfBase) ?? 0;
+    orderOccurrence.set(rfBase, rfOcc + 1);
     items.push({
       kind: 'ORDER',
-      fingerprint: fpOrder(
-        ticker,
-        date,
-        side,
-        toDecimalString(effectiveQtyD),
-        toDecimalString(effectivePriceD),
-      ),
+      fingerprint: fpOrder(ticker, date, side, toDecimalString(effectiveQtyD), toDecimalString(effectivePriceD), rfOcc),
       ticker,
       order: {
         date,
@@ -879,8 +874,10 @@ export async function parseB3XlsxFiles(
 
   for (const file of files) {
     const size = fileSize(file);
-    if (size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      throw new RangeError(`Arquivo "${file.name}" excede o limite de ${MAX_FILE_SIZE_MB} MB.`);
+    if (size > MAX_XLSX_FILE_BYTES) {
+      throw new RangeError(
+        `Arquivo "${file.name}" excede o limite de ${MAX_XLSX_FILE_BYTES / (1024 * 1024)} MiB (anti-ZIP-bomb).`,
+      );
     }
     const result = await readXlsxFile(file.data);
     for (const sheet of result) {

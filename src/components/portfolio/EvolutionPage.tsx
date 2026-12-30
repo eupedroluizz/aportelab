@@ -238,39 +238,37 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
   // Renda Clara: estimated monthly income + consolidated dividend calendar.
   const income = React.useMemo(() => {
     const today = getTodayCivilDateSaoPaulo();
-    if (!state) {
-      return { monthly: new Decimal(0), hasEstimate: false, entries: [] };
-    }
-    const tickerOf = (assetId: string) =>
-      state.assets.find((item) => item.id === assetId)?.ticker ?? '—';
-    const classOf = (assetId: string) =>
-      state.assets.find((item) => item.id === assetId)?.assetClass;
-    const confirmed = buildConfirmedEntries(state.dividends, tickerOf, classOf);
+    if (!state) return { monthly: new Decimal(0), hasEstimate: false, entries: [] };
+    const assetById = new Map<string, (typeof state.assets)[number]>(state.assets.map((item) => [item.id, item]));
+    const tickerOf = (id: string) => assetById.get(id)?.ticker ?? '—';
+    const classOf = (id: string) => assetById.get(id)?.assetClass;
+    const currencyOf = (id: string) => assetById.get(id)?.currency;
+    const usdBrl = market?.macro?.usdBrl?.value ?? null;
+    const confirmed = buildConfirmedEntries(state.dividends, tickerOf, classOf, currencyOf, usdBrl);
 
     const dividendsByAsset = new Map<string, DividendEvent[]>();
-    for (const dividend of state.dividends) {
-      const list = dividendsByAsset.get(dividend.assetId) ?? [];
-      list.push(dividend);
-      dividendsByAsset.set(dividend.assetId, list);
+    for (const d of state.dividends) {
+      const list = dividendsByAsset.get(d.assetId) ?? [];
+      list.push(d);
+      dividendsByAsset.set(d.assetId, list);
     }
-    const qtyByAsset = new Map<string, string>(
-      (evaluation?.positions ?? []).map((position) => [
-        position.assetId,
-        position.qty,
-      ]),
-    );
+    const qtyByAsset = new Map<string, string>((evaluation?.positions ?? []).map((p) => [p.assetId, p.qty]));
 
     let monthly = new Decimal(0);
     let hasEstimate = false;
     const projectedInputs: ProjectedAssetInput[] = [];
     for (const [assetId, dividends] of dividendsByAsset.entries()) {
       const qty = qtyByAsset.get(assetId) ?? '0';
+      const currency = currencyOf(assetId);
+      const lastFx = [...dividends].reverse().find((d) => d.fxRateToBrl)?.fxRateToBrl;
+      const fxRateToBrl = currency === 'USD' ? (usdBrl ?? lastFx ?? undefined) : undefined;
       const medianPerUnit = medianPerUnitLast12m(dividends, today);
       if (medianPerUnit) {
         try {
-          const qtyDecimal = new Decimal(qty);
-          if (qtyDecimal.gt(0)) {
-            const amount = qtyDecimal.times(medianPerUnit);
+          const qtyDec = new Decimal(qty);
+          if (qtyDec.gt(0)) {
+            const fx = currency === 'USD' && fxRateToBrl ? new Decimal(fxRateToBrl) : null;
+            const amount = qtyDec.times(medianPerUnit).times(fx && fx.gt(0) ? fx : 1);
             if (amount.gt(0)) {
               monthly = monthly.plus(amount);
               hasEstimate = true;
@@ -281,21 +279,14 @@ export function EvolutionPage({ tab, onTabChange }: EvolutionPageProps) {
         }
       }
       projectedInputs.push({
-        assetId,
-        ticker: tickerOf(assetId),
-        qty,
-        dividends,
-        assetClass: classOf(assetId),
+        assetId, ticker: tickerOf(assetId), qty, dividends, assetClass: classOf(assetId),
+        ...(currency ? { currency } : {}), ...(fxRateToBrl ? { fxRateToBrl } : {}),
       });
     }
 
     const projected = buildProjectedEntries(projectedInputs, confirmed, today);
-    return {
-      monthly: monthly.toDecimalPlaces(2, Decimal.ROUND_HALF_UP),
-      hasEstimate,
-      entries: [...confirmed, ...projected],
-    };
-  }, [state, evaluation]);
+    return { monthly: monthly.toDecimalPlaces(2, Decimal.ROUND_HALF_UP), hasEstimate, entries: [...confirmed, ...projected] };
+  }, [state, evaluation, market]);
 
   // ========================================================================
   // Dados derivados para aba "Presente & Composição"

@@ -239,12 +239,15 @@ export function RebalanceSimulator() {
                   <dt className="text-xs text-muted-foreground">
                     Orçamento efetivo
                   </dt>
-                  <dd className="mt-1 text-base font-semibold">
+                  <dd className="mt-1 text-sm font-semibold">
                     <MoneyValue
                       value={plan.effectiveBudget}
                       data-testid="simulator-effective-budget"
                     />
                   </dd>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Base: Patrimônio da Carteira após o novo aporte
+                  </p>
                 </div>
                 <div className="rounded-lg border border-border bg-surface/60 p-3">
                   <dt className="text-xs text-muted-foreground">

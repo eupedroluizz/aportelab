@@ -18,6 +18,7 @@ import {
   entryEffectiveDate,
   filterEntriesForMonth,
   getCalendarMonthGrid,
+  getDisplayAmount,
   summarizeAnnualRows,
   summarizeEntries,
   type CalendarClassFilter,
@@ -26,33 +27,13 @@ import {
 } from './dividend-estimates';
 
 const MONTH_LABELS = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ] as const;
 
 const MONTH_SHORT_LABELS = [
-  'Jan',
-  'Fev',
-  'Mar',
-  'Abr',
-  'Mai',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Set',
-  'Out',
-  'Nov',
-  'Dez',
+  'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+  'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
 ] as const;
 
 const DATE_MODE_OPTIONS: ReadonlyArray<{
@@ -101,8 +82,10 @@ export interface DividendCalendarProps {
   entries: readonly DividendCalendarEntry[];
   /** Initial month as "YYYY-MM"; defaults to the current month (America/Sao_Paulo). */
   initialMonth?: string;
-  /** Display currency for monetary values (defaults to 'BRL'). */
+  /** Optional fixed display currency (e.g., 'USD' on single-asset USD detail views). */
   currency?: 'BRL' | 'USD';
+  /** When true, hides the "Classe de ativo" filter (for single asset views). */
+  singleAsset?: boolean;
   'data-testid'?: string;
   className?: string;
 }
@@ -120,7 +103,8 @@ export interface DividendCalendarProps {
 export function DividendCalendar({
   entries,
   initialMonth,
-  currency = 'BRL',
+  currency,
+  singleAsset = false,
   'data-testid': dataTestId,
   className,
 }: DividendCalendarProps) {
@@ -129,33 +113,34 @@ export function DividendCalendar({
     () => initialMonth ?? today.slice(0, 7),
   );
   const [dateMode, setDateMode] = React.useState<CalendarDateMode>('payment');
-  const [classFilter, setClassFilter] =
-    React.useState<CalendarClassFilter>('all');
+  const [classFilter, setClassFilter] = React.useState<CalendarClassFilter>('all');
+  // Auto-hide class filter when singleAsset is true OR when entries belong to a single asset
+  const isSingleAsset = singleAsset || new Set(entries.map(e => e.ticker)).size <= 1;
 
   const grid = React.useMemo(() => getCalendarMonthGrid(monthKey), [monthKey]);
   const { year, month } = React.useMemo(() => yearMonthPart(monthKey), [monthKey]);
 
-  const monthEntries = React.useMemo(
+  const normalizedEntries = React.useMemo(
     () =>
-      filterEntriesForMonth(entries, monthKey, {
-        mode: dateMode,
-        classFilter,
-      }),
-    [entries, monthKey, dateMode, classFilter],
+      currency === 'USD'
+        ? entries.map((e) => ({ ...e, currency: 'USD' as const, fxRateToBrl: undefined }))
+        : entries,
+    [entries, currency],
   );
-
-  const totals = React.useMemo(
-    () => summarizeEntries(monthEntries),
-    [monthEntries],
+  const monthEntries = React.useMemo(
+    () => filterEntriesForMonth(normalizedEntries, monthKey, { mode: dateMode, classFilter }),
+    [normalizedEntries, monthKey, dateMode, classFilter],
   );
-
-  const annualSummary = React.useMemo(() => {
-    if (year === null) return [];
-    return buildAnnualSummary(entries, year, {
-      mode: dateMode,
-      classFilter,
-    });
-  }, [entries, year, dateMode, classFilter]);
+  const displayCurrency: 'BRL' | 'USD' = React.useMemo(() => {
+    if (currency) return currency;
+    const sample = monthEntries.length > 0 ? monthEntries : normalizedEntries;
+    return sample.length > 0 && sample.every((e) => getDisplayAmount(e).currency === 'USD') ? 'USD' : 'BRL';
+  }, [currency, monthEntries, normalizedEntries]);
+  const totals = React.useMemo(() => summarizeEntries(monthEntries, currency), [monthEntries, currency]);
+  const annualSummary = React.useMemo(
+    () => (year === null ? [] : buildAnnualSummary(normalizedEntries, year, { mode: dateMode, classFilter })),
+    [normalizedEntries, year, dateMode, classFilter],
+  );
 
   const annualTotals = React.useMemo(
     () => summarizeAnnualRows(annualSummary),
@@ -268,38 +253,40 @@ export function DividendCalendar({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-medium text-muted-foreground">
-            Classe de ativo
-          </span>
-          <div
-            role="group"
-            aria-label="Filtro por classe de ativo"
-            data-testid="calendar-filter-class"
-            className="flex flex-wrap items-center gap-1"
-          >
-            {CLASS_FILTER_OPTIONS.map((option) => {
-              const active = option.id === classFilter;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={active}
-                  data-testid={`calendar-filter-class-${option.id}`}
-                  onClick={() => setClassFilter(option.id)}
-                  className={cn(
-                    'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                    active
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-surface text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {isSingleAsset ? null : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                Classe de ativo
+              </span>
+              <div
+                role="group"
+                aria-label="Filtro por classe de ativo"
+                data-testid="calendar-filter-class"
+                className="flex flex-wrap items-center gap-1"
+              >
+                {CLASS_FILTER_OPTIONS.map((option) => {
+                  const active = option.id === classFilter;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`calendar-filter-class-${option.id}`}
+                      onClick={() => setClassFilter(option.id)}
+                      className={cn(
+                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-surface text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
       </div>
 
       <div
@@ -312,7 +299,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.confirmed}
               kind="currency"
-              currency={currency}
+              currency={displayCurrency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -324,7 +311,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.projected}
               kind="currency"
-              currency={currency}
+              currency={displayCurrency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -338,7 +325,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.total}
               kind="currency"
-              currency={currency}
+              currency={displayCurrency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -452,30 +439,33 @@ export function DividendCalendar({
                 {day}
               </p>
               <ul className="mt-0.5 space-y-0.5">
-                {dayEntries.map((entry, index) => (
-                  <li
-                    key={`${entry.assetId}-${entry.status}-${index}`}
-                    data-testid={`dividend-calendar-entry-${entry.status.toLowerCase()}`}
-                    className={cn(
-                      'rounded px-1 py-0.5 text-[10px] leading-tight',
-                      entry.status === 'Confirmado'
-                        ? 'bg-positive/10 text-positive'
-                        : 'border border-dashed border-primary/40 bg-primary/5 text-muted-foreground',
-                    )}
-                  >
-                    <span className="font-semibold">{entry.ticker}</span>
-                    <span className="block">
-                      <MoneyValue
-                        value={entry.amount}
-                        currency={currency}
-                        className="text-[10px]"
-                        minimumFractionDigits={2}
-                        maximumFractionDigits={2}
-                      />
-                    </span>
-                    <span className="sr-only">{entry.status}</span>
-                  </li>
-                ))}
+                {dayEntries.map((entry, index) => {
+                  const disp = getDisplayAmount(entry);
+                  return (
+                    <li
+                      key={`${entry.assetId}-${entry.status}-${index}`}
+                      data-testid={`dividend-calendar-entry-${entry.status.toLowerCase()}`}
+                      className={cn(
+                        'rounded px-1 py-0.5 text-[10px] leading-tight',
+                        entry.status === 'Confirmado'
+                          ? 'bg-positive/10 text-positive'
+                          : 'border border-dashed border-primary/40 bg-primary/5 text-muted-foreground',
+                      )}
+                    >
+                      <span className="font-semibold">{entry.ticker}</span>
+                      <span className="block">
+                        <MoneyValue
+                          value={disp.amount}
+                          currency={disp.currency}
+                          className="text-[10px]"
+                          minimumFractionDigits={2}
+                          maximumFractionDigits={2}
+                        />
+                      </span>
+                      <span className="sr-only">{entry.status}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           );
@@ -496,6 +486,7 @@ export function DividendCalendar({
             <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-background">
               {monthEntries.map((entry, index) => {
                 const effectiveDate = entryEffectiveDate(entry, dateMode);
+                const disp = getDisplayAmount(entry);
                 return (
                   <li
                     key={`${entry.assetId}-${effectiveDate}-${entry.status}-${index}`}
@@ -519,9 +510,9 @@ export function DividendCalendar({
                     </div>
                     <span className="text-xs font-semibold tabular-nums text-foreground">
                       <MoneyValue
-                        value={entry.amount}
+                        value={disp.amount}
                         kind="currency"
-                        currency={currency}
+                        currency={disp.currency}
                         minimumFractionDigits={2}
                         maximumFractionDigits={2}
                       />
@@ -555,7 +546,7 @@ export function DividendCalendar({
             <MoneyValue
               value={annualTotals.total}
               kind="currency"
-              currency={currency}
+              currency={displayCurrency}
               className="font-semibold text-foreground"
             />
           </p>
@@ -578,7 +569,7 @@ export function DividendCalendar({
               <MoneyValue
                 value={row.total}
                 kind="currency"
-                currency={currency}
+                currency={displayCurrency}
                 minimumFractionDigits={2}
                 maximumFractionDigits={2}
                 className="font-medium text-foreground"

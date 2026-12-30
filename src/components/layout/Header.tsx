@@ -39,6 +39,7 @@ export interface HeaderProps {
   backupStatus?: BackupStatus;
   portfolioName?: string;
   actions?: React.ReactNode;
+  demoMode?: boolean;
 }
 
 const BACKUP_STATUS_CONFIG: Record<
@@ -75,6 +76,7 @@ export function Header({
   backupStatus = 'never',
   portfolioName,
   actions,
+  demoMode = false,
 }: HeaderProps) {
   const mounted = useMounted();
   const pathname = usePathname() ?? '/';
@@ -242,20 +244,24 @@ export function Header({
         </Link>
 
         <div className="hidden items-center gap-1 sm:flex">
-          <Link
-            href="/lancamentos#backup"
-            data-testid="backup-status-badge"
-            aria-label={`Status de backup: ${backup.label}`}
-            title={backup.label}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
-              backup.className,
-            )}
-          >
-            <BackupIcon aria-hidden="true" className="size-3" />
-            <span className="hidden lg:inline">{backup.label}</span>
-          </Link>
-          <GlossaryHelp termKey="sem_backup" side="bottom" align="end" />
+          {demoMode ? null : (
+            <>
+              <Link
+                href="/lancamentos#backup"
+                data-testid="backup-status-badge"
+                aria-label={`Status de backup: ${backup.label}`}
+                title={backup.label}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+                  backup.className,
+                )}
+              >
+                <BackupIcon aria-hidden="true" className="size-3" />
+                <span className="hidden lg:inline">{backup.label}</span>
+              </Link>
+              <GlossaryHelp termKey="sem_backup" side="bottom" align="end" />
+            </>
+          )}
         </div>
 
         <Button

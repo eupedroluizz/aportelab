@@ -208,6 +208,11 @@ export function applyAddOrder(
 
   // M5: ordem em USD (operacao ou ativo) exige fxRateToBrl > 0, evitando
   // custo fiscal distorcido em 1 USD = 1 BRL.
+  if (operation.currency === 'BRL' && asset.currency === 'USD') {
+    throw new OperationRejected(
+      `ADD_ORDER ${operation.ticker}: ativo em USD nao aceita currency 'BRL' explicita.`,
+    );
+  }
   const opUsd = operation.currency === 'USD' || asset?.currency === 'USD';
   if (opUsd) {
     const fxRate = D(operation.fxRateToBrl ?? '0');
@@ -239,6 +244,12 @@ export function applyAddOrder(
     isEstimatedPrice: operation.isEstimatedPrice,
     fundedBy: operation.fundedBy,
     sequence: draft.orders.length + 1,
+    ...(opUsd
+      ? { currency: operation.currency ?? 'USD' }
+      : operation.currency !== undefined
+        ? { currency: operation.currency }
+        : {}),
+    ...(operation.fxRateToBrl !== undefined ? { fxRateToBrl: operation.fxRateToBrl } : {}),
     ...(operation.sessionId !== undefined ? { sessionId: operation.sessionId } : {}),
     ...(operation.note !== undefined ? { note: operation.note } : {}),
   };
@@ -353,6 +364,11 @@ export function applyAddDividend(
 
   // M5: dividendo em USD (operacao ou ativo) exige fxRateToBrl > 0, evitando
   // custo fiscal distorcido em 1 USD = 1 BRL.
+  if (operation.currency === 'BRL' && asset.currency === 'USD') {
+    throw new OperationRejected(
+      `ADD_DIVIDEND ${operation.ticker}: ativo em USD nao aceita currency 'BRL' explicita.`,
+    );
+  }
   const opUsd = operation.currency === 'USD' || asset?.currency === 'USD';
   if (opUsd) {
     const fxRate = D(operation.fxRateToBrl ?? '0');
@@ -382,6 +398,12 @@ export function applyAddDividend(
     withholdingTax: operation.withholdingTax,
     netAmount: operation.netAmount,
     taxRate: operation.taxRate,
+    ...(opUsd
+      ? { currency: operation.currency ?? 'USD' }
+      : operation.currency !== undefined
+        ? { currency: operation.currency }
+        : {}),
+    ...(operation.fxRateToBrl !== undefined ? { fxRateToBrl: operation.fxRateToBrl } : {}),
     ...(operation.exDate !== undefined ? { exDate: operation.exDate } : {}),
     ...(operation.qtyAtExDate !== undefined ? { qtyAtExDate: operation.qtyAtExDate } : {}),
     ...(operation.perUnitGross !== undefined ? { perUnitGross: operation.perUnitGross } : {}),
@@ -390,11 +412,12 @@ export function applyAddDividend(
   draft.dividends.push(dividend);
 
   if (net.gt(0)) {
+    const creditBrl = opUsd ? net.times(D(operation.fxRateToBrl!)) : net;
     draft.cashLedger.push({
       id: newId('cash'),
       date: operation.payDate,
       type: 'DIVIDEND_CREDIT',
-      amount: asDecimalString(net.toFixed(2)),
+      amount: asDecimalString(creditBrl.toFixed(2)),
       dividendId: dividend.id,
     });
   }

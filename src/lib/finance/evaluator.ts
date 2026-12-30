@@ -371,11 +371,11 @@ export function evaluatePortfolio(
           }
           if (!fxRate) {
             const assetOrders = state.orders
-              .filter((o) => o.assetId === asset.id && o.fxRateToBrl)
-              .sort((a, b) => compareCivilDates(a.date, b.date));
+              .filter((o) => o.assetId === asset.id && o.fxRateToBrl && D(o.fxRateToBrl).gt(ZERO) && compareCivilDates(o.date, effectiveAsOfDate) <= 0)
+              .sort((a, b) => compareCivilDates(a.date, b.date) || (a.sequence ?? 0) - (b.sequence ?? 0));
             const lastOrder = assetOrders[assetOrders.length - 1];
-            if (lastOrder && D(lastOrder.fxRateToBrl!).gt(ZERO)) {
-              fxRate = D(lastOrder.fxRateToBrl!);
+            if (lastOrder?.fxRateToBrl) {
+              fxRate = D(lastOrder.fxRateToBrl);
             }
           }
 
@@ -756,6 +756,8 @@ export function evaluatePortfolio(
     cashLedger: state.cashLedger,
     orders: state.orders,
     dividends: state.dividends,
+    assets: state.assets,
+    usdBrlRate: market?.macro?.usdBrl?.value ?? null,
     asOfDate: effectiveAsOfDate,
   });
 

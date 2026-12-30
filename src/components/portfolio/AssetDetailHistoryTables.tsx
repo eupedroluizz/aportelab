@@ -303,6 +303,7 @@ export function AssetDetailIncomeHistory({
               <DividendCalendar
                 entries={calendarEntries}
                 currency={incomeCurrency}
+                singleAsset
                 data-testid="asset-dividend-calendar"
               />
             </div>

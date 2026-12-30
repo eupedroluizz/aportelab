@@ -408,17 +408,17 @@ export function computeMonthlyEvolution(params: {
   cashLedger: ReadonlyArray<CashLedgerEntry>;
   orders: ReadonlyArray<Order>;
   dividends: ReadonlyArray<DividendEvent>;
+  assets?: ReadonlyArray<Pick<AssetConfig, 'id' | 'currency'>>;
+  usdBrlRate?: DecimalInput | null;
   asOfDate?: CivilDate;
 }): MonthlyEvolutionPoint[] {
-  const { cashLedger, orders, dividends, asOfDate } = params;
-
+  const { cashLedger, orders, dividends, assets, usdBrlRate, asOfDate } = params;
+  const assetById = new Map((assets ?? []).map((a) => [a.id, a]));
+  const fallbackUsdBrl = usdBrlRate && D(usdBrlRate).gt(ZERO) ? D(usdBrlRate) : ONE;
   const externalByMonth = new Map<string, Decimal>();
   const dividendsByMonth = new Map<string, Decimal>();
   const allMonths = new Set<string>();
-
-  const filteredLedger = asOfDate
-    ? cashLedger.filter((e) => compareCivilDates(e.date, asOfDate) <= 0)
-    : cashLedger;
+  const filteredLedger = asOfDate ? cashLedger.filter((e) => compareCivilDates(e.date, asOfDate) <= 0) : cashLedger;
   const hasExternalLedgerEntries = filteredLedger.some(
     (e) => e.type === 'DEPOSIT' || e.type === 'WITHDRAWAL',
   );
@@ -462,7 +462,9 @@ export function computeMonthlyEvolution(params: {
     const month = getCivilDateMonth(dividend.payDate);
     allMonths.add(month);
     const prev = dividendsByMonth.get(month) ?? ZERO;
-    dividendsByMonth.set(month, prev.plus(D(dividend.netAmount)));
+    const isUsd = dividend.currency === 'USD' || assetById.get(dividend.assetId)?.currency === 'USD';
+    const fx = isUsd ? (dividend.fxRateToBrl && D(dividend.fxRateToBrl).gt(ZERO) ? D(dividend.fxRateToBrl) : fallbackUsdBrl) : ONE;
+    dividendsByMonth.set(month, prev.plus(D(dividend.netAmount).times(fx)));
   }
 
   const sortedMonths = Array.from(allMonths).sort((a, b) => a.localeCompare(b));
