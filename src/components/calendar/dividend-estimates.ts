@@ -180,7 +180,6 @@ export interface CalendarTotals {
   projected: string;
   total: string;
   count: number;
-  currency: 'BRL' | 'USD';
 }
 
 function safeAmount(value: string): Decimal | null {
@@ -242,35 +241,21 @@ export function summarizeEntries(
 ): CalendarTotals {
   let confirmed = new Decimal(0);
   let projected = new Decimal(0);
-  // Track if all entries are USD (for display purposes)
-  let hasUsdEntry = false;
-  let allUsd = true;
 
   for (const entry of entries) {
-    const amount = safeAmount(entry.amount);
+    const display = getDisplayAmount(entry);
+    const amount = safeAmount(display.amount);
     if (!amount) continue;
-
-    // Track currency
-    if (entry.currency === 'USD') {
-      hasUsdEntry = true;
-    } else {
-      allUsd = false;
-    }
 
     if (entry.status === 'Confirmado') confirmed = confirmed.plus(amount);
     else if (entry.status === 'Projetado') projected = projected.plus(amount);
   }
-
-  // Determine display currency: if any USD entry without conversion, show USD
-  // Otherwise, if all entries are USD with conversion rate, show as BRL
-  const displayCurrency = (hasUsdEntry && !allUsd) ? 'USD' : 'BRL';
 
   return {
     confirmed: toMoneyString(confirmed),
     projected: toMoneyString(projected),
     total: toMoneyString(confirmed.plus(projected)),
     count: entries.length,
-    currency: displayCurrency,
   };
 }
 
@@ -310,8 +295,6 @@ export function summarizeAnnualRows(
   let confirmed = new Decimal(0);
   let projected = new Decimal(0);
   let count = 0;
-  // Use currency from first row if available, otherwise default to BRL
-  const currency = rows[0]?.currency ?? 'BRL';
 
   for (const row of rows) {
     confirmed = confirmed.plus(safeAmount(row.confirmed) ?? 0);
@@ -323,7 +306,6 @@ export function summarizeAnnualRows(
     projected: toMoneyString(projected),
     total: toMoneyString(confirmed.plus(projected)),
     count,
-    currency,
   };
 }
 
@@ -494,18 +476,25 @@ export function buildConfirmedEntries(
   dividends: ReadonlyArray<DividendEvent>,
   tickerOf: (assetId: string) => string,
   classOf?: (assetId: string) => AssetClass | undefined,
+  currencyOf?: (assetId: string) => 'BRL' | 'USD' | undefined,
+  fallbackUsdBrl?: string | null,
 ): DividendCalendarEntry[] {
-  return dividends.map((dividend) => ({
-    date: dividend.payDate,
-    ...(dividend.exDate ? { exDate: dividend.exDate } : {}),
-    status: 'Confirmado' as const,
-    assetId: dividend.assetId,
-    ticker: tickerOf(dividend.assetId),
-    ...(classOf ? { assetClass: classOf(dividend.assetId) } : {}),
-    amount: dividend.netAmount,
-    ...(dividend.currency ? { currency: dividend.currency } : {}),
-    ...(dividend.fxRateToBrl ? { fxRateToBrl: dividend.fxRateToBrl } : {}),
-  }));
+  return dividends.map((dividend) => {
+    const currency = dividend.currency ?? currencyOf?.(dividend.assetId);
+    const fxRateToBrl =
+      dividend.fxRateToBrl ?? (currency === 'USD' && fallbackUsdBrl ? fallbackUsdBrl : undefined);
+    return {
+      date: dividend.payDate,
+      ...(dividend.exDate ? { exDate: dividend.exDate } : {}),
+      status: 'Confirmado' as const,
+      assetId: dividend.assetId,
+      ticker: tickerOf(dividend.assetId),
+      ...(classOf ? { assetClass: classOf(dividend.assetId) } : {}),
+      amount: dividend.netAmount,
+      ...(currency ? { currency } : {}),
+      ...(fxRateToBrl ? { fxRateToBrl } : {}),
+    };
+  });
 }
 
 export interface ProjectedAssetInput {
@@ -515,6 +504,8 @@ export interface ProjectedAssetInput {
   qty: string;
   dividends: ReadonlyArray<DividendEvent>;
   assetClass?: AssetClass;
+  currency?: 'BRL' | 'USD';
+  fxRateToBrl?: string;
 }
 
 /**
@@ -573,6 +564,8 @@ export function buildProjectedEntries(
         ticker: input.ticker,
         ...(input.assetClass ? { assetClass: input.assetClass } : {}),
         amount: amount.toFixed(2),
+        ...(input.currency ? { currency: input.currency } : {}),
+        ...(input.fxRateToBrl ? { fxRateToBrl: input.fxRateToBrl } : {}),
       });
     }
   }

@@ -239,7 +239,11 @@ export function applyAddOrder(
     isEstimatedPrice: operation.isEstimatedPrice,
     fundedBy: operation.fundedBy,
     sequence: draft.orders.length + 1,
-    ...(operation.currency !== undefined ? { currency: operation.currency } : {}),
+    ...(opUsd
+      ? { currency: operation.currency ?? 'USD' }
+      : operation.currency !== undefined
+        ? { currency: operation.currency }
+        : {}),
     ...(operation.fxRateToBrl !== undefined ? { fxRateToBrl: operation.fxRateToBrl } : {}),
     ...(operation.sessionId !== undefined ? { sessionId: operation.sessionId } : {}),
     ...(operation.note !== undefined ? { note: operation.note } : {}),
@@ -384,7 +388,11 @@ export function applyAddDividend(
     withholdingTax: operation.withholdingTax,
     netAmount: operation.netAmount,
     taxRate: operation.taxRate,
-    ...(operation.currency !== undefined ? { currency: operation.currency } : {}),
+    ...(opUsd
+      ? { currency: operation.currency ?? 'USD' }
+      : operation.currency !== undefined
+        ? { currency: operation.currency }
+        : {}),
     ...(operation.fxRateToBrl !== undefined ? { fxRateToBrl: operation.fxRateToBrl } : {}),
     ...(operation.exDate !== undefined ? { exDate: operation.exDate } : {}),
     ...(operation.qtyAtExDate !== undefined ? { qtyAtExDate: operation.qtyAtExDate } : {}),

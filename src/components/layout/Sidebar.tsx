@@ -80,14 +80,13 @@ function getSubItemTab(href: string): string | null {
 
 function isSubItemActive(
   pathname: string,
-  searchParams: URLSearchParams,
+  activeTab: string | null,
   subItem: NavSubItem,
   isFirst: boolean,
 ): boolean {
   const basePath = subItem.href.split('?')[0] || subItem.href;
   if (pathname !== basePath) return false;
   const itemTab = getSubItemTab(subItem.href);
-  const activeTab = searchParams.get('tab');
   if (activeTab) return activeTab === itemTab;
   return isFirst;
 }
@@ -98,7 +97,6 @@ interface SidebarContentProps {
 
 function SidebarContent({ activeTab }: SidebarContentProps) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [expanded, toggleExpanded] = useSidebarExpanded();
   const workspace = useOptionalAppWorkspace();
   const hiddenNavIds = workspace?.portfolio.state?.portfolio.uiPreferences?.hiddenNavIds ?? [];
@@ -261,7 +259,7 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
                   className="ml-3 flex flex-col gap-0.5 border-l border-sidebar-border/80 pl-1.5"
                 >
                   {item.subItems!.map((subItem, idx) => {
-                    const subActive = isSubItemActive(pathname, searchParams, subItem, idx === 0);
+                    const subActive = isSubItemActive(pathname, activeTab, subItem, idx === 0);
                     return (
                       <Link
                         key={subItem.id}
@@ -337,7 +335,8 @@ function SidebarContent({ activeTab }: SidebarContentProps) {
 }
 
 function SidebarWithSearchParams() {
-  return <SidebarContent activeTab={null} />;
+  const searchParams = useSearchParams();
+  return <SidebarContent activeTab={searchParams.get('tab')} />;
 }
 
 /**

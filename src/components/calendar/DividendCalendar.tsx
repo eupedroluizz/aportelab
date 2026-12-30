@@ -18,6 +18,7 @@ import {
   entryEffectiveDate,
   filterEntriesForMonth,
   getCalendarMonthGrid,
+  getDisplayAmount,
   summarizeAnnualRows,
   summarizeEntries,
   type CalendarClassFilter,
@@ -26,33 +27,13 @@ import {
 } from './dividend-estimates';
 
 const MONTH_LABELS = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ] as const;
 
 const MONTH_SHORT_LABELS = [
-  'Jan',
-  'Fev',
-  'Mar',
-  'Abr',
-  'Mai',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Set',
-  'Out',
-  'Nov',
-  'Dez',
+  'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+  'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
 ] as const;
 
 const DATE_MODE_OPTIONS: ReadonlyArray<{
@@ -144,6 +125,15 @@ export function DividendCalendar({
   const totals = React.useMemo(
     () => summarizeEntries(monthEntries),
     [monthEntries],
+  );
+
+  const displayCurrency: 'BRL' | 'USD' = React.useMemo(
+    () =>
+      entries.length > 0 &&
+      entries.every((e) => getDisplayAmount(e).currency === 'USD')
+        ? 'USD'
+        : 'BRL',
+    [entries],
   );
 
   const annualSummary = React.useMemo(
@@ -308,7 +298,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.confirmed}
               kind="currency"
-              currency={totals.currency}
+              currency={displayCurrency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -320,7 +310,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.projected}
               kind="currency"
-              currency={totals.currency}
+              currency={displayCurrency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -334,7 +324,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.total}
               kind="currency"
-              currency={totals.currency}
+              currency={displayCurrency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -448,30 +438,33 @@ export function DividendCalendar({
                 {day}
               </p>
               <ul className="mt-0.5 space-y-0.5">
-                {dayEntries.map((entry, index) => (
-                  <li
-                    key={`${entry.assetId}-${entry.status}-${index}`}
-                    data-testid={`dividend-calendar-entry-${entry.status.toLowerCase()}`}
-                    className={cn(
-                      'rounded px-1 py-0.5 text-[10px] leading-tight',
-                      entry.status === 'Confirmado'
-                        ? 'bg-positive/10 text-positive'
-                        : 'border border-dashed border-primary/40 bg-primary/5 text-muted-foreground',
-                    )}
-                  >
-                    <span className="font-semibold">{entry.ticker}</span>
-                    <span className="block">
-                      <MoneyValue
-                        value={entry.amount}
-                        currency={totals.currency}
-                        className="text-[10px]"
-                        minimumFractionDigits={2}
-                        maximumFractionDigits={2}
-                      />
-                    </span>
-                    <span className="sr-only">{entry.status}</span>
-                  </li>
-                ))}
+                {dayEntries.map((entry, index) => {
+                  const disp = getDisplayAmount(entry);
+                  return (
+                    <li
+                      key={`${entry.assetId}-${entry.status}-${index}`}
+                      data-testid={`dividend-calendar-entry-${entry.status.toLowerCase()}`}
+                      className={cn(
+                        'rounded px-1 py-0.5 text-[10px] leading-tight',
+                        entry.status === 'Confirmado'
+                          ? 'bg-positive/10 text-positive'
+                          : 'border border-dashed border-primary/40 bg-primary/5 text-muted-foreground',
+                      )}
+                    >
+                      <span className="font-semibold">{entry.ticker}</span>
+                      <span className="block">
+                        <MoneyValue
+                          value={disp.amount}
+                          currency={disp.currency}
+                          className="text-[10px]"
+                          minimumFractionDigits={2}
+                          maximumFractionDigits={2}
+                        />
+                      </span>
+                      <span className="sr-only">{entry.status}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           );
@@ -492,6 +485,7 @@ export function DividendCalendar({
             <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-background">
               {monthEntries.map((entry, index) => {
                 const effectiveDate = entryEffectiveDate(entry, dateMode);
+                const disp = getDisplayAmount(entry);
                 return (
                   <li
                     key={`${entry.assetId}-${effectiveDate}-${entry.status}-${index}`}
@@ -515,9 +509,9 @@ export function DividendCalendar({
                     </div>
                     <span className="text-xs font-semibold tabular-nums text-foreground">
                       <MoneyValue
-                        value={entry.amount}
+                        value={disp.amount}
                         kind="currency"
-                        currency={totals.currency}
+                        currency={disp.currency}
                         minimumFractionDigits={2}
                         maximumFractionDigits={2}
                       />
@@ -551,7 +545,7 @@ export function DividendCalendar({
             <MoneyValue
               value={annualTotals.total}
               kind="currency"
-              currency={totals.currency}
+              currency={displayCurrency}
               className="font-semibold text-foreground"
             />
           </p>
@@ -574,7 +568,7 @@ export function DividendCalendar({
               <MoneyValue
                 value={row.total}
                 kind="currency"
-                currency={totals.currency}
+                currency={displayCurrency}
                 minimumFractionDigits={2}
                 maximumFractionDigits={2}
                 className="font-medium text-foreground"
