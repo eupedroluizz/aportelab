@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { Bot, ShieldCheck } from 'lucide-react';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
@@ -7,11 +8,33 @@ import { ActionPatchPanel } from '@/components/ai/ActionPatchPanel';
 import { AiResourcesPanel } from '@/components/ai/AiResourcesPanel';
 import { ContextPackPanel } from '@/components/ai/ContextPackPanel';
 import { LocalFileSyncPanel } from '@/components/ai/LocalFileSyncPanel';
+import { AiChatPanel } from '@/components/ai/AiChatPanel';
 import { Badge } from '@/components/ui/badge';
 
 export default function IaPage() {
   const { portfolio } = useAppWorkspace();
   const state = portfolio.state;
+
+  // Pending patch JSON from chat
+  const [pendingPatchJson, setPendingPatchJson] = React.useState<string | null>(null);
+  const actionPatchSectionRef = React.useRef<HTMLDivElement>(null);
+
+  // Handle proposing a patch from the chat
+  const handleProposePatch = React.useCallback((patchJson: string) => {
+    setPendingPatchJson(patchJson);
+    // Scroll to Action Patch section after state update
+    setTimeout(() => {
+      actionPatchSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 0);
+  }, []);
+
+  // Handle when incoming patch is consumed
+  const handleIncomingPatchConsumed = React.useCallback(() => {
+    setPendingPatchJson(null);
+  }, []);
 
   if (portfolio.isLoading && !state) {
     return (
@@ -52,9 +75,9 @@ export default function IaPage() {
             </h1>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Exporte contexto para sua IA, revise propostas de Action Patch com
-            human-in-the-loop, compartilhe um arquivo local opcional e acesse
-            schemas e prompts prontos.
+            Exporte contexto para sua IA, converse com assistentes BYOK, revise
+            propostas de Action Patch com human-in-the-loop, compartilhe um
+            arquivo local opcional e acesse schemas e prompts prontos.
           </p>
         </div>
         <Badge variant="positive" className="gap-1">
@@ -63,9 +86,29 @@ export default function IaPage() {
         </Badge>
       </header>
 
+      {/* Section 1: Export Context Pack */}
       <ContextPackPanel />
-      <ActionPatchPanel />
+
+      {/* Section 2: AI Chat Panel */}
+      <AiChatPanel onProposePatch={handleProposePatch} />
+
+      {/* Section 3: Action Patch Panel (receives patches from chat) */}
+      <section
+        ref={actionPatchSectionRef}
+        id="action-patch-section"
+        aria-labelledby="action-patch-title"
+        data-testid="ai-action-patch-panel-container"
+      >
+        <ActionPatchPanel
+          incomingPatchJson={pendingPatchJson}
+          onIncomingPatchConsumed={handleIncomingPatchConsumed}
+        />
+      </section>
+
+      {/* Section 4: Local File Sync */}
       <LocalFileSyncPanel />
+
+      {/* Section 5: AI Resources */}
       <AiResourcesPanel />
     </div>
   );
