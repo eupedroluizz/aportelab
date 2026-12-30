@@ -15,7 +15,7 @@
 > **Acessar app ao vivo:** https://aportelab.vercel.app  
 > **Testar em 1 clique (Modo Demo offline):** https://aportelab.vercel.app/?demo=1
 
-Sem cadastro, sem banco de dados proprietário no servidor e sem chaves de LLM expostas: **100% dos dados da carteira vivem no navegador do usuário (`IndexedDB`)**, com backup JSON versionado e assinado via SHA-256, modo demonstração offline em 1 clique e protocolo aberto *Human-in-the-Loop* para operação híbrida (manual ou via agentes de IA).
+Sem cadastro, sem banco de dados proprietário no servidor e sem chaves de LLM expostas: **100% dos dados da carteira vivem no navegador do usuário (`IndexedDB`)**, com backup JSON versionado e assinado via SHA-256 (ou criptografado com AES-256-GCM via `.aportelab.enc`, `v1.2d`), modo demonstração offline em 1 clique e protocolo aberto *Human-in-the-Loop* para operação híbrida (manual ou via agentes de IA).
 
 ---
 
@@ -35,6 +35,8 @@ Sem cadastro, sem banco de dados proprietário no servidor e sem chaves de LLM e
 - **Modo Demo 100% Offline (`/?demo=1`):** testável em 1 clique com ativos fictícios (`FIIP11`, `FIIT11`, `BANK4`, `ENER3`, `SANE4`, `GROW3`, `TECH11`), armazenado em banco `IndexedDB` fisicamente separado (`aportelab_demo_db`) e **zero chamadas** para `/api/market/*`.
 - **Zen Mode Anti-Vazamento:** oculta valores em `R$` e quantidades removendo os números reais do DOM via `<MoneyValue />` (substituídos por máscaras estáveis como `R$ •••••`, sem CSS `blur` vazável no inspetor ou leitores de tela).
 - **Dark Fintech Padrão + Tema Light WCAG 2.1 AA:** tokens semânticos validados para contraste, sinais explícitos (`+`/`−`), `tabular-nums`, navegação por teclado e checagem automática com `eslint-plugin-jsx-a11y`.
+- **Backup Criptografado `.aportelab.enc` (`v1.2d`):** exportação opt-in com confidencialidade real em repouso — PBKDF2-SHA256 (600.000 iterações, salt aleatório de 16 bytes, senha mínima de 8 caracteres) + AES-256-GCM (IV aleatório de 12 bytes) via Web Crypto API nativa (zero dependências), envelope JSON versionado (`format: "aportelab.encrypted-backup"`, `version: 1`) sobre o `BackupEnvelope` assinado (`schemaVersion: 4` intacto); a senha nunca é persistida e não há recuperação se perdida (ver [ADR-014](./docs/adr/ADR-014-encrypted-backup-byok-chat.md)).
+- **Chat Interno Opt-in — Camada 4 (`/ia`, `v1.2d`):** Ollama Local (`http://localhost:11434`, R$ 0, zero nuvem) ou BYOK OpenAI-compatible/Gemini (header `x-goog-api-key`, nunca `?key=` na URL), `apiKey` somente em RAM (nunca em `localStorage`/IndexedDB/URL/logs), HITL absoluto (propostas viram Action Patch v4 revisado com diff + Undo) e Modo Zen profundo (`privacyMode: 'relative_only'` forçado).
 
 ---
 
@@ -101,7 +103,7 @@ flowchart LR
 | `/ativos/[ticker]` | Raio-X do ativo (ex.: `/ativos/FIIP11`) |
 | `/cofrinhos` | Cofrinhos, `CustodyPool` e Planejamento Mensal (`v1.2a`) |
 | `/impostos` | IRPF 2026 multi-classe (DARF 6015, 4600, Offshore, IRRF na fonte) |
-| `/ia` | Central de IA (Context Pack, Action Patch, Diff Modal) |
+| `/ia` | Central de IA (Context Pack, Action Patch, Diff Modal, Chat Interno BYOK/Ollama opt-in — Camada 4) |
 | `/?demo=1` | Inicia carteira de demonstração 100% offline |
 
 ---
@@ -138,6 +140,7 @@ Qualquer usuário pode operar o AporteLab manualmente pela interface ou assistid
    - `/schemas/aportelab-v4.schema.json` e `/schemas/aportelab-patch-v4.schema.json` (schemas `v1`, `v2` e `v3` **congelados** para retrocompatibilidade): gerados automaticamente a partir dos schemas Zod via **`z.toJSONSchema()` (Zod v4, Draft 2020-12)** com `npm run schemas:generate`.
 4. **Ponte de Arquivo Local (Chromium):** vínculo opcional de `carteira.aportelab.json` via **File System Access API** com detecção de alterações externas por hash SHA-256 (sempre abrindo o Modal de Diff, nunca sobrescrevendo silenciosamente). Firefox e Safari usam Exportar/Importar padrão.
 5. **MCP Server Local (`stdio` — `packages/aportelab-mcp`, [ADR-009](./docs/adr/ADR-009-mcp-local-stdio.md)):** servidor MCP read-only sobre backup JSON local expondo 4 Resources e 3 Tools (`dryRun: true` obrigatório; `dryRun: false` rejeitado) reutilizando diretamente `src/lib/finance/` e `src/lib/ai/patch-engine.ts`. Com `--market <snapshot.json>` (ou `APORTELAB_MARKET_FILE`), um `MarketContext` offline alimenta avaliação/simulação inclusive em modo `--file`, sem nenhuma chamada de rede; snapshot inválido aborta na inicialização. Composition aberta: o snapshot pode ser montado de **Dados B3 MCP**, **CoinGecko MCP** e **Yahoo Finance MCP** (ver [ADR-012](./docs/adr/ADR-012-crypto-international-mcp-ecosystem.md)); `--zen` omite valores em `R$`/`US$` também para `CRYPTO`/`INTERNATIONAL`.
+6. **Chat Interno Opt-in (Camada 4 — `v1.2d`, [ADR-014](./docs/adr/ADR-014-encrypted-backup-byok-chat.md)):** painel de chat em `/ia` com Ollama Local (CORS via `OLLAMA_ORIGINS`) ou provedores BYOK (OpenAI-compatible e Gemini via header `x-goog-api-key`); `apiKey` somente em RAM, contexto forçado em `privacyMode: 'relative_only'` sob Modo Zen e qualquer proposta retornada como `Action Patch` v4 (24 ops) para revisão humana no `ActionPatchPanel`/`PatchDiffModal` — o chat nunca escreve no IndexedDB.
 
 ---
 
@@ -149,7 +152,7 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
 - **Testes Unitários & *Property-Based*:** **426+ testes unitários** na raiz (**>= 90% de cobertura de linhas** em `src/lib/finance/**`, gate obrigatório) + **48 testes** no servidor MCP (`packages/aportelab-mcp`) + **29 testes Python `unittest`** (`scripts/__tests__/test_sync_obsidian.py`), cobrindo regras B3/fiscais, isolamento de cofrinhos, reconciliação `CustodyPool`, curva diária/TWR/MWR/IPCA Real e invariantes via **`fast-check`**.
 - **Testes E2E (Playwright):** **12 specs Playwright** (desktop `1440×900` e mobile `375×812` com `/api/market/*` mockado: Modo Demo offline, Dark/Light + Zen Mode, cadastro de ordens + recálculo de PM, Export/Import `v1/v2 → v3/v4`, fluxo `Action Patch` com Diff Modal, jornada pré-lançamento, UX `v1.1a`, `v1.1b` / `v1.1b-polish` e `v1.1c` — Cofrinhos isolados, `CustodyPool`, transferência ACID, `packScope` e TradingView Lightweight Charts v5).
 - **Engenharia de Contexto Versionada:** [`AGENTS.md`](./AGENTS.md), [`.agents/rules/`](./.agents/rules/finance-domain.md) e [`.agents/specs/`](./.agents/specs/finance-domain.md).
-- **13 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
+- **14 Architecture Decision Records ([`docs/adr/`](./docs/adr/ADR-001-apis-b3-bcb-cvm.md)):**
   - [ADR-001](./docs/adr/ADR-001-apis-b3-bcb-cvm.md) — Estratégia Híbrida de APIs B3/BCB/CVM e Contingências
   - [ADR-002](./docs/adr/ADR-002-no-scraping-policy.md) — Política Estrita Anti-Scraping
   - [ADR-003](./docs/adr/ADR-003-twr-mwr-ipca-cvm-compliance.md) — TWR vs. MWR (XIRR Brent), IPCA Fisher e Compliance CVM Res. 19/20
@@ -163,6 +166,7 @@ Este repositório foi construído seguindo *Spec-Driven Development* com frontei
   - [ADR-011](./docs/adr/ADR-011-b3-xlsx-fixed-income-funds.md) — Importação B3 `.xlsx`, Renda Fixa com Marcação na Curva e Fundos CVM
   - [ADR-012](./docs/adr/ADR-012-crypto-international-mcp-ecosystem.md) — Cripto & Internacional: CoinGecko + Yahoo, `?market=B3|US|CRYPTO`, 8 casas decimais, conversão USD→BRL, IRPF segregado e MCP `--market`
   - [ADR-013](./docs/adr/ADR-013-layer0-guardrails-modularization.md) — Guardrails Determinísticos da Camada 0 e Modularização Incremental
+  - [ADR-014](./docs/adr/ADR-014-encrypted-backup-byok-chat.md) — Backup Criptografado `.aportelab.enc` (PBKDF2-SHA256 600k + AES-256-GCM, Web Crypto nativa) e Chat Interno Opt-in BYOK / Ollama Local (Camada 4)
 
 ---
 
@@ -255,7 +259,10 @@ Nenhuma variável é obrigatória para rodar localmente ou no Modo Demo. Em prod
   - Fontes multi-mercado (`?market=B3|US|CRYPTO`): CoinGecko Demo API como fonte primária de cripto com fallback Yahoo Finance ([ADR-012](./docs/adr/ADR-012-crypto-international-mcp-ecosystem.md)); IRPF em 4 domínios isolados (`6015` / `WITHHELD_SOURCE` / `CRYPTO_BR_4600` / `OFFSHORE_ANNUAL_15` Lei 14.754/2023).
   - MCP `--market` + Obsidian: `aportelab-mcp --file ... --market snapshot.json` avalia tudo offline; `scripts/sync_obsidian.py` formata quantidades cripto em até 8 casas; `--zen` sem nenhum `R$`/`US$`.
   - Glossário (4 novos termos), passos 8 (Cripto & Exterior) e 9 (Ecossistema MCP) do `/ajuda`; guardrails da Camada 0 ([ADR-013](./docs/adr/ADR-013-layer0-guardrails-modularization.md)).
-- **`v1.2+` (em planejamento):** expansões futuras (ex.: assistente interno BYOK / Ollama local). *IRPF 2026 já está entregue (`v1.2a`) e não consta mais como planejado.*
+- **`v1.2d` (fechamento do ciclo `v1.2`: `v1.2a` + `v1.2b` + `v1.2c` + `v1.2d`):**
+  - Backup Criptografado `.aportelab.enc`: confidencialidade real em repouso com Web Crypto API nativa (PBKDF2-SHA256, 600.000 iterações, salt de 16 bytes + AES-256-GCM, IV de 12 bytes), envelope JSON versionado (`format: "aportelab.encrypted-backup"`, `version: 1`) sobre o `BackupEnvelope` assinado (`schemaVersion: 4` intacto); senha nunca persistida e sem recuperação (ver [ADR-014](./docs/adr/ADR-014-encrypted-backup-byok-chat.md)).
+  - Camada 4 opt-in de IA em `/ia`: Chat Interno com Ollama Local (`http://localhost:11434`, R$ 0) ou BYOK (OpenAI-compatible e Gemini via header `x-goog-api-key`), `apiKey` somente em RAM, HITL absoluto via Action Patch v4 (diff + Undo) e Modo Zen profundo (`privacyMode: 'relative_only'` forçado).
+  - Glossário enriquecido (`.aportelab.enc`, BYOK e Ollama) e nova seção prática "Backup Criptografado & Chat Interno de IA" em `/ajuda`.
 
 ---
 
