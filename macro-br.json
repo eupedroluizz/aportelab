@@ -40,13 +40,13 @@
   },
   "ifix": {
     "symbol": "IFIX",
-    "label": "IFIX",
+    "label": "XFIX11 (Proxy IFIX)",
     "value": "12.86",
-    "unit": "POINTS",
+    "unit": "BRL",
     "changePct": "0.705",
     "referenceDate": "2026-12-29",
     "isProxy": true,
-    "proxyLabel": "IFIX (via ETF XFIX11)",
+    "proxyLabel": "XFIX11 (ETF proxy do IFIX na B3)",
     "sparkline": [
       "12.5",
       "12.51",
@@ -157,7 +157,7 @@
   },
   "freshness": {
     "source": "LIVE_YAHOO",
-    "fetchedAt": "2026-12-29T21:52:19.683Z",
+    "fetchedAt": "2026-12-30T02:45:56.422Z",
     "referenceDate": "2026-12-29",
     "isStale": false
   }
