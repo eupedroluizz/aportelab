@@ -130,8 +130,14 @@ function formatActiveMonthsSummary(months?: number[]): string {
     .join(', ');
 }
 
+let planningIdSeq = 0;
+
 function makeId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function') {
+    return `${prefix}-${globalThis.crypto.randomUUID().slice(0, 12)}`;
+  }
+  planningIdSeq += 1;
+  return `${prefix}-${Date.now()}-${planningIdSeq}`;
 }
 
 interface WaterfallDraftStep {

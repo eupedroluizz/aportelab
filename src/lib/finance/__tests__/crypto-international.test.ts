@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 import type {
   AssetConfig,
-  AssetId,
   CivilDate,
-  DecimalString,
   DividendEvent,
   Order,
   PortfolioState,
@@ -14,13 +13,12 @@ import {
   asDecimalString,
   asTickerSymbol,
 } from '@/lib/domain/types';
-import { D, ZERO } from '@/lib/finance/decimal';
+import { asUsdAmount, convertUsdToBrl, D, ZERO } from '@/lib/finance/decimal';
 import { computeAssetPosition } from '@/lib/finance/position';
 import { evaluatePortfolio } from '@/lib/finance/evaluator';
 import { formatAssetQty } from '@/lib/finance/format';
 import {
   computeBensEDireitos,
-  computeMonthlyTaxSummaries,
   evaluateTaxLedger,
 } from '@/lib/finance/tax';
 import type { MarketContext } from '@/lib/market/contracts';
@@ -616,5 +614,30 @@ describe('formatAssetQty', () => {
     expect(formatAssetQty('20', 'FII')).toBe('20');
     expect(formatAssetQty('1234.5600', 'STOCK')).toBe('1.234,56');
     expect(formatAssetQty('not-a-number', 'CRYPTO')).toBe('0');
+  });
+});
+
+describe('convertUsdToBrl (branded currency conversion)', () => {
+  it('property: for any usd > 0 and fx > 1, convertUsdToBrl(usd, fx) !== usd', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 1_000_000_00 }).map((cents) =>
+          asUsdAmount(D(cents).div(100).toFixed(2)),
+        ),
+        fc.integer({ min: 101, max: 2000 }).map((bps) => D(bps).div(100).toFixed(2)),
+        (usd, fx) => {
+          const brl = convertUsdToBrl(usd, fx);
+          expect(brl).not.toBe(usd);
+          expect(D(brl).gt(D(usd))).toBe(true);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it('rejects fxRateToBrl <= 0', () => {
+    const usd = asUsdAmount('100.00');
+    expect(() => convertUsdToBrl(usd, '0')).toThrow(RangeError);
+    expect(() => convertUsdToBrl(usd, '-5.20')).toThrow(RangeError);
   });
 });

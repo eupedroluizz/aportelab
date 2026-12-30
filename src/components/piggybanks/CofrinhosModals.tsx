@@ -972,7 +972,7 @@ function TransferBody({
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
       return `trf-${crypto.randomUUID().slice(0, 8)}`;
     }
-    return `trf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    return `trf-${Date.now().toString(36)}`;
   };
 
   const handleSubmit = (event: React.FormEvent) => {

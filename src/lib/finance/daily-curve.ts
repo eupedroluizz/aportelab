@@ -300,7 +300,7 @@ function resolveFxRateToBrl(params: {
   date: CivilDate;
   state: PortfolioState;
 }): Decimal | null {
-  const { asset, market, quote, date, state } = params;
+  const { asset, market, quote, date: _date, state } = params;
   const isUsdAsset =
     asset.currency === 'USD' || (quote?.currency ?? '') === 'USD';
   if (!isUsdAsset) return ONE;

@@ -2,7 +2,7 @@
  * Deterministic helpers for building decorative mini sparklines from public
  * quote data, avoiding any extra network requests on the overview screen.
  *
- * NOTE: The synthetic sparkline generator (mulberry32) is deprecated.
+ * NOTE: The legacy synthetic PRNG sparkline generator is deprecated.
  * Use getRealSparklineValues for honest variation data from API quotes.
  * Keep this file for backward compatibility with existing chart imports.
  */

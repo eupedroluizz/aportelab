@@ -20,14 +20,12 @@ import {
   asDecimalString,
   type AppliedPatchRecord,
   type AssetConfig,
-  type AssetCurrency,
   type CashLedgerEntry,
   type ChallengeCell,
   type CivilDate,
   type CorporateAction,
   type CustodyPool,
   type CustomGoal,
-  type DecimalString,
   type DividendEvent,
   type IncomeSource,
   type IncomeOriginKind,
@@ -2026,7 +2024,7 @@ function applyUpsertMonthlyRule(
 function applyExecuteMonthlyDistribution(
   draft: PortfolioState,
   operation: Extract<PatchOperation, { op: 'EXECUTE_MONTHLY_DISTRIBUTION' }>,
-  context: ApplyContext,
+  _context: ApplyContext,
 ): OperationOutcome {
   assertRealDate(operation.date, 'date');
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(operation.yearMonth)) {

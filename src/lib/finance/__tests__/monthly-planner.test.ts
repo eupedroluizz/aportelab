@@ -8,9 +8,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import {
-  asAssetId,
-  asCivilDate,
-  asDecimalString,
   type CivilDate,
   type DecimalString,
   type IncomeOriginKind,

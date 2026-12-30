@@ -603,7 +603,7 @@ export function ChallengeGrid() {
                         )}
                       >
                         <span className={isZen ? 'font-mono text-[11px] leading-none text-muted-foreground' : 'font-mono text-[11px] leading-none font-semibold'}>
-                          {isZen ? '•••' : `#{cell.id}`}
+                          {isZen ? '•••' : `#${cell.id}`}
                         </span>
                         <MoneyValue
                           value={zenMode ? '' : cell.nominalValue}

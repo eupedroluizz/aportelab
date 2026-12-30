@@ -21,6 +21,35 @@ export { Decimal };
 
 export type DecimalInput = Decimal | string | number;
 
+/** Branded monetary amount in Brazilian Reais (BRL). */
+export type BrlAmount = DecimalString & { readonly __currency: 'BRL' };
+
+/** Branded monetary amount in US Dollars (USD). */
+export type UsdAmount = DecimalString & { readonly __currency: 'USD' };
+
+export function asBrlAmount(value: string): BrlAmount {
+  return asDecimalString(value) as BrlAmount;
+}
+
+export function asUsdAmount(value: string): UsdAmount {
+  return asDecimalString(value) as UsdAmount;
+}
+
+/**
+ * Pure USD -> BRL currency conversion using Decimal arithmetic.
+ * Rejects non-positive exchange rates (`fxRateToBrl <= 0`).
+ */
+export function convertUsdToBrl(
+  usd: UsdAmount,
+  fxRateToBrl: DecimalInput,
+): BrlAmount {
+  const fx = D(fxRateToBrl);
+  if (fx.lte(ZERO)) {
+    throw new RangeError(`Invalid FX rate to BRL (must be > 0): ${fx.toString()}`);
+  }
+  return toDecimalString(D(usd).mul(fx)) as BrlAmount;
+}
+
 /**
  * Converts a Decimal, decimal string, or number into a configured Decimal instance.
  * Throws if the value is NaN or non-finite.
