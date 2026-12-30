@@ -72,7 +72,7 @@ export function AppShell({
           sidebarExpanded ? 'md:pl-[240px]' : 'md:pl-[68px]',
         )}
       >
-        <Header backupStatus={backupStatus} actions={headerActions} />
+        <Header backupStatus={backupStatus} actions={headerActions} demoMode={demoMode} />
 
         {demoMode ? (
           <DemoBanner
