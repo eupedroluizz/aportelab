@@ -126,6 +126,16 @@ describe('parseB3BrazilianNumber', () => {
     expect(parseB3BrazilianNumber(1000)).toBe('1000');
   });
 
+  it('F5: treats "0.125" as a decimal fraction, not thousands', () => {
+    expect(parseB3BrazilianNumber('0.125')).toBe('0.125');
+    expect(parseB3BrazilianNumber('0,125')).toBe('0.125');
+    // thousands separators still work
+    expect(parseB3BrazilianNumber('1.234')).toBe('1234');
+    expect(parseB3BrazilianNumber('1.234.567')).toBe('1234567');
+    // ambiguous trailing group without comma stays decimal
+    expect(parseB3BrazilianNumber('12.34')).toBe('12.34');
+  });
+
   it('returns null for invalid', () => {
     expect(parseB3BrazilianNumber(null)).toBeNull();
     expect(parseB3BrazilianNumber(undefined)).toBeNull();
@@ -179,7 +189,7 @@ describe('parseB3XlsxRows — Negociação sheet', () => {
     expect(orders.length).toBe(2);
     const petr = orders[0]! as B3ImportItem;
     expect(petr.ticker).toBe('PETR4');
-    expect(petr.fingerprint).toBe('ORDER|PETR4|2026-01-02|BUY|100|35.5');
+    expect(petr.fingerprint).toBe('ORDER|PETR4|2026-01-02|BUY|100|35.5|#0');
     const order = petr.order!;
     expect(order.side).toBe('BUY');
     expect(order.qty).toBe('100');
@@ -204,9 +214,32 @@ describe('parseB3XlsxRows — Negociação sheet', () => {
     ];
     const res = parseB3XlsxRows(rows, 'negociacao.xlsx', existing);
 
-    expect(res.newItems.length).toBe(1);
-    expect(res.duplicateItems.length).toBe(2);
-    expect(res.newItems[0]!.fingerprint).toBe('ORDER|PETR4|2026-01-03|BUY|100|36');
+    // With the occurrence index: row1 matches existing #0 (duplicate); row2 is the
+    // 2nd identical order (#1) and must NOT be dropped; row3 has a different price.
+    expect(res.newItems.length).toBe(2);
+    expect(res.duplicateItems.length).toBe(1);
+    const newOrders = res.newItems.filter((i) => i.kind === 'ORDER');
+    expect(newOrders.map((i) => i.fingerprint)).toEqual([
+      'ORDER|PETR4|2026-01-02|BUY|100|35.5|#1',
+      'ORDER|PETR4|2026-01-03|BUY|100|36|#0',
+    ]);
+  });
+
+  it('F5: keeps 2 identical DCA orders on the same day in the same sheet', () => {
+    const rows: unknown[][] = [
+      headers,
+      ['02/01/2026', 'Compra', 'PETR4', '100', '35,50', '3550,00'],
+      ['02/01/2026', 'Compra', 'PETR4', '100', '35,50', '3550,00'],
+    ];
+    const res = parseB3XlsxRows(rows, 'negociacao.xlsx', makeState());
+
+    const orders = res.newItems.filter((i) => i.kind === 'ORDER');
+    expect(orders.length).toBe(2);
+    // The second identical order must NOT be dropped; only the redundant
+    // ASSET_CONFIG for the same new ticker is deduplicated.
+    expect(res.duplicateItems.filter((i) => i.kind === 'ORDER').length).toBe(0);
+    expect(orders[0]!.fingerprint).toBe('ORDER|PETR4|2026-01-02|BUY|100|35.5|#0');
+    expect(orders[1]!.fingerprint).toBe('ORDER|PETR4|2026-01-02|BUY|100|35.5|#1');
   });
 });
 
@@ -295,6 +328,23 @@ describe('parseB3XlsxRows — Movimentação sheet', () => {
 
     const orders = res.newItems.filter((i) => i.kind === 'ORDER');
     expect(orders.length).toBe(3);
+    // Bank RF (CDB/LCI) is imported without a contracted rate → explicit warning
+    expect(res.warnings.some((w) => w.includes('taxa contratada'))).toBe(true);
+  });
+
+  it('F5: never classifies non-purchase RF events (Juros/Resgate/Vencimento/Transferência) as BUY', () => {
+    const rows: unknown[][] = [
+      headers,
+      ['Entrada', '05/02/2026', 'Pagamento de Juros', 'CDB Banco X', 'X', '10', '100,00', '10,00'],
+      ['Saída', '06/02/2026', 'Resgate', 'CDB Banco Y', 'X', '10', '100,00', '1000,00'],
+      ['Entrada', '07/02/2026', 'Vencimento', 'Tesouro Selic 2029', 'X', '', '', '1000,00'],
+      ['Entrada', '08/02/2026', 'Transferência - Liquidação', 'LCI Imobiliária', 'X', '5', '200,00', '1000,00'],
+    ];
+    const res = parseB3XlsxRows(rows, 'mov.xlsx', makeState());
+
+    expect(res.newItems.filter((i) => i.kind === 'ORDER').length).toBe(0);
+    expect(res.newItems.filter((i) => i.kind === 'ASSET_CONFIG').length).toBe(0);
+    expect(res.warnings.some((w) => w.includes('não-compra'))).toBe(true);
   });
 });
 
@@ -487,6 +537,14 @@ describe('parseB3XlsxFiles — real read-excel-file with synthetic .xlsx', () =>
     const files: B3ImportFile[] = Array.from({ length: 21 }, () => ({ name: 'a.xlsx', data: xlsx }));
     const state = makeState();
     await expect(parseB3XlsxFiles(files, state)).rejects.toThrow(/20 arquivos/);
+  });
+
+  it('F5: rejects files larger than 15 MiB before parsing (anti-ZIP-bomb)', async () => {
+    const oversized: B3ImportFile = {
+      name: 'zip-bomb.xlsx',
+      data: new Uint8Array(15 * 1024 * 1024 + 1),
+    };
+    await expect(parseB3XlsxFiles([oversized], makeState())).rejects.toThrow(/15 MiB/);
   });
 });
 
