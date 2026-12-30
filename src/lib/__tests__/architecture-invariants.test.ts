@@ -12,16 +12,8 @@ const MAX_MODULE_LINES = 600;
 /**
  * Frozen line budgets for legacy files above 600 lines.
  * No new file may be added here, and no listed file may grow past its cap.
- * The 6 v1.2c-foundation targets are listed temporarily until merged in the Gate.
  */
 const LEGACY_LINE_BUDGETS: Record<string, number> = {
-  // Temporary (v1.2c-foundation targets — removed in Final Gate):
-  'src/lib/ai/patch-engine.ts': 2485,
-  'src/components/transactions/TransactionForm.tsx': 1880,
-  'src/components/piggybanks/MonthlyPlanningTab.tsx': 1850,
-  'src/components/portfolio/AssetDetailPage.tsx': 1820,
-  'src/components/portfolio/WalletPage.tsx': 1770,
-  'src/components/portfolio/EvolutionPage.tsx': 1590,
   // Frozen legacy ceilings:
   'src/components/piggybanks/CofrinhosModals.tsx': 1780,
   'src/lib/ai/context-pack.ts': 1440,
@@ -69,8 +61,6 @@ const SENSITIVE_FALSE_ALLOWLIST = new Set([
   'AllocationComparisonChartImpl.tsx',
   'GoalDeficitBarChartImpl.tsx',
   'GoalsManager.tsx',
-  // Temporary: removed in Final Gate after Worker 2 fixes EvolutionPage.tsx
-  'EvolutionPage.tsx',
 ]);
 
 function walkFiles(dir: string, exts: string[]): string[] {
