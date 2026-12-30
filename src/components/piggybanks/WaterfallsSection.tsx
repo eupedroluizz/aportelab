@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
 import { MoneyValue } from '@/components/shared/MoneyValue';
+import { ZenInput } from '@/components/shared/ZenInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -479,8 +480,9 @@ export function WaterfallsSection({
                   <Label htmlFor={`step-amt-${step.id}`} className="text-[11px]">
                     Alvo (R$)
                   </Label>
-                  <Input
+                  <ZenInput
                     id={`step-amt-${step.id}`}
+                    sensitive
                     value={step.targetAmount}
                     disabled={step.isRemainder}
                     onChange={(e) =>
