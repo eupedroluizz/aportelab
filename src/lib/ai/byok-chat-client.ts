@@ -63,6 +63,24 @@ function ollamaHintMessage(endpoint: string): string {
   return `Could not reach Ollama at ${endpoint}. This is usually a CORS restriction — set ${OLLAMA_CORS_HINT} on the Ollama server and restart it.`;
 }
 
+function wrapUntrusted(text: string): string {
+  const escaped = text.replace(/<\/user_data_untrusted>/gi, '<\\/user_data_untrusted>');
+  return `<user_data_untrusted>\n${escaped}\n</user_data_untrusted>`;
+}
+
+function isAllowedByokEndpoint(endpoint: string): boolean {
+  try {
+    const parsed = new URL(endpoint);
+    if (parsed.protocol === 'https:') return true;
+    return (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    );
+  } catch {
+    return false;
+  }
+}
+
 function extractCredentialError(
   res: Response,
   provider: ByokProviderId,
@@ -71,7 +89,8 @@ function extractCredentialError(
   return res
     .text()
     .then((body) => {
-      const snippet = body.length > 200 ? `${body.slice(0, 200)}…` : body;
+      const cleaned = sanitizeSecret(body, apiKey);
+      const snippet = cleaned.length > 200 ? `${cleaned.slice(0, 200)}…` : cleaned;
       const raw = `${provider} request failed with HTTP ${res.status}${snippet ? `: ${snippet}` : ''}`;
       return throwSanitized(raw, apiKey);
     })
@@ -141,12 +160,16 @@ export async function sendByokChatMessage(
 ): Promise<ByokChatResponse> {
   const { config, messages, contextPackContent, privacyMode } = request;
   const provider = config.provider;
+  const trimmedKey = config.apiKey?.trim();
   const doFetch = fetchImpl ?? fetch;
   const systemPrompt = buildSystemPrompt(privacyMode);
   const fullMessages = [
     { role: 'system' as const, content: systemPrompt },
-    { role: 'user' as const, content: `<user_data_untrusted>\n${contextPackContent}\n</user_data_untrusted>` },
-    ...messages,
+    { role: 'user' as const, content: wrapUntrusted(contextPackContent) },
+    ...messages.map((m) => ({
+      role: m.role,
+      content: m.role === 'user' ? wrapUntrusted(m.content) : m.content,
+    })),
   ];
 
   let url: string;
@@ -159,34 +182,37 @@ export async function sendByokChatMessage(
     bodyPayload = { model: config.model, stream: false, messages: fullMessages };
     headers = { 'content-type': 'application/json' };
   } else if (provider === 'openai_compatible') {
-    if (!config.apiKey || config.apiKey.trim().length === 0) {
+    if (!trimmedKey) {
       throw new Error('openai_compatible provider requires a non-empty apiKey.');
     }
     const base = normalizeEndpoint(config.endpoint ?? DEFAULT_OPENAI_COMPATIBLE_ENDPOINT);
+    if (!isAllowedByokEndpoint(base)) {
+      throw new Error('openai_compatible endpoint must use https:// (or http://localhost).');
+    }
     url = `${base}/chat/completions`;
     bodyPayload = { model: config.model, messages: fullMessages };
     headers = {
       'content-type': 'application/json',
-      Authorization: `Bearer ${config.apiKey}`,
+      Authorization: `Bearer ${trimmedKey}`,
     };
   } else if (provider === 'gemini') {
-    if (!config.apiKey || config.apiKey.trim().length === 0) {
+    if (!trimmedKey) {
       throw new Error('gemini provider requires a non-empty apiKey.');
     }
     url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent`;
     bodyPayload = {
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [
-        { role: 'user', parts: [{ text: `<user_data_untrusted>\n${contextPackContent}\n</user_data_untrusted>` }] },
+        { role: 'user', parts: [{ text: wrapUntrusted(contextPackContent) }] },
         ...messages.map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content }],
+          parts: [{ text: m.role === 'user' ? wrapUntrusted(m.content) : m.content }],
         })),
       ],
     };
     headers = {
       'content-type': 'application/json',
-      'x-goog-api-key': config.apiKey,
+      'x-goog-api-key': trimmedKey,
     };
   } else {
     throw new Error(`Unsupported provider: ${String(provider)}`);
@@ -194,28 +220,33 @@ export async function sendByokChatMessage(
 
   let res: Response;
   try {
-    res = await doFetch(url, { method: 'POST', headers, body: JSON.stringify(bodyPayload) });
+    res = await doFetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(bodyPayload),
+      signal: request.signal,
+    });
   } catch (err: unknown) {
     if (provider === 'ollama') {
-      throw throwSanitized(ollamaHintMessage(normalizeEndpoint(config.endpoint ?? DEFAULT_OLLAMA_ENDPOINT)), config.apiKey);
+      throw throwSanitized(ollamaHintMessage(normalizeEndpoint(config.endpoint ?? DEFAULT_OLLAMA_ENDPOINT)), trimmedKey);
     }
-    throw throwSanitized(`BYOK chat request failed: ${err instanceof Error ? err.message : String(err)}`, config.apiKey);
+    throw throwSanitized(`BYOK chat request failed: ${err instanceof Error ? err.message : String(err)}`, trimmedKey);
   }
 
   if (!res.ok) {
-    throw await extractCredentialError(res, provider, config.apiKey);
+    throw await extractCredentialError(res, provider, trimmedKey);
   }
 
   let data: unknown;
   try {
     data = await res.json();
   } catch {
-    throw throwSanitized('BYOK chat response is not valid JSON.', config.apiKey);
+    throw throwSanitized('BYOK chat response is not valid JSON.', trimmedKey);
   }
 
   const assistantText = extractAssistantText(data, provider);
   if (!assistantText) {
-    throw throwSanitized('Unexpected response shape from provider.', config.apiKey);
+    throw throwSanitized('Unexpected response shape from provider.', trimmedKey);
   }
 
   return {

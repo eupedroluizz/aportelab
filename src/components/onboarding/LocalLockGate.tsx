@@ -124,8 +124,7 @@ export function LocalLockGate({
           <p className="mt-2 text-xs text-muted-foreground/80">
             O PIN local é um <strong>Bloqueio de Tela Opcional</strong> de conveniência: protege o
             acesso neste navegador, mas não criptografa os dados. Para criptografia real de
-            arquivo, use <a href="#encrypted-backup-section" className="underline">Backup Criptografado (.aportelab.enc)</a> nas
-            Configurações.
+            arquivo, use <strong>Backup Criptografado (.aportelab.enc)</strong> em Lançamentos → Configurações.
           </p>
         </div>
 

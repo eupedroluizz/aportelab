@@ -171,7 +171,7 @@ const StrictEncryptedEnvelopeSchema = z.strictObject({
   kdf: z.strictObject({
     algorithm: z.literal('PBKDF2'),
     hash: z.literal('SHA-256'),
-    iterations: z.number().int().min(PBKDF2_ITERATIONS),
+    iterations: z.number().int().min(PBKDF2_ITERATIONS).max(2_000_000),
     saltBase64: z.string().regex(BASE64_REGEX),
   }),
   cipher: z.strictObject({

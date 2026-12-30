@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { GlossaryHelp } from '@/components/shared/GlossaryHelp';
+import { redactMoneyText } from '@/components/shared/MoneyValue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -147,7 +148,10 @@ export function AiChatPanel({ onProposePatch }: AiChatPanelProps) {
       });
       const response: ByokChatResponse = await sendByokChatMessage({
         config: buildConfig(),
-        messages: nextHistory.map(({ role, content }) => ({ role, content })),
+        messages: nextHistory.map(({ role, content }) => ({
+          role,
+          content: zenMode ? redactMoneyText(content) : content,
+        })),
         contextPackContent: packResult.content,
         privacyMode: effectivePrivacyMode,
       });
@@ -480,7 +484,7 @@ export function AiChatPanel({ onProposePatch }: AiChatPanelProps) {
                   }`}
                 >
                   <p className="break-words whitespace-pre-wrap text-foreground">
-                    {msg.content}
+                    {zenMode ? redactMoneyText(msg.content) : msg.content}
                   </p>
                   {msg.role === 'assistant' && msg.extractedPatchJson && onProposePatch && (
                     <Button
