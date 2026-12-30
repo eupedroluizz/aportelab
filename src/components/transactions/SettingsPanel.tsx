@@ -3,8 +3,6 @@
 import * as React from 'react';
 import {
   AlertTriangle,
-  DatabaseBackup,
-  Download,
   Info,
   RotateCcw,
   Save,
@@ -14,7 +12,6 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
 import { useAppWorkspace } from '@/components/layout/AppWorkspaceProvider';
 import { NAV_ITEMS } from '@/components/layout/nav-items';
 import { useExperienceMode } from '@/hooks/useExperienceMode';
@@ -25,20 +22,15 @@ import {
   hashPinSha256,
   clearLocalProfile,
 } from '@/components/onboarding/local-profile';
-import { Badge } from '@/components/ui/badge';
+import { EncryptedBackupControls } from './EncryptedBackupControls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { asDecimalString, type GoalMode } from '@/lib/domain/types';
-import {
-  cloneState,
-  formatDateTimePtBr,
-  moneyToInput,
-  parseDecimalInput,
-} from './utils';
+import { cloneState, moneyToInput, parseDecimalInput } from './utils';
 
 export function SettingsPanel() {
-  const { portfolio, openBackupModal, clearOnboardingDone } = useAppWorkspace();
+  const { portfolio, clearOnboardingDone } = useAppWorkspace();
   const state = portfolio.state;
 
   const [name, setName] = React.useState(state?.portfolio.name ?? 'Minha Carteira');
@@ -343,10 +335,6 @@ export function SettingsPanel() {
       setIsResetting(false);
     }
   }
-
-  const lastBackupLabel = portfolio.backupStatus?.lastExportedAt
-    ? formatDateTimePtBr(portfolio.backupStatus.lastExportedAt)
-    : 'Nenhum backup registrado';
 
   const optionalNavs = NAV_ITEMS.filter(
     (item) => item.href !== '/' && item.href !== '/lancamentos',
@@ -761,48 +749,8 @@ export function SettingsPanel() {
         </form>
       </section>
 
-      <section
-        id="backup"
-        aria-labelledby="backup-settings-title"
-        data-testid="settings-backup-section"
-        className="scroll-mt-24 rounded-xl border border-border-subtle bg-surface p-4 shadow-sm sm:p-5"
-      >
-        <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-positive-bg text-positive">
-            <DatabaseBackup aria-hidden="true" className="size-4" />
-          </span>
-          <div>
-            <h2
-              id="backup-settings-title"
-              className="text-base font-semibold tracking-tight sm:text-lg"
-            >
-              Backup &amp; Restauração
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Exporte um envelope JSON versionado e validado por checksum para
-              guardar ou restaurar sua carteira.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            data-testid="open-backup-modal-btn"
-            onClick={() => openBackupModal()}
-          >
-            <Download aria-hidden="true" className="size-4" />
-            Backup &amp; Restauração (Exportar / Importar JSON)
-          </Button>
-          <Badge variant="outline">Último backup: {lastBackupLabel}</Badge>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          A exportação de backup preserva os valores reais mesmo com o Zen Mode
-          ativo. Este botão não sincroniza automaticamente com ferramentas externas
-          ou backup local: use o arquivo exportado com seu conector local ou com a
-          vinculação opcional em Arquivo Local na Central de IA.
-        </p>
-      </section>
+      {/* Encrypted Backup - criptografia AES-256-GCM */}
+      <EncryptedBackupControls />
 
       <section
         aria-labelledby="pwa-advisory-title"
