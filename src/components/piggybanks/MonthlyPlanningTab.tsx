@@ -20,24 +20,20 @@ import { Button } from '@/components/ui/button';
 
 import { Label } from '@/components/ui/label';
 import { useZenMode } from '@/hooks/useZenMode';
-import {
-
-  type CivilDate,
-
-
-  type PortfolioState,
-} from '@/lib/domain/types';
+import type { CivilDate, PortfolioState } from '@/lib/domain/types';
 import { D, ZERO, roundMoney } from '@/lib/finance/decimal';
 import {
   auditMonthlyPlan,
   computeWaterfallAllocation,
 } from '@/lib/finance/monthly-planner';
-import type { MonthlyAuditIssueCode } from '@/lib/finance/contracts';
 import { WaterfallsSection } from './WaterfallsSection';
 import { MonthlyChecklistSection } from './MonthlyChecklistSection';
 import { IncomeSourcesSection } from './IncomeSourcesSection';
 import { ExpenseRulesSection } from './ExpenseRulesSection';
-import { planWaterfallDistribution } from './monthly-planning-helpers';
+import {
+  AUDIT_LABELS,
+  planWaterfallDistribution,
+} from './monthly-planning-helpers';
 
 export interface MonthlyPlanningTabProps {
   state: PortfolioState;
@@ -46,13 +42,6 @@ export interface MonthlyPlanningTabProps {
   onUndo: () => Promise<void>;
   onUpdateState: (updater: (current: PortfolioState) => PortfolioState) => Promise<void>;
 }
-
-const AUDIT_LABELS: Record<MonthlyAuditIssueCode, string> = {
-  LEAD_TIME_VIOLATION: 'Falta cobertura antecipada',
-  DISTRIBUTION_MISMATCH: 'Divergência na distribuição',
-  PROJECTED_NEGATIVE_BALANCE: 'Saldo projetado negativo',
-  ORIGIN_RESTRICTION_VIOLATION: 'Restrição de origem violada',
-};
 
 const DEFAULT_VISIBLE_ALERTS = 8;
 
