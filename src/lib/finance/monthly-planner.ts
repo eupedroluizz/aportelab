@@ -39,7 +39,7 @@ import {
   type DecimalInput,
 } from './decimal';
 import { evaluatePiggyBanks } from './piggybanks';
-import { resolveDefaultInvestmentCashId } from '@/lib/storage/migrations';
+import { resolveDefaultInvestmentCashId } from '@/lib/domain/piggybank-helpers';
 
 const ZERO: Decimal = D(0);
 

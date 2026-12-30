@@ -22,7 +22,7 @@ import type {
   PiggyBankScope,
   PortfolioState,
 } from '@/lib/domain/types';
-import { resolveDefaultInvestmentCashId } from '@/lib/storage/migrations';
+import { resolveDefaultInvestmentCashId } from '@/lib/domain/piggybank-helpers';
 import {
   D,
   HUNDRED,

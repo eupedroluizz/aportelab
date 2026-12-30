@@ -8,6 +8,15 @@ import { GLOSSARY_TERMS } from '@/lib/domain/glossary';
 const ROOT = process.cwd();
 
 const MAX_MODULE_LINES = 600;
+const MAX_MODULARIZED_LINE_LENGTH = 260;
+
+/**
+ * Temporary allowlist cleared once Worker 2 uncompacts these two files in v1.2c-hardening.
+ */
+const PENDING_LONG_LINE_CLEANUP = new Set([
+  'src/components/portfolio/AssetDetailPage.tsx',
+  'src/components/portfolio/EvolutionReturnsTab.tsx',
+]);
 
 /**
  * Frozen line budgets for legacy files above 600 lines.
@@ -47,21 +56,41 @@ const LEGACY_LINE_BUDGETS: Record<string, number> = {
 };
 
 /**
- * Explicit allowlist of strictly public/structural component files permitted
- * to pass `sensitive={false}` to `<MoneyValue />` or `<ZenInput />`.
+ * Explicit allowlist of strictly public/structural component files (relative paths)
+ * permitted to pass `sensitive={false}` to `<MoneyValue />` or `<ZenInput />`.
  */
 const SENSITIVE_FALSE_ALLOWLIST = new Set([
-  'MacroPanel.tsx',
-  'TickerBar.tsx',
-  'ValuationCriteriaTable.tsx',
-  'AssetHistoryChartImpl.tsx',
-  'RebalanceSimulator.tsx',
-  'CorporateActionForm.tsx',
-  'MoneyValue.tsx',
-  'AllocationComparisonChartImpl.tsx',
-  'GoalDeficitBarChartImpl.tsx',
-  'GoalsManager.tsx',
+  'src/components/charts/AllocationComparisonChartImpl.tsx',
+  'src/components/charts/AssetHistoryChartImpl.tsx',
+  'src/components/charts/GoalDeficitBarChartImpl.tsx',
+  'src/components/goals/GoalsManager.tsx',
+  'src/components/layout/TickerBar.tsx',
+  'src/components/market/MacroPanel.tsx',
+  'src/components/market/RebalanceSimulator.tsx',
+  'src/components/market/ValuationCriteriaTable.tsx',
+  'src/components/shared/MoneyValue.tsx',
+  'src/components/transactions/CorporateActionForm.tsx',
 ]);
+
+function isExemptLongLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (
+    trimmed.startsWith("'") ||
+    trimmed.startsWith('"') ||
+    trimmed.startsWith('`') ||
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('*') ||
+    trimmed.startsWith('/*')
+  ) {
+    return true;
+  }
+  return (
+    trimmed.includes('className=') ||
+    trimmed.includes('d="') ||
+    trimmed.includes('viewBox=') ||
+    /^export\s+const\s+PROMPT_|^const\s+PROMPT_/.test(trimmed)
+  );
+}
 
 function walkFiles(dir: string, exts: string[]): string[] {
   if (!existsSync(dir)) return [];
@@ -241,9 +270,9 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
     for (const file of componentFiles) {
       const content = readFileSync(file, 'utf-8');
       if (content.includes('sensitive={false}')) {
-        const base = path.basename(file);
-        if (!SENSITIVE_FALSE_ALLOWLIST.has(base)) {
-          offenders.push(path.relative(ROOT, file));
+        const rel = path.relative(ROOT, file).split(path.sep).join('/');
+        if (!SENSITIVE_FALSE_ALLOWLIST.has(rel)) {
+          offenders.push(rel);
         }
       }
     }
@@ -261,18 +290,32 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
     ].filter((f) => !isTestPath(f) && path.basename(f) !== 'demo-fixtures.ts');
 
     const offenders: string[] = [];
+    const compactedLines: string[] = [];
     for (const file of files) {
       const rel = path.relative(ROOT, file).split(path.sep).join('/');
-      const lineCount = readFileSync(file, 'utf-8').split('\n').length;
+      const lines = readFileSync(file, 'utf-8').split('\n');
+      const lineCount = lines.length;
+      const isLegacy = rel in LEGACY_LINE_BUDGETS;
       const budget = LEGACY_LINE_BUDGETS[rel] ?? MAX_MODULE_LINES;
       if (lineCount > budget) {
         offenders.push(`${rel}: ${lineCount} lines (max ${budget})`);
+      }
+      if (!isLegacy && !PENDING_LONG_LINE_CLEANUP.has(rel)) {
+        lines.forEach((line, idx) => {
+          if (line.length > MAX_MODULARIZED_LINE_LENGTH && !isExemptLongLine(line)) {
+            compactedLines.push(`${rel}:${idx + 1} (${line.length} chars)`);
+          }
+        });
       }
     }
 
     expect(
       offenders,
       `Files exceeding line budget: ${offenders.join('; ')}`,
+    ).toEqual([]);
+    expect(
+      compactedLines,
+      `Artificially compacted lines (> ${MAX_MODULARIZED_LINE_LENGTH} chars) in modularized files: ${compactedLines.join('; ')}`,
     ).toEqual([]);
   });
 });

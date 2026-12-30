@@ -58,6 +58,11 @@ const eslintConfig = defineConfig([
               group: ['next/*', 'react/*'],
               message: 'src/lib/finance/** must not depend on Next.js or React runtime modules.',
             },
+            {
+              group: ['@/lib/storage/**', '@/lib/ai/**', '@/lib/import/**'],
+              message:
+                'src/lib/finance/** must remain a pure calculation engine without storage, AI, or import dependencies.',
+            },
           ],
         },
       ],

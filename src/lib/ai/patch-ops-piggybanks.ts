@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import { asDecimalString, type CustodyPool, type PiggyBank, type PiggyBankEntry, type PortfolioState } from '@/lib/domain/types';
 import { findMinProjectedBalanceFromDate } from '@/lib/finance/piggybanks';
-import { resolveDefaultInvestmentCashId } from '@/lib/storage/migrations';
+import { resolveDefaultInvestmentCashId } from '@/lib/domain/piggybank-helpers';
 import type { PatchOperation } from '@/lib/ai/patch-schema';
 import { OperationOutcome, OperationRejected, adjustCustodyPoolReportedBalance, assertRealDate, assertRoundedPositiveAmount, newId, piggyBankBalance } from './patch-ops-shared';
 export function applyUpsertPiggyBank(

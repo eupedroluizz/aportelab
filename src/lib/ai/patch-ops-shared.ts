@@ -15,7 +15,7 @@ import type {
 import { asDecimalString } from '@/lib/domain/types';
 import { InsufficientPositionError, computeAssetPosition } from '@/lib/finance/position';
 import { applyPoolReportedBalanceDelta } from '@/lib/finance/piggybanks';
-import { resolveDefaultInvestmentCashId } from '@/lib/storage/migrations';
+import { resolveDefaultInvestmentCashId } from '@/lib/domain/piggybank-helpers';
 import type { MarketContext } from '@/lib/market/contracts';
 
 export interface ApplyContext {

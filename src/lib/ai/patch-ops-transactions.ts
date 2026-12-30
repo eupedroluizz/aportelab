@@ -16,7 +16,7 @@ import type {
 import { asDecimalString } from '@/lib/domain/types';
 import { D, ZERO } from '@/lib/finance';
 import { findMinProjectedBalanceFromDate } from '@/lib/finance/piggybanks';
-import { resolveDefaultInvestmentCashId } from '@/lib/storage/migrations';
+import { resolveDefaultInvestmentCashId } from '@/lib/domain/piggybank-helpers';
 import type { PatchOperation } from '@/lib/ai/patch-schema';
 import {
   OperationOutcome,

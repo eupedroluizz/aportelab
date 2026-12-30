@@ -57,7 +57,7 @@ import {
   computePortfolioGlobalReturn,
   computeYieldOnCostPct,
 } from './returns';
-import { resolveDefaultInvestmentCashId } from '@/lib/storage/migrations';
+import { resolveDefaultInvestmentCashId } from '@/lib/domain/piggybank-helpers';
 import { simulateContributionPlan } from './simulator';
 import { evaluateAssetValuation } from './valuation';
 
