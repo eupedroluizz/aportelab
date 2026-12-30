@@ -371,7 +371,7 @@ export function evaluatePortfolio(
           }
           if (!fxRate) {
             const assetOrders = state.orders
-              .filter((o) => o.assetId === asset.id && o.fxRateToBrl)
+              .filter((o) => o.assetId === asset.id && o.fxRateToBrl && compareCivilDates(o.date, effectiveAsOfDate) <= 0)
               .sort((a, b) => compareCivilDates(a.date, b.date));
             const lastOrder = assetOrders[assetOrders.length - 1];
             if (lastOrder && D(lastOrder.fxRateToBrl!).gt(ZERO)) {
@@ -756,6 +756,8 @@ export function evaluatePortfolio(
     cashLedger: state.cashLedger,
     orders: state.orders,
     dividends: state.dividends,
+    assets: state.assets,
+    usdBrlRate: market?.macro?.usdBrl?.value ?? null,
     asOfDate: effectiveAsOfDate,
   });
 

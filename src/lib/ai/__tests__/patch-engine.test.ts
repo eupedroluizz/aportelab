@@ -933,4 +933,69 @@ describe('Action Patch engine', () => {
     expect(validDiv.isValid).toBe(true);
     expect(validDiv.validCount).toBe(1);
   });
+
+  it('F1: ADD_ORDER/ADD_DIVIDEND persistem currency/fxRateToBrl e creditam dividendo USD convertido em BRL', () => {
+    const state = createDemoPortfolioState();
+
+    // 1. ADD_ORDER em USD preserva currency/fxRateToBrl na Order persistida.
+    const usdOrder = applyPatch(
+      state,
+      buildPatch([
+        { op: 'ADD_ORDER', ticker: 'USADEMO', date: '2026-12-22', side: 'BUY', qty: '2', unitPrice: '100', fees: '0.50', isEstimatedPrice: false, fundedBy: 'NEW_CASH', currency: 'USD', fxRateToBrl: '5.50' },
+      ]),
+      evaluator,
+    );
+    expect(usdOrder.report.isValid).toBe(true);
+    const persistedUsdOrder = usdOrder.nextState.orders[usdOrder.nextState.orders.length - 1];
+    expect(persistedUsdOrder?.currency).toBe('USD');
+    expect(persistedUsdOrder?.fxRateToBrl).toBe('5.50');
+
+    // 2. ADD_ORDER em BRL sem currency/fxRateToBrl na operacao -> campos ficam indefinidos.
+    const brlOrder = applyPatch(
+      state,
+      buildPatch([
+        { op: 'ADD_ORDER', ticker: 'BANK4', date: '2026-12-22', side: 'BUY', qty: '10', unitPrice: '30', fees: '0', isEstimatedPrice: false, fundedBy: 'NEW_CASH' },
+      ]),
+      evaluator,
+    );
+    expect(brlOrder.report.isValid).toBe(true);
+    const persistedBrlOrder = brlOrder.nextState.orders[brlOrder.nextState.orders.length - 1];
+    expect(persistedBrlOrder?.currency).toBeUndefined();
+    expect(persistedBrlOrder?.fxRateToBrl).toBeUndefined();
+
+    // 3. ADD_DIVIDEND em USD preserva currency/fxRateToBrl e credita DIVIDEND_CREDIT
+    //    convertido: net 7.00 USD × 5.40 = R$ 37.80 (paridade com position.ts).
+    const usdDiv = applyPatch(
+      state,
+      buildPatch([
+        { op: 'ADD_DIVIDEND', ticker: 'USADEMO', payDate: '2026-12-22', type: 'DIVIDEND', grossAmount: '10', withholdingTax: '3', netAmount: '7', taxRate: '0.30', currency: 'USD', fxRateToBrl: '5.40' },
+      ]),
+      evaluator,
+    );
+    expect(usdDiv.report.isValid).toBe(true);
+    const persistedDividend = usdDiv.nextState.dividends[usdDiv.nextState.dividends.length - 1];
+    expect(persistedDividend?.currency).toBe('USD');
+    expect(persistedDividend?.fxRateToBrl).toBe('5.40');
+    const usdCredit = usdDiv.nextState.cashLedger.find(
+      (entry) => entry.dividendId === persistedDividend?.id,
+    );
+    expect(usdCredit?.amount).toBe('37.80');
+
+    // 4. ADD_DIVIDEND em BRL -> credit permanece 12.00 sem conversao nem currency/fx.
+    const brlDiv = applyPatch(
+      state,
+      buildPatch([
+        { op: 'ADD_DIVIDEND', ticker: 'FIIP11', payDate: '2026-12-22', type: 'FII_YIELD', grossAmount: '12', withholdingTax: '0', netAmount: '12', taxRate: '0' },
+      ]),
+      evaluator,
+    );
+    expect(brlDiv.report.isValid).toBe(true);
+    const persistedBrlDividend = brlDiv.nextState.dividends[brlDiv.nextState.dividends.length - 1];
+    expect(persistedBrlDividend?.currency).toBeUndefined();
+    expect(persistedBrlDividend?.fxRateToBrl).toBeUndefined();
+    const brlCredit = brlDiv.nextState.cashLedger.find(
+      (entry) => entry.dividendId === persistedBrlDividend?.id,
+    );
+    expect(brlCredit?.amount).toBe('12.00');
+  });
 });

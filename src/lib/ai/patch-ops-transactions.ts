@@ -239,6 +239,8 @@ export function applyAddOrder(
     isEstimatedPrice: operation.isEstimatedPrice,
     fundedBy: operation.fundedBy,
     sequence: draft.orders.length + 1,
+    ...(operation.currency !== undefined ? { currency: operation.currency } : {}),
+    ...(operation.fxRateToBrl !== undefined ? { fxRateToBrl: operation.fxRateToBrl } : {}),
     ...(operation.sessionId !== undefined ? { sessionId: operation.sessionId } : {}),
     ...(operation.note !== undefined ? { note: operation.note } : {}),
   };
@@ -382,6 +384,8 @@ export function applyAddDividend(
     withholdingTax: operation.withholdingTax,
     netAmount: operation.netAmount,
     taxRate: operation.taxRate,
+    ...(operation.currency !== undefined ? { currency: operation.currency } : {}),
+    ...(operation.fxRateToBrl !== undefined ? { fxRateToBrl: operation.fxRateToBrl } : {}),
     ...(operation.exDate !== undefined ? { exDate: operation.exDate } : {}),
     ...(operation.qtyAtExDate !== undefined ? { qtyAtExDate: operation.qtyAtExDate } : {}),
     ...(operation.perUnitGross !== undefined ? { perUnitGross: operation.perUnitGross } : {}),
@@ -390,11 +394,12 @@ export function applyAddDividend(
   draft.dividends.push(dividend);
 
   if (net.gt(0)) {
+    const creditBrl = opUsd ? net.times(D(operation.fxRateToBrl!)) : net;
     draft.cashLedger.push({
       id: newId('cash'),
       date: operation.payDate,
       type: 'DIVIDEND_CREDIT',
-      amount: asDecimalString(net.toFixed(2)),
+      amount: asDecimalString(creditBrl.toFixed(2)),
       dividendId: dividend.id,
     });
   }

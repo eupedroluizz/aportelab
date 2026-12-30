@@ -300,7 +300,7 @@ function resolveFxRateToBrl(params: {
   date: CivilDate;
   state: PortfolioState;
 }): Decimal | null {
-  const { asset, market, quote, date: _date, state } = params;
+  const { asset, market, quote, date, state } = params;
   const isUsdAsset =
     asset.currency === 'USD' || (quote?.currency ?? '') === 'USD';
   if (!isUsdAsset) return ONE;
@@ -315,7 +315,7 @@ function resolveFxRateToBrl(params: {
   }
   if (!fxRate) {
     const assetOrders = state.orders
-      .filter((o) => o.assetId === asset.id && o.fxRateToBrl)
+      .filter((o) => o.assetId === asset.id && o.fxRateToBrl && compareCivilDates(o.date, date) <= 0)
       .sort((a, b) => compareCivilDates(a.date, b.date));
     const lastOrder = assetOrders[assetOrders.length - 1];
     if (lastOrder && D(lastOrder.fxRateToBrl!).gt(ZERO)) {

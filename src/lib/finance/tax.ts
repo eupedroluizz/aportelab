@@ -618,6 +618,12 @@ export function computeMonthlyTaxSummaries(
           }
           break;
         }
+        case 'COME_COTAS':
+          if (qty.gt(ZERO)) {
+            qty = qty.times(factor);
+            averagePrice = qty.gt(ZERO) ? fiscalCostBasis.div(qty) : ZERO;
+          }
+          break;
       }
     };
 
@@ -709,7 +715,7 @@ export function computeMonthlyTaxSummaries(
           const swingNetProceeds = swingGross.minus(
             excessSellQty.times(sellFeePerUnit),
           );
-          const costOut = excessSellQty.equals(qty)
+          const costOut = excessSellQty.gte(qty)
             ? fiscalCostBasis
             : excessSellQty.times(averagePrice);
           const swingGain = swingNetProceeds.minus(costOut);
@@ -744,7 +750,7 @@ export function computeMonthlyTaxSummaries(
           const fxRate = resolvePositiveFxRate(s.currency === 'USD' || asset.currency === 'USD', s.fxRateToBrl);
           const gross = usdToBrl(q.times(D(s.unitPrice)), fxRate);
           const netProceeds = gross.minus(usdToBrl(D(s.fees), fxRate));
-          const costOut = q.equals(qty) ? fiscalCostBasis : q.times(averagePrice);
+          const costOut = q.gte(qty) ? fiscalCostBasis : q.times(averagePrice);
           const gain = netProceeds.minus(costOut);
 
           const assetConfig = assetById.get(s.assetId as AssetId);
@@ -892,16 +898,20 @@ export function computeBensEDireitos(
       if (item.kind === 'ACTION') {
         const action = item.action;
         if (qty.lte(ZERO)) continue;
-        if (action.type === 'SPLIT' || action.type === 'REVERSE_SPLIT' || action.type === 'COME_COTAS') {
+        if (action.type === 'SPLIT' || action.type === 'COME_COTAS') {
           qty = qty.times(D(action.factor));
+        } else if (action.type === 'REVERSE_SPLIT') {
+          const qTeor = qty.times(D(action.factor));
+          const qNew = qTeor.floor();
+          fiscalCostBasisBrl = qNew.isZero() ? ZERO : fiscalCostBasisBrl.minus(fiscalCostBasisBrl.times(qTeor.minus(qNew).div(qTeor)));
+          qty = qNew;
+        } else if (action.type === 'TICKER_CHANGE') {
+          const f = D(action.factor);
+          if (!f.equals(ONE)) qty = qty.times(f);
         } else if (action.type === 'BONUS') {
-          const bonusQty = qty.times(D(action.factor));
+          const bonusQty = qty.times(D(action.factor)).floor();
           qty = qty.plus(bonusQty);
-          if (action.attributedUnitCost) {
-            fiscalCostBasisBrl = fiscalCostBasisBrl.plus(
-              bonusQty.times(D(action.attributedUnitCost)),
-            );
-          }
+          if (action.attributedUnitCost) fiscalCostBasisBrl = fiscalCostBasisBrl.plus(bonusQty.times(D(action.attributedUnitCost)));
         } else if (action.type === 'AMORTIZATION') {
           const amortCash = action.cashAmount
             ? D(action.cashAmount)
@@ -917,7 +927,7 @@ export function computeBensEDireitos(
       const q = D(o.qty);
       const unitPrice = D(o.unitPrice);
       const fees = D(o.fees);
-      const fxRate = resolvePositiveFxRate(o.currency === 'USD', o.fxRateToBrl);
+      const fxRate = resolvePositiveFxRate(o.currency === 'USD' || asset.currency === 'USD', o.fxRateToBrl);
       const costInBrl = usdToBrl(q.times(unitPrice).plus(fees), fxRate);
 
       if (o.side === 'BUY' || o.side === 'SUBSCRIPTION') {
@@ -1006,7 +1016,7 @@ function buildBensEDireitosDiscriminationText(input: DiscriminationTextInput): s
   lines.push(`CNPJ: ${cnpj ?? 'Não aplicável'}`);
   lines.push(
     `Quantidade: ${
-      assetClass === 'CRYPTO' ? toDecimalString(qty, 8) : toDecimalString(qty, 4)
+      assetClass === 'CRYPTO' ? toDecimalString(qty, 8) : toDecimalString(qty, 2)
     }`,
   );
   lines.push(`Preço médio de aquisição: ${toDecimalString(averagePrice, 2)}`);
