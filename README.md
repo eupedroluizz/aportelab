@@ -7,7 +7,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-22%20LTS-339933.svg)](https://nodejs.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16%20App%20Router-000000.svg)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-%E2%89%A590%25%20finance-6E9F18.svg)](./vitest.config.ts)
+[![Vitest](https://img.shields.io/badge/Vitest-%E2%89%A590%25%20finance-6E9F18.svg)](./vitest.config.mts)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E%2012%20specs-2EAD33.svg)](./playwright.config.ts)
 
 **AporteLab** é uma aplicação web **open-source (MIT)**, ***Local-First*** e ***AI-Agent Native*** para acompanhamento patrimonial, metas de aporte e comparação de critérios matemáticos de *valuation* no mercado brasileiro (B3) — projetada para operar com **custo de infraestrutura R$ 0/mês** na Vercel Hobby.
@@ -192,8 +192,8 @@ npm run typecheck          # TypeScript strict (tsc --noEmit)
 npm run lint               # ESLint + jsx-a11y (inclui limites de domínio financeiro)
 npm run test               # Vitest (domínio, finanças, storage, IA, mercado, UI)
 npm run test:coverage      # Cobertura >= 90% em src/lib/finance/**
-npm run test --project mcp  # Testes do servidor MCP (packages/aportelab-mcp)
-npm run test:coverage      # Testes Python unittest (scripts/__tests__)
+(cd packages/aportelab-mcp && npm test)              # Testes do servidor MCP (packages/aportelab-mcp)
+python3 -m unittest discover -s scripts/__tests__     # Testes Python unittest (scripts/__tests__)
 npm run e2e                # 12 specs Playwright E2E (desktop + mobile) com APIs mockadas
 npm run schemas:generate   # Regenera public/schemas/*.json via Zod v4 z.toJSONSchema()
 npm run build              # Build de produção Next.js 16

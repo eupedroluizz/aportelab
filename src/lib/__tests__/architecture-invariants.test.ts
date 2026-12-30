@@ -75,8 +75,10 @@ function isExemptLongLine(line: string): boolean {
   ) {
     return true;
   }
+  if (trimmed.includes('className=')) {
+    return !trimmed.includes(';') && !trimmed.includes('=>');
+  }
   return (
-    trimmed.includes('className=') ||
     trimmed.includes('d="') ||
     trimmed.includes('viewBox=') ||
     /^export\s+const\s+PROMPT_|^const\s+PROMPT_/.test(trimmed)
@@ -260,7 +262,7 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
 
     for (const file of componentFiles) {
       const content = readFileSync(file, 'utf-8');
-      if (content.includes('sensitive={false}')) {
+      if (/\bsensitive\s*=\s*\{\s*false\s*\}/.test(content)) {
         const rel = path.relative(ROOT, file).split(path.sep).join('/');
         if (!SENSITIVE_FALSE_ALLOWLIST.has(rel)) {
           offenders.push(rel);
@@ -308,5 +310,43 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
       compactedLines,
       `Artificially compacted lines (> ${MAX_MODULARIZED_LINE_LENGTH} chars) in modularized files: ${compactedLines.join('; ')}`,
     ).toEqual([]);
+  });
+
+  it('10. documentation relative links resolve to existing files in the repository', () => {
+    const docFiles = [
+      path.join(ROOT, 'README.md'),
+      path.join(ROOT, 'CONTRIBUTING.md'),
+      path.join(ROOT, 'packages/aportelab-mcp/README.md'),
+      ...walkFiles(path.join(ROOT, 'docs/adr'), ['.md']),
+    ].filter((file) => existsSync(file));
+
+    const linkRegex = /\[[^\]]+\]\(([^)]+)\)/g;
+    const broken: string[] = [];
+
+    for (const file of docFiles) {
+      const content = readFileSync(file, 'utf-8');
+      const dir = path.dirname(file);
+      const relDoc = path.relative(ROOT, file).split(path.sep).join('/');
+      for (const match of content.matchAll(linkRegex)) {
+        const rawTarget = (match[1] ?? '').trim();
+        if (
+          !rawTarget ||
+          rawTarget.startsWith('http://') ||
+          rawTarget.startsWith('https://') ||
+          rawTarget.startsWith('mailto:') ||
+          rawTarget.startsWith('#')
+        ) {
+          continue;
+        }
+        const targetPath = rawTarget.split('#')[0]?.split('?')[0] ?? '';
+        if (!targetPath) continue;
+        const resolved = path.resolve(dir, targetPath);
+        if (!existsSync(resolved)) {
+          broken.push(`${relDoc} -> ${rawTarget}`);
+        }
+      }
+    }
+
+    expect(broken, `Broken relative Markdown links: ${broken.join('; ')}`).toEqual([]);
   });
 });

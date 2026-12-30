@@ -15,7 +15,7 @@ npm run check:invariants   # guardrails arquitetônicos de Camada 0 (< 2s)
 npm run typecheck        # tsc --noEmit (TypeScript strict + noUncheckedIndexedAccess)
 npm run lint             # eslint . (inclui eslint-plugin-jsx-a11y)
 npm run test             # vitest (unidade: domínio, finanças, storage, IA, mercado, UI)
-npm run test --project mcp   # testes do servidor MCP (packages/aportelab-mcp)
+(cd packages/aportelab-mcp && npm test)   # testes do servidor MCP (packages/aportelab-mcp)
 npm run test:coverage    # vitest run --coverage (>= 90% obrigatório em src/lib/finance/**)
 cd scripts && python -m unittest discover -s __tests__  # testes Python unittest (scripts/__tests__)
 npm run e2e              # playwright test (12 specs E2E com /api/market/* mockado)
@@ -59,7 +59,7 @@ Qualquer alteração nesses arquivos deve:
 
 - **Zero `float64` em moeda:** todo cálculo em `src/lib/finance/**` deve usar `decimal.js` (`D(...)`, precisão `20`, `ROUND_HALF_UP`). Nunca use `number` nativo para preços, quantidades, custos, taxas ou impostos.
 - **Datas Civis (`CivilDate`):** use strings `"YYYY-MM-DD"` e os helpers de `src/lib/finance/decimal.ts` (imunes a deslocamento UTC). Jamais use `new Date("YYYY-MM-DD")` para agrupar dias ou meses.
-- **Cobertura mínima:** o CI exige **>= 90%** de `lines`, `functions`, `branches` e `statements` em `src/lib/finance/**` (configurado em `vitest.config.ts`). Novas fórmulas devem incluir casos de borda e, quando aplicável, propriedades com `fast-check`.
+- **Cobertura mínima:** o CI exige **>= 90%** de `lines`, `functions`, `branches` e `statements` em `src/lib/finance/**` (configurado em `vitest.config.mts`). Novas fórmulas devem incluir casos de borda e, quando aplicável, propriedades com `fast-check`.
 - **Invariantes obrigatórias:** preservar vigência de JCP (`15%` até `2025-12-31`, `17,5%` a partir de `2026-01-01` — LC nº 224/2025), guarda dupla de Graham (`lpa <= 0 || vpa <= 0`), guarda de P/VP (`vp <= 0`), ausência de `Infinity`/`NaN` no Magic Number e invariante anti-duplicação do Desafio (`sum(casas) <= newCashInjected`).
 
 ---

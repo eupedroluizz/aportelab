@@ -28,7 +28,11 @@ import {
 } from '@/components/shared/Skeletons';
 import { Progress } from '@/components/ui/progress';
 import type { HomeGoalDisplay, UiPreferences } from '@/lib/domain/types';
-import { evaluatePiggyBanks, getTodayCivilDateSaoPaulo } from '@/lib/finance';
+import {
+  D,
+  evaluatePiggyBanks,
+  getTodayCivilDateSaoPaulo,
+} from '@/lib/finance';
 import { PositionsTable } from './PositionsTable';
 import {
   HomePatrimonialSection,
@@ -130,11 +134,14 @@ export function HomeDashboard() {
   const piggyBanksEval = React.useMemo(() => {
     if (!state) return null;
     try {
-      return evaluatePiggyBanks(state, getTodayCivilDateSaoPaulo());
+      return evaluatePiggyBanks(
+        state,
+        evaluation?.asOfDate ?? getTodayCivilDateSaoPaulo(),
+      );
     } catch {
       return null;
     }
-  }, [state]);
+  }, [state, evaluation]);
 
   if (portfolio.isLoading) {
     return (
@@ -209,26 +216,26 @@ export function HomeDashboard() {
     toOptionalChartNumber(summary.overallGoalProgressPct) ?? 0,
   );
 
-  // Patrimonial breakdown data (always in BRL)
-  const assetsTotalBrl = toOptionalChartNumber(summary.totalMarketValue) ?? 0;
-  const caixinhaAporteBrl = piggyBanksEval
-    ? Math.max(
-        0,
-        Number(piggyBanksEval.totalInvestmentCashBalanceDecimalString) || 0,
-      )
-    : Math.max(0, toOptionalChartNumber(summary.cashBalance) ?? 0);
-  const personalBalanceBrl = piggyBanksEval
-    ? Math.max(0, Number(piggyBanksEval.totalPersonalBalanceDecimalString) || 0)
-    : 0;
-  const unallocatedYieldBrl = piggyBanksEval
-    ? Math.max(
-        0,
-        Number(piggyBanksEval.totalUnallocatedPoolYieldDecimalString) || 0,
-      )
-    : 0;
-  const cofrinhosPessoaisBrl = personalBalanceBrl + unallocatedYieldBrl;
-  const piggyBanksTotalBrl = caixinhaAporteBrl + cofrinhosPessoaisBrl;
-  const consolidatedTotalBrl = assetsTotalBrl + piggyBanksTotalBrl;
+  // Patrimonial breakdown data (always in BRL, summed with Decimal.js)
+  const assetsTotalDec = D(summary.totalMarketValue);
+  const caixinhaAporteDec = piggyBanksEval
+    ? D(piggyBanksEval.totalInvestmentCashBalanceDecimalString)
+    : D(summary.cashBalance);
+  const personalBalanceDec = piggyBanksEval
+    ? D(piggyBanksEval.totalPersonalBalanceDecimalString)
+    : D(0);
+  const unallocatedYieldDec = piggyBanksEval
+    ? D(piggyBanksEval.totalUnallocatedPoolYieldDecimalString)
+    : D(0);
+  const cofrinhosPessoaisDec = personalBalanceDec.plus(unallocatedYieldDec);
+  const piggyBanksTotalDec = caixinhaAporteDec.plus(cofrinhosPessoaisDec);
+  const consolidatedTotalDec = assetsTotalDec.plus(piggyBanksTotalDec);
+
+  const assetsTotalBrl = Number(assetsTotalDec.toFixed(2));
+  const caixinhaAporteBrl = Number(caixinhaAporteDec.toFixed(2));
+  const cofrinhosPessoaisBrl = Number(cofrinhosPessoaisDec.toFixed(2));
+  const piggyBanksTotalBrl = Number(piggyBanksTotalDec.toFixed(2));
+  const consolidatedTotalBrl = Number(consolidatedTotalDec.toFixed(2));
 
   return (
     <div data-testid="home-dashboard" className="space-y-5">

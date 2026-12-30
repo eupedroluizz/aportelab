@@ -484,7 +484,73 @@ describe('AI Context Pack', () => {
         expect(parsed.portfolio.netExternalCashFlow).toBeUndefined();
         expect(parsed.portfolio.totalNetDividends).toBeUndefined();
       }
+      const mdPack = generateContextPack(state, {
+        format: 'markdown',
+        privacyMode,
+        market,
+        evaluation,
+        asOfDate: '2026-12-28',
+      });
+      if (privacyMode === 'full') {
+        // Fractional crypto qty must NOT be truncated to '0' in Markdown either
+        expect(mdPack.content).toContain('| BTC | CRYPTO | portfolio | 0.0025 |');
+        expect(mdPack.content).toContain('| VOO | INTERNATIONAL | portfolio | 20 |');
+      } else {
+        expect(mdPack.content).not.toContain('0.0025');
+        expect(mdPack.content).not.toContain('R$');
+      }
     }
+  });
+
+  it('excludes DISBANDED custody pools from globalConsolidatedEquity', () => {
+    const state = createDemoPortfolioState();
+    const firstPool = state.custodyPools[0];
+    expect(firstPool).toBeDefined();
+
+    const disbandedState: PortfolioState = {
+      ...state,
+      piggyBanks: state.piggyBanks.map((pb) =>
+        pb.custodyPoolId === firstPool!.id ? { ...pb, custodyPoolId: undefined } : pb,
+      ),
+      custodyPools: state.custodyPools.map((pool) =>
+        pool.id === firstPool!.id
+          ? { ...pool, status: 'DISBANDED', lastReportedRealBalance: td('9999.00') }
+          : pool,
+      ),
+    };
+
+    const packWithHighDisbanded = generateContextPack(disbandedState, {
+      format: 'json',
+      privacyMode: 'full',
+      packScope: 'full',
+      market,
+      asOfDate: '2026-12-28',
+    });
+    const disbandedZeroState: PortfolioState = {
+      ...disbandedState,
+      custodyPools: disbandedState.custodyPools.map((pool) =>
+        pool.id === firstPool!.id
+          ? { ...pool, lastReportedRealBalance: td('0.00') }
+          : pool,
+      ),
+    };
+    const packWithZeroDisbanded = generateContextPack(disbandedZeroState, {
+      format: 'json',
+      privacyMode: 'full',
+      packScope: 'full',
+      market,
+      asOfDate: '2026-12-28',
+    });
+
+    const parsedHigh = JSON.parse(packWithHighDisbanded.content) as {
+      portfolio: { globalConsolidatedEquity: string };
+    };
+    const parsedZero = JSON.parse(packWithZeroDisbanded.content) as {
+      portfolio: { globalConsolidatedEquity: string };
+    };
+    expect(parsedHigh.portfolio.globalConsolidatedEquity).toBe(
+      parsedZero.portfolio.globalConsolidatedEquity,
+    );
   });
 
   it('wraps pb.id, pb.custodyPoolId, and pool.id in <user_data_untrusted> in Markdown', () => {

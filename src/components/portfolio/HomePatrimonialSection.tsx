@@ -83,7 +83,9 @@ export function HomePatrimonialSection({
       amount,
       pct: assetsTotalBrl > 0 ? (amount / assetsTotalBrl) * 100 : 0,
     }))
-    .sort((a, b) => b.amount - a.amount);
+    .sort((a, b) =>
+      zenMode ? a.label.localeCompare(b.label, 'pt-BR') : b.amount - a.amount,
+    );
 
   const activePiggyBanksBreakdown = (piggyBanksEval?.activePiggyBanks ?? [])
     .map((pb) => {
@@ -97,7 +99,9 @@ export function HomePatrimonialSection({
       };
     })
     .filter((pb) => pb.amount > 0)
-    .sort((a, b) => b.amount - a.amount);
+    .sort((a, b) =>
+      zenMode ? a.name.localeCompare(b.name, 'pt-BR') : b.amount - a.amount,
+    );
 
   return (
     <section

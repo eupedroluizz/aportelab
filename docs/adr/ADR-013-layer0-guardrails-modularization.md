@@ -30,25 +30,27 @@ Executado em `< 2s` via `vitest run src/lib/__tests__/architecture-invariants.te
 
 ### 2. Orçamento de Linhas (<= 600) e Anti-Compactação (<= 260 chars)
 
-Cada arquivo da Camada 0 deve respeitar:
+O teste arquitetural em `src/lib/__tests__/architecture-invariants.test.ts` (invariante #9) impõe dois guardrails sobre `src/components/**` e `src/lib/**` (excluindo testes e `demo-fixtures.ts`):
 
-- **Orçamento de linhas:** no máximo **600 linhas** por arquivo-fonte (excluindo comentários de bloco de licença e imports). Arquivos que ultrapassam esse limite são candidatos a modularização incremental (ver seção 4).
-- **Anti-compactação:** nenhuma linha de código-fonte (excluindo imports e declarações de tipo) deve exceder **260 caracteres**. Linhas longas são sinalizadas como dívida de revisão e devem ser quebradas em expressões nomeadas intermediárias.
+- **Orçamento de linhas:** no máximo **600 linhas brutas** (`MAX_MODULE_LINES = 600`) por arquivo-fonte. Arquivos legados ainda não refatorados possuem teto congelado explícito em `LEGACY_LINE_BUDGETS` (não podem crescer e são removidos do mapa assim que modularizados).
+- **Anti-compactação:** em arquivos fora de `LEGACY_LINE_BUDGETS`, nenhuma linha pode exceder **260 caracteres** (`MAX_MODULARIZED_LINE_LENGTH = 260`), isentando apenas strings literais, comentários, `d="..."`, `viewBox=...`, prompts `PROMPT_*` e atributos `className=` sem `;` ou `=>` encadeados. Isso impede compactação artificial de múltiplas instruções na mesma linha para burlar o teto de 600 linhas.
 
-Esses orçamentos são verificados por `check:invariants` e por lint de domínio financeiro, garantindo que o código permaneça revisável por humanos e por agentes de IA.
+Esses guardrails rodam fail-fast no CI (`Stage 1`) via `npm run check:invariants` (< 2s), mantendo o código legível tanto para humanos quanto para agentes de IA.
 
 ### 3. Isolamento ESLint em `src/lib/finance/**`
 
-O motor financeiro é isolado por regra de ESLint (`eslint-plugin-import` + regras customizadas de domínio):
+O motor financeiro é isolado por regras nativas do ESLint em `eslint.config.mjs` (`no-restricted-imports` e `no-restricted-syntax`, sem depender de `eslint-plugin-import`):
 
-- Zero imports de `react`, `dexie`, `next` ou qualquer camada de UI/Next.js dentro de `src/lib/finance/**`.
+- Zero imports de `react`, `dexie`, `next/*`, `@/lib/storage`, `@/lib/ai`, `@/lib/import` ou caminhos relativos equivalentes (`../storage/**`, `../ai/**`, `../import/**`) dentro de `src/lib/finance/**`.
+- Zero `new Date(arg)` com argumentos em `src/lib/finance/**` (risco de deslocamento UTC) — apenas strings `"YYYY-MM-DD"` e helpers `CivilDate` de `src/lib/finance/decimal.ts`.
 - Zero uso de `number` nativo para preços, quantidades, custos, taxas ou impostos — somente `decimal.js` (`D(...)`, precisão `20`, `ROUND_HALF_UP`).
-- Zero `new Date(arg)` — apenas strings `"YYYY-MM-DD"` e helpers `CivilDate` de `src/lib/finance/decimal.ts`.
-- Regras de negócio fiscais (JCP 17.5%, Graham duplo-negativo, guarda P/VP, Magic Number sem `Infinity`/`NaN`) cobertas por testes com cobertura `>= 90%` (gate CI em `vitest.config.ts`).
+- Cobertura mínima `>= 90%` em `src/lib/finance/**` (gate CI configurado em `vitest.config.mts` com `import.meta.dirname`).
 
-### 4. `SENSITIVE_FALSE_ALLOWLIST` por Caminho Relativo
+### 4. `SENSITIVE_FALSE_ALLOWLIST` por Caminho Relativo (Proteção Zen Mode)
 
-Detecção automática de caminhos/segredos sensíveis usa uma allowlist de caminhos **relativos** (ex.: `docs/adr/`, `.agents/rules/`, `CONTRIBUTING.md`) que podem conter menções documentadas a exemplos. Qualquer correspondência fora dessa allowlist (caminho absoluto de máquina, caminho do Windows, token real, segredo) falha o build/CI. Caminhos relativos nunca são tratados como locais de máquina reais.
+Para impedir vazamentos silenciosos do Modo Zen em componentes UI, a invariante #8 (`architecture-invariants.test.ts`) proíbe o uso de `sensitive={false}` em `<MoneyValue />` ou `<ZenInput />` em toda `src/components/**`, **exceto** nos arquivos estritamente públicos/estruturais listados por caminho relativo completo (`src/components/...`) em `SENSITIVE_FALSE_ALLOWLIST` (ex.: `TickerBar.tsx`, `MacroPanel.tsx`, `ValuationCriteriaTable.tsx`). Qualquer uso fora dessa allowlist falha o CI imediatamente.
+
+Além disso, a invariante #10 valida automaticamente que todos os links relativos em `README.md`, `CONTRIBUTING.md`, `packages/aportelab-mcp/README.md` e `docs/adr/*.md` apontam para arquivos existentes no repositório.
 
 ### 5. Modularização Incremental
 

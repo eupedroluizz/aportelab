@@ -1,4 +1,4 @@
-# `@aportelab/mcp` — Local stdio MCP Server
+# `aportelab-mcp` — Local stdio MCP Server
 
 Read-only Model Context Protocol (MCP) server for AporteLab, exposed via **stdio only** (JSON-RPC 2.0). It evaluates a local AporteLab backup JSON file without ever mutating disk or IndexedDB, reusing the pure `src/lib/finance/` engine and `src/lib/ai/patch-engine.ts`.
 
@@ -39,7 +39,7 @@ Add to your Claude Desktop config (`claude_desktop_config.json`):
 }
 ```
 
-- `--file <backup.json>` (required): loads an exported AporteLab backup JSON (v1/v2/v3/v4 accepted).
+- `--file <backup.json>` (required unless `--demo` or `APORTELAB_BACKUP_FILE` is set): loads an exported AporteLab backup JSON (v1/v2/v3/v4 accepted).
 - `--market <snapshot.json>`: optional offline `MarketContext` with a `quotes` record for evaluation/simulation with zero network calls.
 - `--zen`: enables Zen Mode — omits all absolute `R$`/`US$` values and owned quantities, returning only relative percentages/counts.
 - `--demo`: runs against the bundled offline demo fixtures (no `--file` needed).
@@ -83,4 +83,4 @@ node packages/aportelab-mcp/dist/cli.js --file carteira.aportelab.json --market 
 - **3 Tools:** `evaluate_portfolio`, `simulate_rebalance`, `propose_action_patch`.
 - **Zen Mode:** monotonic across `CRYPTO`/`INTERNATIONAL` — `--zen` / `APORTELAB_ZEN_MODE=1` / per-tool `zenMode` redacts both `R$` and `US$`.
 
-See [`ADR-009`](../docs/adr/ADR-009-mcp-local-stdio.md) and [`ADR-013`](../docs/adr/ADR-013-layer0-guardrails-modularization.md).
+See [`ADR-009`](../../docs/adr/ADR-009-mcp-local-stdio.md) and [`ADR-013`](../../docs/adr/ADR-013-layer0-guardrails-modularization.md).

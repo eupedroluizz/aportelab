@@ -11,7 +11,6 @@
  */
 
 import Decimal from 'decimal.js';
-import { DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID } from '@/lib/domain/constants';
 import {
   asCivilDate,
   type AssetClass,
@@ -30,8 +29,10 @@ import type {
   PortfolioEvaluation,
   PositionSnapshot,
 } from '@/lib/finance/contracts';
+import { isValidCivilDate } from '@/lib/finance/decimal';
 import { portfolioEvaluator } from '@/lib/finance/evaluator';
 import { auditMonthlyPlan } from '@/lib/finance/monthly-planner';
+import { computePiggyBankBalance as computeFinancePiggyBankBalance } from '@/lib/finance/piggybanks';
 import { evaluateFullTaxReport } from '@/lib/finance/tax';
 import type { MarketContext, MarketQuote } from '@/lib/market/contracts';
 
@@ -278,9 +279,9 @@ function buildPackModel(
   asOfDateStr: string,
 ): PackModel {
   const warnings: string[] = [];
-  const resolvedCivilDate = asCivilDate(
-    /^\d{4}-\d{2}-\d{2}$/.test(asOfDateStr) ? asOfDateStr : '2026-12-31',
-  );
+  const resolvedCivilDate = isValidCivilDate(asOfDateStr)
+    ? asOfDateStr
+    : asCivilDate('2026-12-31');
   const resolvedEvaluation =
     evaluation ?? portfolioEvaluator.evaluate(state, market, resolvedCivilDate);
   const summary = resolvedEvaluation.summary;
@@ -296,10 +297,8 @@ function buildPackModel(
   const cashBalance = summary.cashBalance;
   const totalMarketValue = summary.totalMarketValue;
   const totalEquity = summary.totalEquity;
-  const totalTargetWeightPct = sumDecimals(
-    portfolioAssets.map((asset) => asset.targetWeightPct),
-  ).toFixed(2);
-  const targetWeightWarning = !new Decimal(totalTargetWeightPct).equals(100);
+  const totalTargetWeightPct = summary.totalTargetWeightPct;
+  const targetWeightWarning = summary.targetWeightWarning;
 
   if (packScope !== 'piggy_banks_only') {
     if (targetWeightWarning) {
@@ -333,22 +332,18 @@ function buildPackModel(
       challengeCellIds: [...session.challengeCellIds],
     }));
 
-  const completed = state.challenge.cells.filter((cell) => cell.status === 'COMPLETED');
-  const total = state.challenge.cells.length;
   const challenge: ChallengeView = {
     enabled: state.challenge.enabled,
     preset: state.challenge.preset,
     cycleNumber: state.challenge.cycleNumber,
     enforceFloorRule: state.challenge.enforceFloorRule,
-    completedCount: completed.length,
-    totalCount: total,
-    progressPct: total > 0 ? new Decimal(completed.length).div(total).times(100).toFixed(2) : '0.00',
+    completedCount: resolvedEvaluation.challenge.completedCount,
+    totalCount: resolvedEvaluation.challenge.totalCount,
+    progressPct: resolvedEvaluation.challenge.progressPct,
     openCellIds: state.challenge.cells
       .filter((cell) => cell.status === 'OPEN')
       .map((cell) => cell.id),
-    completedNominalTotal: sumDecimals(
-      completed.map((cell) => cell.actualAmount ?? cell.nominalValue),
-    ).toFixed(2),
+    completedNominalTotal: resolvedEvaluation.challenge.completedNominalTotal,
   };
 
   const full = privacyMode === 'full';
@@ -399,7 +394,7 @@ function buildPackModel(
   let totalInvestmentCashDecimal = new Decimal(0);
 
   const piggyBanks: PiggyBankView[] = state.piggyBanks.map((pb) => {
-    const balance = computePiggyBankBalance(state, pb);
+    const balance = computeFinancePiggyBankBalance(state, pb.id, resolvedCivilDate);
     piggyBankBalances.set(pb.id, balance);
     if (!pb.archived) {
       if (pb.scope === 'PERSONAL_GOAL') {
@@ -487,13 +482,15 @@ function buildPackModel(
       note: entry.note ?? null,
     }));
 
-  // Include unallocatedYield from custody pools in consolidated equity
+  // Include unallocatedYield only from ACTIVE custody pools in consolidated equity
   const totalUnallocatedYield = full
     ? new Decimal(
-        custodyPools.reduce(
-          (acc, pool) => acc.plus(pool.unallocatedYield ? new Decimal(pool.unallocatedYield) : new Decimal(0)),
-          new Decimal(0),
-        ),
+        custodyPools
+          .filter((pool) => pool.status === 'ACTIVE')
+          .reduce(
+            (acc, pool) => acc.plus(pool.unallocatedYield ? new Decimal(pool.unallocatedYield) : new Decimal(0)),
+            new Decimal(0),
+          ),
       ).toFixed(2)
     : '0';
   const globalConsolidatedEquity = full
@@ -659,8 +656,9 @@ function buildMarkdownPack(
       lines.push('| Ticker | Class | Status | Qty | Avg price | Price | Market value | Weight % | Target % | Δ p.p. | P/VP | Margin to ceiling % | Goal progress % |');
       lines.push('| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
       for (const asset of model.positions) {
+        const formattedQty = formatQtyMarkdown(asset.qty);
         lines.push(
-          `| ${asset.ticker} | ${asset.assetClass} | ${asset.status} | ${num(asset.qty)} | ${brl(asset.averagePrice)} | ${brl(asset.currentPrice)} | ${brl(asset.marketValue)} | ${pct(asset.currentWeightPct)} | ${pct(asset.targetWeightPct)} | ${signedPct(asset.weightDeviationPp)} | ${num(asset.pvp, 2)} | ${pct(asset.marginToCeilingPct)} | ${pct(asset.goalProgressPct)} |`,
+          `| ${asset.ticker} | ${asset.assetClass} | ${asset.status} | ${formattedQty} | ${brl(asset.averagePrice)} | ${brl(asset.currentPrice)} | ${brl(asset.marketValue)} | ${pct(asset.currentWeightPct)} | ${pct(asset.targetWeightPct)} | ${signedPct(asset.weightDeviationPp)} | ${num(asset.pvp, 2)} | ${pct(asset.marginToCeilingPct)} | ${pct(asset.goalProgressPct)} |`,
         );
       }
     } else {
@@ -1199,48 +1197,6 @@ function buildJsonPack(
   return JSON.stringify(pack, null, 2);
 }
 
-function computePiggyBankBalance(state: PortfolioState, pb: PiggyBank): Decimal {
-  if (pb.scope === 'INVESTMENT_CASH') {
-    let balance = new Decimal(0);
-    for (const entry of state.cashLedger) {
-      const entryPbId = entry.piggyBankId ?? DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID;
-      if (entryPbId !== pb.id) continue;
-      const amount = new Decimal(entry.amount);
-      switch (entry.type) {
-        case 'DEPOSIT':
-        case 'DIVIDEND_CREDIT':
-        case 'SELL_CREDIT':
-          balance = balance.plus(amount);
-          break;
-        case 'BUY_DEBIT':
-        case 'WITHDRAWAL':
-          balance = balance.minus(amount);
-          break;
-      }
-    }
-    return balance;
-  }
-
-  let balance = new Decimal(0);
-  for (const entry of state.piggyBankEntries) {
-    if (entry.piggyBankId !== pb.id) continue;
-    const amount = new Decimal(entry.amount);
-    switch (entry.type) {
-      case 'DEPOSIT':
-      case 'TRANSFER_IN':
-      case 'YIELD_CREDIT':
-      case 'REIMBURSEMENT':
-        balance = balance.plus(amount);
-        break;
-      case 'WITHDRAWAL':
-      case 'TRANSFER_OUT':
-        balance = balance.minus(amount);
-        break;
-    }
-  }
-  return balance;
-}
-
 function buildPatchExample(privacyMode: ContextPackPrivacyMode): Record<string, unknown> {
   if (privacyMode === 'relative_only') {
     // Zen Mode example intentionally carries no quantities or monetary values.
@@ -1304,10 +1260,6 @@ function computeMarginToCeiling(asset: AssetConfig, currentPrice: string | null)
     .toFixed(2);
 }
 
-function sumDecimals(values: readonly string[]): Decimal {
-  return values.reduce((total, value) => total.plus(value), new Decimal(0));
-}
-
 function brl(value: string | null): string {
   if (value === null) return '—';
   return `R$ ${new Decimal(value).toFixed(2)}`;
@@ -1316,6 +1268,12 @@ function brl(value: string | null): string {
 function num(value: string | null, digits = 0): string {
   if (value === null) return '—';
   return new Decimal(value).toFixed(digits);
+}
+
+function formatQtyMarkdown(value: string | null): string {
+  if (value === null) return '—';
+  const dec = new Decimal(value);
+  return dec.isInteger() ? dec.toFixed(0) : dec.toDecimalPlaces(8).toFixed();
 }
 
 function pct(value: string | null): string {
