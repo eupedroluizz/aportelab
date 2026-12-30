@@ -675,4 +675,52 @@ describe('F4: FIFO por lote (avos) — IR regressivo por data de aquisição', (
     // Comportamento legado: alíquota única sobre holdingDays da posição inteira.
     expect(r.estimatedIrAmount).toBe('32.25');
   });
+
+  it('FIFO cobre LCI isenta, fees no lote, lote no mesmo dia (bd=0) e resgate total de lote', () => {
+    // 1. LCI isenta com fees e resgate que zera o 1o lote completamente
+    const exempt = evaluateFixedIncomeFromState({
+      spec: makeSpec({ subType: 'LCI', indexer: 'PREFIXADO', rateMode: 'FIXED', ratePct: ds('12'), manualUnitPrice: ds('120') }),
+      averagePrice: ds('100'),
+      quantity: ds('5'),
+      asOfDate,
+      orders: [
+        { date: cd('2025-01-02'), side: 'BUY', qty: ds('10'), unitPrice: ds('100'), fees: ds('10'), sequence: 1 },
+        { date: cd('2025-01-02'), side: 'SELL', qty: ds('10'), unitPrice: ds('100'), sequence: 2 },
+        { date: cd('2026-12-28'), side: 'BUY', qty: ds('5'), unitPrice: ds('100') },
+      ],
+      market: makeMarket(),
+    });
+    expect(exempt.isTaxExempt).toBe(true);
+    expect(exempt.estimatedIrAmount).toBe('0.00');
+    expect(exempt.estimatedIrRatePct).toBe('0.00');
+
+    // 2. CURVE com um lote no mesmo dia (bd = 0) + lote anterior com curva
+    const mixedBd = evaluateFixedIncomeFromState({
+      spec: makeSpec({ indexer: 'PREFIXADO', rateMode: 'FIXED', ratePct: ds('10') }),
+      averagePrice: ds('100'),
+      quantity: ds('15'),
+      asOfDate,
+      orders: [
+        { date: cd('2026-01-02'), side: 'BUY', qty: ds('10'), unitPrice: ds('100') },
+        { date: cd('2026-12-28'), side: 'BUY', qty: ds('5') }, // sem unitPrice -> fallbackAvg
+      ],
+      market: makeMarket(),
+    });
+    expect(mixedBd.priceSource).toBe('CURVE');
+    expect(Number(mixedBd.grossValue)).toBeGreaterThan(1500);
+
+    // 3. Todos os lotes vendidos (lots.length === 0) cai no fallback seguro
+    const soldOut = evaluateFixedIncomeFromState({
+      spec: makeSpec({ indexer: 'PREFIXADO', rateMode: 'FIXED', ratePct: ds('10') }),
+      averagePrice: ds('100'),
+      quantity: ds('0'),
+      asOfDate,
+      orders: [
+        { date: cd('2026-01-02'), side: 'BUY', qty: ds('10'), unitPrice: ds('100') },
+        { date: cd('2026-06-02'), side: 'SELL', qty: ds('10'), unitPrice: ds('105') },
+      ],
+      market: makeMarket(),
+    });
+    expect(soldOut.grossValue).toBe('0.00');
+  });
 });
