@@ -2,7 +2,7 @@
  * Action Patch dry-run / diff / apply / undo engine.
  *
  * `simulatePatch` clones the state immutably, validates and applies each of the
- * 13 closed operations, then evaluates Before/After with an injected
+ * 24 closed operations, then evaluates Before/After with an injected
  * `PortfolioEvaluator` (so Wave 1 tests can use a clean stub).
  */
 
@@ -59,11 +59,13 @@ import {
 } from './patch-ops-planning';
 import {
   applyUpsertPiggyBank,
-  applyUpsertCustodyPool,
   applyAddPiggyBankEntry,
   applyTransferPiggyBank,
-  applyReconcileCustodyPool,
 } from './patch-ops-piggybanks';
+import {
+  applyUpsertCustodyPool,
+  applyReconcileCustodyPool,
+} from './patch-ops-custody-pools';
 
 export { isRealCivilDate } from './patch-ops-shared';
 

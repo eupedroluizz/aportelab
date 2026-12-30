@@ -32,8 +32,10 @@ import {
   D,
   HUNDRED,
   ZERO,
+  asUsdAmount,
   clampMinZero,
   compareCivilDates,
+  convertUsdToBrl,
   daysBetweenCivilDates,
   getTodayCivilDateSaoPaulo,
   maxDecimal,
@@ -379,7 +381,7 @@ export function evaluatePortfolio(
 
           if (fxRate) {
             fxRateUsed = fxRate;
-            currentPrice = quotePrice.times(fxRate);
+            currentPrice = D(convertUsdToBrl(asUsdAmount(toDecimalString(quotePrice)), fxRate));
             marketValue = pos.qty.times(currentPrice);
           } else {
             // No factual FX rate available: fall back safely to BRL cost basis
