@@ -405,13 +405,59 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
         </header>
       </div>
 
-      <AssetDetailKpis asset={asset} snapshot={snapshot} valuation={valuation} changePct={changePct} changeAmount={changeAmount} currentPrice={currentPrice} goalProgress={goalProgress} magicProgress={magicProgress} isFixedIncomeOrFund={isFixedIncomeOrFund} isCrypto={isCrypto} isInternational={isInternational} />
+      <AssetDetailKpis
+        asset={asset}
+        snapshot={snapshot}
+        valuation={valuation}
+        changePct={changePct}
+        changeAmount={changeAmount}
+        currentPrice={currentPrice}
+        goalProgress={goalProgress}
+        magicProgress={magicProgress}
+        isFixedIncomeOrFund={isFixedIncomeOrFund}
+        isCrypto={isCrypto}
+        isInternational={isInternational}
+      />
 
       <AssetFiscalSection isCrypto={isCrypto} isInternational={isInternational} />
 
-      <AssetDetailValuationSection asset={asset} fixedIncomeValuation={fixedIncomeValuation} fixedIncomeDaysToMaturity={fixedIncomeDaysToMaturity} />
+      <AssetDetailValuationSection
+        asset={asset}
+        fixedIncomeValuation={fixedIncomeValuation}
+        fixedIncomeDaysToMaturity={fixedIncomeDaysToMaturity}
+      />
 
-      <AssetDetailIncomeHistory asset={asset} snapshot={snapshot} valuation={valuation} isFixedIncomeOrFund={isFixedIncomeOrFund} isCrypto={isCrypto} supportsMarketHistory={supportsMarketHistory} series={series} range={range} setRange={setRange} historyLoading={historyLoading} historyError={historyError} setReloadNonce={setReloadNonce} assetOrders={assetOrders} hasIncomeData={hasIncomeData} lastDividend={lastDividend} lastPerUnit={lastPerUnit} estimatedMonthlyIncome={estimatedMonthlyIncome} effectivePerUnit={effectivePerUnit} usedMarketFallback={usedMarketFallback} nextProbablePay={nextProbablePay} isFii={isFii} simQtyInput={simQtyInput} setSimQtyInput={setSimQtyInput} addSimQty={addSimQty} simQtyDecimal={simQtyDecimal} simulatedMonthlyIncome={simulatedMonthlyIncome} calendarEntries={calendarEntries} portfolio={portfolio} />
+      <AssetDetailIncomeHistory
+        asset={asset}
+        snapshot={snapshot}
+        valuation={valuation}
+        isFixedIncomeOrFund={isFixedIncomeOrFund}
+        isCrypto={isCrypto}
+        assetIsUsd={assetIsUsd}
+        supportsMarketHistory={supportsMarketHistory}
+        series={series}
+        range={range}
+        setRange={setRange}
+        historyLoading={historyLoading}
+        historyError={historyError}
+        setReloadNonce={setReloadNonce}
+        assetOrders={assetOrders}
+        hasIncomeData={hasIncomeData}
+        lastDividend={lastDividend}
+        lastPerUnit={lastPerUnit}
+        estimatedMonthlyIncome={estimatedMonthlyIncome}
+        effectivePerUnit={effectivePerUnit}
+        usedMarketFallback={usedMarketFallback}
+        nextProbablePay={nextProbablePay}
+        isFii={isFii}
+        simQtyInput={simQtyInput}
+        setSimQtyInput={setSimQtyInput}
+        addSimQty={addSimQty}
+        simQtyDecimal={simQtyDecimal}
+        simulatedMonthlyIncome={simulatedMonthlyIncome}
+        calendarEntries={calendarEntries}
+        portfolio={portfolio}
+      />
       {!isFixedIncomeOrFund && !isCrypto && !isInternational ? (
         <AssetEditPanel
           key={`${asset.id}:${asset.thesisNotes ?? ''}:${asset.manualOverrides?.updatedAt ?? ''}`}
@@ -419,9 +465,18 @@ export function AssetDetailPage({ ticker }: AssetDetailPageProps) {
         />
       ) : null}
 
-      <AssetDetailSpecSections asset={asset} fundQuotas={market.context.fundQuotas} />
+      <AssetDetailSpecSections
+        asset={asset}
+        fundQuotas={market.context.fundQuotas}
+      />
 
-      <AssetDetailOrdersDividends asset={asset} isFixedIncomeOrFund={isFixedIncomeOrFund} assetOrders={assetOrders} assetDividends={assetDividends} assetIsUsd={assetIsUsd} />
+      <AssetDetailOrdersDividends
+        asset={asset}
+        isFixedIncomeOrFund={isFixedIncomeOrFund}
+        assetOrders={assetOrders}
+        assetDividends={assetDividends}
+        assetIsUsd={assetIsUsd}
+      />
     </div>
   );
 }
