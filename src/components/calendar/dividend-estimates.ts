@@ -34,6 +34,10 @@ export interface DividendCalendarEntry {
   assetClass?: AssetClass;
   /** Decimal string of the amount (net for confirmed, estimate for projected). */
   amount: string;
+  /** Currency of the amount: 'BRL' (default) or 'USD'. */
+  currency?: 'BRL' | 'USD';
+  /** Optional exchange rate to convert USD to BRL. */
+  fxRateToBrl?: string;
 }
 
 /** Sunday-first weekday header with all 7 columns (DOM–SÁB). */
@@ -176,6 +180,7 @@ export interface CalendarTotals {
   projected: string;
   total: string;
   count: number;
+  currency: 'BRL' | 'USD';
 }
 
 function safeAmount(value: string): Decimal | null {
@@ -191,23 +196,81 @@ function toMoneyString(value: Decimal): string {
   return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 }
 
+/**
+ * Calculates the display amount and currency for a dividend entry.
+ * For USD entries with fxRateToBrl, returns the converted BRL amount.
+ * For USD entries without fxRateToBrl, returns the original USD amount with USD flag.
+ */
+export function getDisplayAmount(
+  entry: DividendCalendarEntry,
+  defaultCurrency: 'BRL' | 'USD' = 'BRL',
+): { amount: string; currency: 'BRL' | 'USD' } {
+  const numeric = safeAmount(entry.amount);
+  if (!numeric) {
+    return { amount: '0.00', currency: defaultCurrency };
+  }
+
+  // If entry is in USD
+  if (entry.currency === 'USD') {
+    // If we have fxRateToBrl, convert to BRL
+    if (entry.fxRateToBrl) {
+      const fx = safeAmount(entry.fxRateToBrl);
+      if (fx && fx.gt(0)) {
+        return {
+          amount: numeric.times(fx).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+          currency: 'BRL',
+        };
+      }
+    }
+    // No conversion rate available, display as USD
+    return {
+      amount: numeric.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      currency: 'USD',
+    };
+  }
+
+  // Default to BRL
+  return {
+    amount: numeric.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    currency: 'BRL',
+  };
+}
+
 /** Exact decimal totals for a set of entries (Confirmado + Projetado). */
 export function summarizeEntries(
   entries: ReadonlyArray<DividendCalendarEntry>,
 ): CalendarTotals {
   let confirmed = new Decimal(0);
   let projected = new Decimal(0);
+  // Track if all entries are USD (for display purposes)
+  let hasUsdEntry = false;
+  let allUsd = true;
+
   for (const entry of entries) {
     const amount = safeAmount(entry.amount);
     if (!amount) continue;
+
+    // Track currency
+    if (entry.currency === 'USD') {
+      hasUsdEntry = true;
+    } else {
+      allUsd = false;
+    }
+
     if (entry.status === 'Confirmado') confirmed = confirmed.plus(amount);
     else if (entry.status === 'Projetado') projected = projected.plus(amount);
   }
+
+  // Determine display currency: if any USD entry without conversion, show USD
+  // Otherwise, if all entries are USD with conversion rate, show as BRL
+  const displayCurrency = (hasUsdEntry && !allUsd) ? 'USD' : 'BRL';
+
   return {
     confirmed: toMoneyString(confirmed),
     projected: toMoneyString(projected),
     total: toMoneyString(confirmed.plus(projected)),
     count: entries.length,
+    currency: displayCurrency,
   };
 }
 
@@ -247,6 +310,9 @@ export function summarizeAnnualRows(
   let confirmed = new Decimal(0);
   let projected = new Decimal(0);
   let count = 0;
+  // Use currency from first row if available, otherwise default to BRL
+  const currency = rows[0]?.currency ?? 'BRL';
+
   for (const row of rows) {
     confirmed = confirmed.plus(safeAmount(row.confirmed) ?? 0);
     projected = projected.plus(safeAmount(row.projected) ?? 0);
@@ -257,6 +323,7 @@ export function summarizeAnnualRows(
     projected: toMoneyString(projected),
     total: toMoneyString(confirmed.plus(projected)),
     count,
+    currency,
   };
 }
 
@@ -436,6 +503,8 @@ export function buildConfirmedEntries(
     ticker: tickerOf(dividend.assetId),
     ...(classOf ? { assetClass: classOf(dividend.assetId) } : {}),
     amount: dividend.netAmount,
+    ...(dividend.currency ? { currency: dividend.currency } : {}),
+    ...(dividend.fxRateToBrl ? { fxRateToBrl: dividend.fxRateToBrl } : {}),
   }));
 }
 

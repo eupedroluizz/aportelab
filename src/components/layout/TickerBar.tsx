@@ -10,12 +10,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { X } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import type {
   MacroIndicatorValue,
@@ -64,11 +66,6 @@ const numberFormatter = new Intl.NumberFormat('pt-BR', {
 const brlTwoDigitsFormatter = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-});
-
-const fxFormatter = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 4,
-  maximumFractionDigits: 4,
 });
 
 function readStoredPrefsJson(): string {
@@ -130,9 +127,7 @@ function formatIndicatorValue(
 
   switch (indicator.unit) {
     case 'BRL':
-      return key === 'USDBRL'
-        ? `R$ ${fxFormatter.format(numeric)}`
-        : `R$ ${brlTwoDigitsFormatter.format(numeric)}`;
+      return `R$ ${brlTwoDigitsFormatter.format(numeric)}`;
     case 'PCT_AA':
     case 'PCT_MONTHLY':
     case 'PCT_12M':
@@ -585,7 +580,7 @@ export function TickerBar({
         })}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 border-l border-border bg-surface px-2">
+      <div className="flex shrink-0 items-center gap-1 border-l border-border bg-surface pl-2">
         <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}>
           <DialogTrigger asChild>
             <button
@@ -614,11 +609,22 @@ export function TickerBar({
               onSave={handlePrefsChange}
               onReset={handleResetPrefs}
             />
+            <DialogClose asChild>
+              <button
+                type="button"
+                data-testid="tickerbar-customize-close"
+                aria-label="Fechar"
+                className="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none"
+              >
+                <X className="size-4" />
+                <span className="sr-only">Fechar</span>
+              </button>
+            </DialogClose>
           </DialogContent>
         </Dialog>
 
         {macro ? (
-          <div className="flex shrink-0 items-center border-l border-border pl-2">
+          <div className="flex shrink-0 items-center border-l border-border pl-2 pr-2">
             <FreshnessBadge meta={macro.freshness} />
           </div>
         ) : null}
