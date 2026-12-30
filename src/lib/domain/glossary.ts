@@ -412,37 +412,72 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     key: 'backup_criptografado',
     term: 'Backup Criptografado (.aportelab.enc)',
     shortDescription:
-      'Cópia da carteira protegida por senha com criptografia AES-256-GCM e derivação PBKDF2-SHA256 diretamente no navegador.',
+      'Cópia da carteira que só abre com a senha certa: o arquivo exportado (.aportelab.enc) é criptografado no seu próprio navegador com AES-256-GCM, sem bibliotecas externas.',
     detailedDescription:
-      'O arquivo .aportelab.enc criptografa o backup assinado da sua carteira usando a Web Crypto API nativa do navegador (PBKDF2 com 600.000 iterações e AES-256-GCM). A senha nunca é salva nem enviada a servidores; se for perdida, não é possível recuperar o arquivo.',
+      'Na aba Configurações & Backup (/lancamentos?tab=settings) você pode exportar a versão criptografada (.aportelab.enc) em vez do JSON simples. ' +
+      'A senha (mínimo de 8 caracteres) vira a chave por PBKDF2-SHA256 com 600.000 iterações e salt aleatório de 16 bytes; o conteúdo é cifrado com AES-256-GCM e IV aleatório de 12 bytes via Web Crypto API nativa. ' +
+      'O envelope JSON versionado (format "aportelab.encrypted-backup", version 1) protege o backup já assinado com checksumSha256, preservando o schemaVersion 4 intacto. ' +
+      'A senha nunca é salva nem enviada a servidores — se for perdida, o arquivo é irrecuperável. Não confunda com o Bloqueio de Tela Opcional (PIN local no navegador), que apenas esconde a interface: aqui a confidencialidade vale para o arquivo em repouso.',
     example:
-      'Ex.: Exportar aportelab-backup-2026-12-30.aportelab.enc para guardar em nuvem pessoal com confidencialidade.',
+      'Ex.: exportar aportelab-backup-2026-12-30.aportelab.enc para nuvem pessoal ou pendrive — o conteúdo só abre com a senha, mesmo que o arquivo vaze.',
     category: 'seguranca_ia',
-    keywords: ['backup', 'criptografia', 'aes-256-gcm', 'pbkdf2', 'enc', 'senha'],
+    keywords: [
+      'backup',
+      'criptografia',
+      'aes-256-gcm',
+      'pbkdf2',
+      'web crypto',
+      'aportelab.enc',
+      'senha',
+      'confidencialidade',
+    ],
   },
   byok_chat: {
     key: 'byok_chat',
     term: 'Chat Interno BYOK (Traga Sua Própria Chave)',
     shortDescription:
-      'Assistente opcional em /ia onde você conecta sua própria chave de API apenas na memória RAM desta aba, sem servidor intermediário.',
+      'Assistente opcional em /ia onde você conecta sua própria chave de API (OpenAI-compatible ou Gemini) ou um Ollama local — a chave vive apenas na memória RAM desta aba, sem servidor intermediário.',
     detailedDescription:
-      'No modo BYOK (Bring Your Own Key), seu navegador conversa diretamente com o provedor escolhido (OpenAI-compatible ou Google Gemini). A chave fica exclusivamente em memória RAM e é descartada ao recarregar a página. O chat nunca altera sua carteira diretamente: propostas viram Action Patch para revisão humana.',
+      'No modo BYOK (Bring Your Own Key), seu navegador conversa diretamente com o provedor escolhido; a chave fica exclusivamente em memória RAM, é descartada ao recarregar a página e nunca vai para localStorage, IndexedDB, URL ou logs. ' +
+      'No provedor Gemini ela trafega pelo header x-goog-api-key, nunca como ?key= na URL. ' +
+      'O chat nunca altera sua carteira diretamente: propostas viram Action Patch v4 para revisão humana com diff visual e Undo, e o Modo Zen profundo força privacyMode relative_only — nenhum valor em R$ ou US$ sai do dispositivo.',
     example:
-      'Ex.: Usar sua chave de API para resumir desvios de meta e revisar o Action Patch antes de aplicar.',
+      'Ex.: usar sua chave de API para revisar desvios de meta e aplicar o Action Patch sugerido somente depois de conferir o diff completo.',
     category: 'seguranca_ia',
-    keywords: ['byok', 'chat', 'ia', 'api key', 'ram', 'hitl', 'action patch'],
+    keywords: [
+      'byok',
+      'chat',
+      'ia',
+      'api key',
+      'ram',
+      'hitl',
+      'action patch',
+      'gemini',
+      'zen mode',
+    ],
   },
   ollama_local: {
     key: 'ollama_local',
     term: 'Ollama Local (IA Privada no Seu PC)',
     shortDescription:
-      'Execução de modelos de IA 100% no seu próprio computador (http://localhost:11434), sem custo de API e sem enviar dados à nuvem.',
+      'Execução de modelos de IA 100% no seu próprio computador (http://localhost:11434), sem custo de API, sem chave e sem enviar dados à nuvem.',
     detailedDescription:
-      'Com o Ollama instalado localmente, o AporteLab envia o Context Pack apenas para o endereço local da sua máquina (http://localhost:11434), sem precisar de chave de API. Se usar o app hospedado na web, basta liberar o domínio na variável OLLAMA_ORIGINS.',
+      'Com o Ollama instalado localmente, o AporteLab envia o Context Pack apenas para o endereço local da sua máquina (http://localhost:11434), sem precisar de chave de API. ' +
+      'Se usar o app hospedado na web, libere a origem na variável OLLAMA_ORIGINS antes de iniciar o servidor; o teste de conexão em /ia detecta erros de CORS e orienta o ajuste. ' +
+      'As propostas continuam passando pelo mesmo funil de revisão humana (Action Patch com diff e Undo) e o Modo Zen profundo força privacyMode relative_only.',
     example:
       'Ex.: OLLAMA_ORIGINS="https://aportelab.vercel.app,http://localhost:3000" ollama serve',
     category: 'seguranca_ia',
-    keywords: ['ollama', 'local', 'localhost', 'privacidade', 'cors', 'ia'],
+    keywords: [
+      'ollama',
+      'local',
+      'localhost',
+      'privacidade',
+      'cors',
+      'ollama_origins',
+      'ia',
+      'gratuito',
+    ],
   },
 };
 
