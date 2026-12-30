@@ -28,7 +28,7 @@ import {
 import { formatDateTimeIso } from '@/components/ai/utils';
 
 const EXAMPLE_PLACEHOLDER = `{
-  "schemaVersion": 1,
+  "schemaVersion": 4,
   "kind": "aportelab.patch",
   "patchId": "exemplo-aporte-001",
   "createdAt": "2026-12-24T12:00:00Z",
@@ -47,17 +47,45 @@ function readJsonFileAsText(file: File): Promise<string> {
   });
 }
 
-export function ActionPatchPanel() {
+export interface ActionPatchPanelProps {
+  incomingPatchJson?: string | null;
+  onIncomingPatchConsumed?: () => void;
+}
+
+export function ActionPatchPanel({
+  incomingPatchJson,
+  onIncomingPatchConsumed,
+}: ActionPatchPanelProps = {}) {
   const { portfolio, market } = useAppWorkspace();
   const { zenMode } = useZenMode();
   const state = portfolio.state;
 
   const [patchText, setPatchText] = React.useState('');
+  const [lastIncomingPatch, setLastIncomingPatch] = React.useState<string | null>(
+    null,
+  );
   const [error, setError] = React.useState<string | null>(null);
   const [report, setReport] = React.useState<PatchDiffReport | null>(null);
   const [activePatch, setActivePatch] = React.useState<ActionPatch | null>(null);
   const [modalOpen, setModalOpen] = React.useState(false);
   const [isApplying, setIsApplying] = React.useState(false);
+
+  if (
+    incomingPatchJson &&
+    incomingPatchJson.trim().length > 0 &&
+    incomingPatchJson !== lastIncomingPatch
+  ) {
+    setLastIncomingPatch(incomingPatchJson);
+    setPatchText(incomingPatchJson);
+    setError(null);
+    setReport(null);
+    setActivePatch(null);
+  }
+
+  React.useEffect(() => {
+    if (!incomingPatchJson || incomingPatchJson.trim().length === 0) return;
+    onIncomingPatchConsumed?.();
+  }, [incomingPatchJson, onIncomingPatchConsumed]);
 
   const appliedPatches = React.useMemo(() => {
     if (!state) return [];
@@ -95,7 +123,7 @@ export function ActionPatchPanel() {
         parsed.error.issues.length > 6
           ? ` (+${parsed.error.issues.length - 6} problemas)`
           : '';
-      setError(`Action Patch inválido pelo schema v1: ${details}${extra}`);
+      setError(`Action Patch inválido pelo schema v4: ${details}${extra}`);
       return;
     }
 
@@ -194,7 +222,7 @@ export function ActionPatchPanel() {
               2. Aplicar Ações de um Agente
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Cole ou envie um arquivo <code className="rounded bg-muted px-1">aportelab.patch.v1.json</code>.
+              Cole ou envie um arquivo <code className="rounded bg-muted px-1">aportelab.patch.v4.json</code>.
               Nada é alterado antes de você simular, revisar o diff e confirmar.
             </p>
           </div>
@@ -205,7 +233,7 @@ export function ActionPatchPanel() {
       <div className="mt-4 space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="ai-patch-textarea">
-            JSON do Action Patch (aportelab.patch.v1.json)
+            JSON do Action Patch (aportelab.patch.v4.json)
           </Label>
           <Textarea
             id="ai-patch-textarea"
