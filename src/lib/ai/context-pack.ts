@@ -11,7 +11,6 @@
  */
 
 import Decimal from 'decimal.js';
-import { DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID } from '@/lib/domain/constants';
 import {
   asCivilDate,
   type AssetClass,
@@ -30,7 +29,10 @@ import type {
   PortfolioEvaluation,
   PositionSnapshot,
 } from '@/lib/finance/contracts';
+import { isValidCivilDate } from '@/lib/finance/decimal';
+import { portfolioEvaluator } from '@/lib/finance/evaluator';
 import { auditMonthlyPlan } from '@/lib/finance/monthly-planner';
+import { computePiggyBankBalance as computeFinancePiggyBankBalance } from '@/lib/finance/piggybanks';
 import { evaluateFullTaxReport } from '@/lib/finance/tax';
 import type { MarketContext, MarketQuote } from '@/lib/market/contracts';
 
@@ -277,25 +279,26 @@ function buildPackModel(
   asOfDateStr: string,
 ): PackModel {
   const warnings: string[] = [];
+  const resolvedCivilDate = isValidCivilDate(asOfDateStr)
+    ? asOfDateStr
+    : asCivilDate('2026-12-31');
+  const resolvedEvaluation =
+    evaluation ?? portfolioEvaluator.evaluate(state, market, resolvedCivilDate);
+  const summary = resolvedEvaluation.summary;
+
   const positionById = new Map<string, PositionSnapshot>();
-  if (evaluation) {
-    for (const position of evaluation.positions) positionById.set(position.assetId, position);
-    for (const position of evaluation.watchlist) positionById.set(position.assetId, position);
-  }
+  for (const position of resolvedEvaluation.positions) positionById.set(position.assetId, position);
+  for (const position of resolvedEvaluation.watchlist) positionById.set(position.assetId, position);
 
   const quotes = market?.quotes ?? {};
   const portfolioAssets = state.assets.filter((asset) => asset.status === 'portfolio');
   const watchlistAssets = state.assets.filter((asset) => asset.status === 'watchlist');
 
-  const cashBalance = computeCashBalance(state);
-  const totalMarketValue = computeTotalMarketValue(state, quotes);
-  const totalEquity = new Decimal(cashBalance).plus(totalMarketValue).toFixed(2);
-
-  const computedWeights = computeWeights(state, quotes);
-  const totalTargetWeightPct = sumDecimals(
-    portfolioAssets.map((asset) => asset.targetWeightPct),
-  ).toFixed(2);
-  const targetWeightWarning = !new Decimal(totalTargetWeightPct).equals(100);
+  const cashBalance = summary.cashBalance;
+  const totalMarketValue = summary.totalMarketValue;
+  const totalEquity = summary.totalEquity;
+  const totalTargetWeightPct = summary.totalTargetWeightPct;
+  const targetWeightWarning = summary.targetWeightWarning;
 
   if (packScope !== 'piggy_banks_only') {
     if (targetWeightWarning) {
@@ -311,24 +314,10 @@ function buildPackModel(
   }
 
   const positions = portfolioAssets.map((asset) =>
-    buildAssetView(
-      asset,
-      positionById.get(asset.id),
-      quotes[asset.ticker],
-      computedWeights,
-      privacyMode,
-      computeQty(state, asset.id),
-    ),
+    buildAssetView(asset, positionById.get(asset.id), quotes[asset.ticker], privacyMode),
   );
   const watchlist = watchlistAssets.map((asset) =>
-    buildAssetView(
-      asset,
-      positionById.get(asset.id),
-      quotes[asset.ticker],
-      computedWeights,
-      privacyMode,
-      computeQty(state, asset.id),
-    ),
+    buildAssetView(asset, positionById.get(asset.id), quotes[asset.ticker], privacyMode),
   );
 
   const sessions: SessionView[] = state.contributionSessions
@@ -343,34 +332,28 @@ function buildPackModel(
       challengeCellIds: [...session.challengeCellIds],
     }));
 
-  const completed = state.challenge.cells.filter((cell) => cell.status === 'COMPLETED');
-  const total = state.challenge.cells.length;
   const challenge: ChallengeView = {
     enabled: state.challenge.enabled,
     preset: state.challenge.preset,
     cycleNumber: state.challenge.cycleNumber,
     enforceFloorRule: state.challenge.enforceFloorRule,
-    completedCount: completed.length,
-    totalCount: total,
-    progressPct: total > 0 ? new Decimal(completed.length).div(total).times(100).toFixed(2) : '0.00',
+    completedCount: resolvedEvaluation.challenge.completedCount,
+    totalCount: resolvedEvaluation.challenge.totalCount,
+    progressPct: resolvedEvaluation.challenge.progressPct,
     openCellIds: state.challenge.cells
       .filter((cell) => cell.status === 'OPEN')
       .map((cell) => cell.id),
-    completedNominalTotal: sumDecimals(
-      completed.map((cell) => cell.actualAmount ?? cell.nominalValue),
-    ).toFixed(2),
+    completedNominalTotal: resolvedEvaluation.challenge.completedNominalTotal,
   };
 
   const full = privacyMode === 'full';
   const evaluatedGoalsById = new Map<string, CustomGoalEvaluation>();
-  if (evaluation?.customGoals) {
-    for (const goal of evaluation.customGoals) {
-      evaluatedGoalsById.set(goal.id, goal);
-    }
+  for (const goal of resolvedEvaluation.customGoals) {
+    evaluatedGoalsById.set(goal.id, goal);
   }
   const customGoals: CustomGoalView[] =
-    evaluation && evaluation.customGoals.length > 0
-      ? evaluation.customGoals.map((goal) => ({
+    resolvedEvaluation.customGoals.length > 0
+      ? resolvedEvaluation.customGoals.map((goal) => ({
           id: goal.id,
           title: goal.title,
           type: goal.type,
@@ -411,7 +394,7 @@ function buildPackModel(
   let totalInvestmentCashDecimal = new Decimal(0);
 
   const piggyBanks: PiggyBankView[] = state.piggyBanks.map((pb) => {
-    const balance = computePiggyBankBalance(state, pb);
+    const balance = computeFinancePiggyBankBalance(state, pb.id, resolvedCivilDate);
     piggyBankBalances.set(pb.id, balance);
     if (!pb.archived) {
       if (pb.scope === 'PERSONAL_GOAL') {
@@ -499,27 +482,24 @@ function buildPackModel(
       note: entry.note ?? null,
     }));
 
-  const summary = evaluation?.summary;
-  const resolvedTotalEquity = summary?.totalEquity ?? totalEquity;
-  // Include unallocatedYield from custody pools in consolidated equity
+  // Include unallocatedYield only from ACTIVE custody pools in consolidated equity
   const totalUnallocatedYield = full
     ? new Decimal(
-        custodyPools.reduce(
-          (acc, pool) => acc.plus(pool.unallocatedYield ? new Decimal(pool.unallocatedYield) : new Decimal(0)),
-          new Decimal(0),
-        ),
+        custodyPools
+          .filter((pool) => pool.status === 'ACTIVE')
+          .reduce(
+            (acc, pool) => acc.plus(pool.unallocatedYield ? new Decimal(pool.unallocatedYield) : new Decimal(0)),
+            new Decimal(0),
+          ),
       ).toFixed(2)
     : '0';
   const globalConsolidatedEquity = full
-    ? new Decimal(resolvedTotalEquity)
+    ? new Decimal(totalEquity)
         .plus(totalPersonalDecimal)
         .plus(new Decimal(totalUnallocatedYield))
         .toFixed(2)
     : null;
 
-  const resolvedCivilDate = asCivilDate(
-    /^\d{4}-\d{2}-\d{2}$/.test(asOfDateStr) ? asOfDateStr : '2026-12-31',
-  );
   const taxYear = Number.parseInt(resolvedCivilDate.slice(0, 4), 10) || 2026;
   const monthlyPlanningEvaluation = auditMonthlyPlan(state, resolvedCivilDate, 12);
   const taxReport = evaluateFullTaxReport(state, taxYear, resolvedCivilDate);
@@ -531,13 +511,13 @@ function buildPackModel(
     currency: state.portfolio.currency,
     totalTargetWeightPct,
     targetWeightWarning,
-    overallGoalProgressPct: summary?.overallGoalProgressPct ?? null,
-    totalEquity: resolvedTotalEquity,
-    cashBalance: summary?.cashBalance ?? cashBalance,
-    totalMarketValue: summary?.totalMarketValue ?? totalMarketValue,
-    netExternalCashFlow: summary?.netExternalCashFlow ?? computeNetExternalCashFlow(state),
-    totalNetDividends: summary?.totalNetDividends ?? computeNetDividends(state),
-    portfolioYieldOnCostPct: summary?.portfolioYieldOnCostPct ?? null,
+    overallGoalProgressPct: summary.overallGoalProgressPct,
+    totalEquity,
+    cashBalance,
+    totalMarketValue,
+    netExternalCashFlow: summary.netExternalCashFlow,
+    totalNetDividends: summary.totalNetDividends,
+    portfolioYieldOnCostPct: summary.portfolioYieldOnCostPct,
     positions,
     watchlist,
     customGoals,
@@ -560,17 +540,14 @@ function buildAssetView(
   asset: AssetConfig,
   position: PositionSnapshot | undefined,
   quote: MarketQuote | undefined,
-  weights: Map<string, Decimal>,
   privacyMode: ContextPackPrivacyMode,
-  stateQty: string,
 ): AssetView {
-  const qty = position?.qty ?? stateQty;
+  const qty = position?.qty ?? '0';
   const currentPrice = position?.currentPrice ?? quote?.price ?? null;
   const marketValue =
     position?.marketValue ??
     (currentPrice !== null ? new Decimal(qty).times(currentPrice).toFixed(2) : null);
-  const currentWeightPct =
-    position?.actualWeightPct ?? weights.get(asset.id)?.toFixed(2) ?? '0.00';
+  const currentWeightPct = position?.actualWeightPct ?? '0.00';
   const targetWeightPct = position?.targetWeightPct ?? asset.targetWeightPct;
   const weightDeviationPp =
     position?.weightDeviationPct ??
@@ -679,8 +656,9 @@ function buildMarkdownPack(
       lines.push('| Ticker | Class | Status | Qty | Avg price | Price | Market value | Weight % | Target % | Δ p.p. | P/VP | Margin to ceiling % | Goal progress % |');
       lines.push('| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
       for (const asset of model.positions) {
+        const formattedQty = formatQtyMarkdown(asset.qty);
         lines.push(
-          `| ${asset.ticker} | ${asset.assetClass} | ${asset.status} | ${num(asset.qty)} | ${brl(asset.averagePrice)} | ${brl(asset.currentPrice)} | ${brl(asset.marketValue)} | ${pct(asset.currentWeightPct)} | ${pct(asset.targetWeightPct)} | ${signedPct(asset.weightDeviationPp)} | ${num(asset.pvp, 2)} | ${pct(asset.marginToCeilingPct)} | ${pct(asset.goalProgressPct)} |`,
+          `| ${asset.ticker} | ${asset.assetClass} | ${asset.status} | ${formattedQty} | ${brl(asset.averagePrice)} | ${brl(asset.currentPrice)} | ${brl(asset.marketValue)} | ${pct(asset.currentWeightPct)} | ${pct(asset.targetWeightPct)} | ${signedPct(asset.weightDeviationPp)} | ${num(asset.pvp, 2)} | ${pct(asset.marginToCeilingPct)} | ${pct(asset.goalProgressPct)} |`,
         );
       }
     } else {
@@ -1219,48 +1197,6 @@ function buildJsonPack(
   return JSON.stringify(pack, null, 2);
 }
 
-function computePiggyBankBalance(state: PortfolioState, pb: PiggyBank): Decimal {
-  if (pb.scope === 'INVESTMENT_CASH') {
-    let balance = new Decimal(0);
-    for (const entry of state.cashLedger) {
-      const entryPbId = entry.piggyBankId ?? DEFAULT_INVESTMENT_CASH_PIGGY_BANK_ID;
-      if (entryPbId !== pb.id) continue;
-      const amount = new Decimal(entry.amount);
-      switch (entry.type) {
-        case 'DEPOSIT':
-        case 'DIVIDEND_CREDIT':
-        case 'SELL_CREDIT':
-          balance = balance.plus(amount);
-          break;
-        case 'BUY_DEBIT':
-        case 'WITHDRAWAL':
-          balance = balance.minus(amount);
-          break;
-      }
-    }
-    return balance;
-  }
-
-  let balance = new Decimal(0);
-  for (const entry of state.piggyBankEntries) {
-    if (entry.piggyBankId !== pb.id) continue;
-    const amount = new Decimal(entry.amount);
-    switch (entry.type) {
-      case 'DEPOSIT':
-      case 'TRANSFER_IN':
-      case 'YIELD_CREDIT':
-      case 'REIMBURSEMENT':
-        balance = balance.plus(amount);
-        break;
-      case 'WITHDRAWAL':
-      case 'TRANSFER_OUT':
-        balance = balance.minus(amount);
-        break;
-    }
-  }
-  return balance;
-}
-
 function buildPatchExample(privacyMode: ContextPackPrivacyMode): Record<string, unknown> {
   if (privacyMode === 'relative_only') {
     // Zen Mode example intentionally carries no quantities or monetary values.
@@ -1312,89 +1248,6 @@ function buildPatchExample(privacyMode: ContextPackPrivacyMode): Record<string, 
   };
 }
 
-function computeCashBalance(state: PortfolioState): string {
-  let balance = new Decimal(0);
-  for (const entry of state.cashLedger) {
-    const amount = new Decimal(entry.amount);
-    switch (entry.type) {
-      case 'DEPOSIT':
-      case 'DIVIDEND_CREDIT':
-      case 'SELL_CREDIT':
-        balance = balance.plus(amount);
-        break;
-      case 'BUY_DEBIT':
-      case 'WITHDRAWAL':
-        balance = balance.minus(amount);
-        break;
-    }
-  }
-  return balance.toFixed(2);
-}
-
-function computeNetExternalCashFlow(state: PortfolioState): string {
-  let total = new Decimal(0);
-  for (const entry of state.cashLedger) {
-    if (entry.type === 'DEPOSIT') total = total.plus(entry.amount);
-    if (entry.type === 'WITHDRAWAL') total = total.minus(entry.amount);
-  }
-  return total.toFixed(2);
-}
-
-function computeNetDividends(state: PortfolioState): string {
-  return state.dividends
-    .reduce((total, dividend) => total.plus(dividend.netAmount), new Decimal(0))
-    .toFixed(2);
-}
-
-function computeTotalMarketValue(
-  state: PortfolioState,
-  quotes: Record<string, MarketQuote>,
-): string {
-  let total = new Decimal(0);
-  for (const asset of state.assets) {
-    if (asset.status !== 'portfolio') continue;
-    const price = quotes[asset.ticker]?.price;
-    if (!price) continue;
-    total = total.plus(new Decimal(computeQty(state, asset.id)).times(price));
-  }
-  return total.toFixed(2);
-}
-
-function computeWeights(
-  state: PortfolioState,
-  quotes: Record<string, MarketQuote>,
-): Map<string, Decimal> {
-  const values = new Map<string, Decimal>();
-  let total = new Decimal(0);
-  for (const asset of state.assets) {
-    if (asset.status !== 'portfolio') continue;
-    const price = quotes[asset.ticker]?.price ?? '0';
-    const value = new Decimal(computeQty(state, asset.id)).times(price);
-    values.set(asset.id, value);
-    total = total.plus(value);
-  }
-
-  const weights = new Map<string, Decimal>();
-  for (const asset of state.assets) {
-    const value = values.get(asset.id) ?? new Decimal(0);
-    weights.set(asset.id, total.gt(0) ? value.div(total).times(100) : new Decimal(0));
-  }
-  return weights;
-}
-
-function computeQty(state: PortfolioState, assetId: string): string {
-  let qty = new Decimal(0);
-  for (const order of state.orders) {
-    if (order.assetId !== assetId) continue;
-    if (order.side === 'SELL') {
-      qty = qty.minus(order.qty);
-    } else {
-      qty = qty.plus(order.qty);
-    }
-  }
-  return qty.toFixed(0);
-}
-
 function computeMarginToCeiling(asset: AssetConfig, currentPrice: string | null): string | null {
   const ceiling = asset.valuationRule.manualCeiling;
   if (!ceiling || !currentPrice) return null;
@@ -1407,10 +1260,6 @@ function computeMarginToCeiling(asset: AssetConfig, currentPrice: string | null)
     .toFixed(2);
 }
 
-function sumDecimals(values: readonly string[]): Decimal {
-  return values.reduce((total, value) => total.plus(value), new Decimal(0));
-}
-
 function brl(value: string | null): string {
   if (value === null) return '—';
   return `R$ ${new Decimal(value).toFixed(2)}`;
@@ -1419,6 +1268,12 @@ function brl(value: string | null): string {
 function num(value: string | null, digits = 0): string {
   if (value === null) return '—';
   return new Decimal(value).toFixed(digits);
+}
+
+function formatQtyMarkdown(value: string | null): string {
+  if (value === null) return '—';
+  const dec = new Decimal(value);
+  return dec.isInteger() ? dec.toFixed(0) : dec.toDecimalPlaces(8).toFixed();
 }
 
 function pct(value: string | null): string {

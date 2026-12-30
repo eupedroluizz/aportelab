@@ -79,3 +79,12 @@ The complete list of 20 operations supported in schema version 3:
 ### Backward Compatibility
 
 `v1` and `v2` schemas and patch protocols remain frozen for backward compatibility (see ADR-008). The local stdio MCP server is a `v1.1c` addition only; agents using `schemaVersion: 1` or `schemaVersion: 2` continue to work without modification.
+
+### Related ADRs (subsequent)
+
+This local `stdio` MCP server is complemented by the following ADRs:
+
+- [ADR-010](./ADR-010-schema-v4-monthly-tax.md) — Schema v4, Planejamento Mensal e Blindagem Fiscal IRPF 2026 (ativo o `schemaVersion: 4` no MCP e no Context Pack).
+- [ADR-012](./ADR-012-crypto-international-mcp-ecosystem.md) — Cripto & Internacional: CoinGecko + Yahoo, `?market=B3|US|CRYPTO`, 8 casas decimais, conversão USD→BRL, IRPF segregado e MCP `--market` (o snapshot offline consumido por `--market`/`APORTELAB_MARKET_FILE`).
+- [ADR-013](./ADR-013-layer0-guardrails-modularization.md) — Guardrails determinísticos da Camada 0 (`npm run check:invariants`, orçamento de linhas `<= 600`, anti-compactação `<= 260` chars, isolamento ESLint em `src/lib/finance/**`, `SENSITIVE_FALSE_ALLOWLIST` por caminho relativo e modularização incremental).
+

@@ -101,6 +101,8 @@ export interface DividendCalendarProps {
   entries: readonly DividendCalendarEntry[];
   /** Initial month as "YYYY-MM"; defaults to the current month (America/Sao_Paulo). */
   initialMonth?: string;
+  /** Display currency for monetary values (defaults to 'BRL'). */
+  currency?: 'BRL' | 'USD';
   'data-testid'?: string;
   className?: string;
 }
@@ -118,6 +120,7 @@ export interface DividendCalendarProps {
 export function DividendCalendar({
   entries,
   initialMonth,
+  currency = 'BRL',
   'data-testid': dataTestId,
   className,
 }: DividendCalendarProps) {
@@ -309,6 +312,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.confirmed}
               kind="currency"
+              currency={currency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -320,6 +324,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.projected}
               kind="currency"
+              currency={currency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -333,6 +338,7 @@ export function DividendCalendar({
             <MoneyValue
               value={totals.total}
               kind="currency"
+              currency={currency}
               minimumFractionDigits={2}
               maximumFractionDigits={2}
             />
@@ -461,6 +467,7 @@ export function DividendCalendar({
                     <span className="block">
                       <MoneyValue
                         value={entry.amount}
+                        currency={currency}
                         className="text-[10px]"
                         minimumFractionDigits={2}
                         maximumFractionDigits={2}
@@ -514,6 +521,7 @@ export function DividendCalendar({
                       <MoneyValue
                         value={entry.amount}
                         kind="currency"
+                        currency={currency}
                         minimumFractionDigits={2}
                         maximumFractionDigits={2}
                       />
@@ -547,6 +555,7 @@ export function DividendCalendar({
             <MoneyValue
               value={annualTotals.total}
               kind="currency"
+              currency={currency}
               className="font-semibold text-foreground"
             />
           </p>
@@ -569,6 +578,7 @@ export function DividendCalendar({
               <MoneyValue
                 value={row.total}
                 kind="currency"
+                currency={currency}
                 minimumFractionDigits={2}
                 maximumFractionDigits={2}
                 className="font-medium text-foreground"

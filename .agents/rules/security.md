@@ -5,7 +5,7 @@ Enforceable security and privacy rules for all code, scripts, and documentation 
 ## 1. Zero Personal Data & Zero Secrets in Git
 - **NEVER** commit personal names, local filesystem paths, real personal portfolios/balances, tax IDs, API tokens, or `.env` secrets.
 - Demo fixtures and tests must use strictly fictional tickers (`FIIP11`, `FIIT11`, `BANK4`, `ENER3`, `SANE4`, `GROW3`, `TECH11`) and synthetic values.
-- Server-only secrets (`BRAPI_TOKEN`, `APORTELAB_DATA_CDN_BASE_URL`) must **NEVER** use the `NEXT_PUBLIC_` prefix and must **NEVER** be logged.
+- Server-only secrets (`BRAPI_TOKEN`, `COINGECKO_DEMO_API_KEY`, `APORTELAB_DATA_CDN_BASE_URL`) must **NEVER** use the `NEXT_PUBLIC_` prefix and must **NEVER** be logged.
 
 ## 2. Strict Validation & Anti-SSRF
 - Validate all external payloads (API params, backup envelopes, Action Patches) with Zod (`z.strictObject` — reject unknown keys silently slipping through).

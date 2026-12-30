@@ -55,7 +55,9 @@ import type {
 import {
   clampMinZero,
   compareCivilDates,
+  convertUsdToBrl,
   D,
+  asUsdAmount,
   getCivilDateMonth,
   minDecimal,
   ONE,
@@ -67,6 +69,16 @@ import {
 } from './decimal';
 
 const ZERO: Decimal = D(0);
+
+function usdToBrl(usdAmount: Decimal, fxRate: Decimal): Decimal {
+  return D(convertUsdToBrl(asUsdAmount(toDecimalString(usdAmount)), fxRate));
+}
+
+function resolvePositiveFxRate(isUsd: boolean, rawFx?: DecimalInput | null): Decimal {
+  if (!isUsd || rawFx == null || rawFx === '') return ONE;
+  const parsed = D(rawFx);
+  return parsed.gt(ZERO) ? parsed : ONE;
+}
 
 export interface TaxableDisposalEvent {
   date: CivilDate;
@@ -642,13 +654,10 @@ export function computeMonthlyTaxSummaries(
         let totalBuyCost = ZERO;
         for (const b of dayBuys) {
           const q = D(b.qty);
-          const fxRate =
-            (b.currency === 'USD' || asset.currency === 'USD') && b.fxRateToBrl
-              ? D(b.fxRateToBrl)
-              : ONE;
+          const fxRate = resolvePositiveFxRate(b.currency === 'USD' || asset.currency === 'USD', b.fxRateToBrl);
           totalBuyQty = totalBuyQty.plus(q);
           totalBuyCost = totalBuyCost.plus(
-            q.times(D(b.unitPrice)).plus(D(b.fees)).times(fxRate),
+            usdToBrl(q.times(D(b.unitPrice)).plus(D(b.fees)), fxRate),
           );
         }
 
@@ -657,15 +666,12 @@ export function computeMonthlyTaxSummaries(
         let totalSellFees = ZERO;
         for (const s of daySells) {
           const q = D(s.qty);
-          const fxRate =
-            (s.currency === 'USD' || asset.currency === 'USD') && s.fxRateToBrl
-              ? D(s.fxRateToBrl)
-              : ONE;
+          const fxRate = resolvePositiveFxRate(s.currency === 'USD' || asset.currency === 'USD', s.fxRateToBrl);
           totalSellQty = totalSellQty.plus(q);
           totalSellGross = totalSellGross.plus(
-            q.times(D(s.unitPrice)).times(fxRate),
+            usdToBrl(q.times(D(s.unitPrice)), fxRate),
           );
-          totalSellFees = totalSellFees.plus(D(s.fees).times(fxRate));
+          totalSellFees = totalSellFees.plus(usdToBrl(D(s.fees), fxRate));
         }
 
         const matchedQty = minDecimal(totalBuyQty, totalSellQty);
@@ -726,11 +732,8 @@ export function computeMonthlyTaxSummaries(
       } else {
         for (const b of dayBuys) {
           const q = D(b.qty);
-          const fxRate =
-            (b.currency === 'USD' || asset.currency === 'USD') && b.fxRateToBrl
-              ? D(b.fxRateToBrl)
-              : ONE;
-          const totalCost = q.times(D(b.unitPrice)).plus(D(b.fees)).times(fxRate);
+          const fxRate = resolvePositiveFxRate(b.currency === 'USD' || asset.currency === 'USD', b.fxRateToBrl);
+          const totalCost = usdToBrl(q.times(D(b.unitPrice)).plus(D(b.fees)), fxRate);
           qty = qty.plus(q);
           fiscalCostBasis = fiscalCostBasis.plus(totalCost);
           averagePrice = fiscalCostBasis.div(qty);
@@ -738,12 +741,9 @@ export function computeMonthlyTaxSummaries(
 
         for (const s of daySells) {
           const q = D(s.qty);
-          const fxRate =
-            (s.currency === 'USD' || asset.currency === 'USD') && s.fxRateToBrl
-              ? D(s.fxRateToBrl)
-              : ONE;
-          const gross = q.times(D(s.unitPrice)).times(fxRate);
-          const netProceeds = gross.minus(D(s.fees).times(fxRate));
+          const fxRate = resolvePositiveFxRate(s.currency === 'USD' || asset.currency === 'USD', s.fxRateToBrl);
+          const gross = usdToBrl(q.times(D(s.unitPrice)), fxRate);
+          const netProceeds = gross.minus(usdToBrl(D(s.fees), fxRate));
           const costOut = q.equals(qty) ? fiscalCostBasis : q.times(averagePrice);
           const gain = netProceeds.minus(costOut);
 
@@ -917,11 +917,8 @@ export function computeBensEDireitos(
       const q = D(o.qty);
       const unitPrice = D(o.unitPrice);
       const fees = D(o.fees);
-      const fxRate =
-        o.currency === 'USD' && o.fxRateToBrl != null
-          ? D(o.fxRateToBrl)
-          : ONE;
-      const costInBrl = q.times(unitPrice).plus(fees).times(fxRate);
+      const fxRate = resolvePositiveFxRate(o.currency === 'USD', o.fxRateToBrl);
+      const costInBrl = usdToBrl(q.times(unitPrice).plus(fees), fxRate);
 
       if (o.side === 'BUY' || o.side === 'SUBSCRIPTION') {
         qty = qty.plus(q);
@@ -1057,14 +1054,11 @@ export function evaluateDividendTaxAlerts(
       asset?.assetClass === 'INTERNATIONAL' ||
       d.currency === 'USD' ||
       asset?.currency === 'USD';
-    const fx =
-      (d.currency === 'USD' || asset?.currency === 'USD') && d.fxRateToBrl
-        ? D(d.fxRateToBrl)
-        : ONE;
-    const grossBrl = gross.times(fx);
+    const fx = resolvePositiveFxRate(d.currency === 'USD' || asset?.currency === 'USD', d.fxRateToBrl);
+    const grossBrl = usdToBrl(gross, fx);
 
     foreignWithholdingTotal = foreignWithholdingTotal.plus(
-      D(d.foreignWithholdingTax ?? '0').times(fx),
+      usdToBrl(D(d.foreignWithholdingTax ?? '0'), fx),
     );
 
     if (d.type === 'DIVIDEND') {

@@ -8,6 +8,7 @@ import { GLOSSARY_TERMS } from '@/lib/domain/glossary';
 const ROOT = process.cwd();
 
 const MAX_MODULE_LINES = 600;
+const MAX_MODULARIZED_LINE_LENGTH = 260;
 
 /**
  * Frozen line budgets for legacy files above 600 lines.
@@ -32,7 +33,6 @@ const LEGACY_LINE_BUDGETS: Record<string, number> = {
   'src/components/transactions/TransactionList.tsx': 790,
   'src/components/goals/ChallengeGrid.tsx': 775,
   'src/components/tax/TaxesPage.tsx': 730,
-  'src/components/portfolio/HomeDashboard.tsx': 725,
   'src/lib/finance/valuation.ts': 705,
   'src/lib/domain/schemas.ts': 705,
   'src/components/ai/LocalFileSyncPanel.tsx': 695,
@@ -47,21 +47,43 @@ const LEGACY_LINE_BUDGETS: Record<string, number> = {
 };
 
 /**
- * Explicit allowlist of strictly public/structural component files permitted
- * to pass `sensitive={false}` to `<MoneyValue />` or `<ZenInput />`.
+ * Explicit allowlist of strictly public/structural component files (relative paths)
+ * permitted to pass `sensitive={false}` to `<MoneyValue />` or `<ZenInput />`.
  */
 const SENSITIVE_FALSE_ALLOWLIST = new Set([
-  'MacroPanel.tsx',
-  'TickerBar.tsx',
-  'ValuationCriteriaTable.tsx',
-  'AssetHistoryChartImpl.tsx',
-  'RebalanceSimulator.tsx',
-  'CorporateActionForm.tsx',
-  'MoneyValue.tsx',
-  'AllocationComparisonChartImpl.tsx',
-  'GoalDeficitBarChartImpl.tsx',
-  'GoalsManager.tsx',
+  'src/components/charts/AllocationComparisonChartImpl.tsx',
+  'src/components/charts/AssetHistoryChartImpl.tsx',
+  'src/components/charts/GoalDeficitBarChartImpl.tsx',
+  'src/components/goals/GoalsManager.tsx',
+  'src/components/layout/TickerBar.tsx',
+  'src/components/market/MacroPanel.tsx',
+  'src/components/market/RebalanceSimulator.tsx',
+  'src/components/market/ValuationCriteriaTable.tsx',
+  'src/components/shared/MoneyValue.tsx',
+  'src/components/transactions/CorporateActionForm.tsx',
 ]);
+
+function isExemptLongLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (
+    trimmed.startsWith("'") ||
+    trimmed.startsWith('"') ||
+    trimmed.startsWith('`') ||
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('*') ||
+    trimmed.startsWith('/*')
+  ) {
+    return true;
+  }
+  if (trimmed.includes('className=')) {
+    return !trimmed.includes(';') && !trimmed.includes('=>');
+  }
+  return (
+    trimmed.includes('d="') ||
+    trimmed.includes('viewBox=') ||
+    /^export\s+const\s+PROMPT_|^const\s+PROMPT_/.test(trimmed)
+  );
+}
 
 function walkFiles(dir: string, exts: string[]): string[] {
   if (!existsSync(dir)) return [];
@@ -240,10 +262,10 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
 
     for (const file of componentFiles) {
       const content = readFileSync(file, 'utf-8');
-      if (content.includes('sensitive={false}')) {
-        const base = path.basename(file);
-        if (!SENSITIVE_FALSE_ALLOWLIST.has(base)) {
-          offenders.push(path.relative(ROOT, file));
+      if (/\bsensitive\s*=\s*\{\s*false\s*\}/.test(content)) {
+        const rel = path.relative(ROOT, file).split(path.sep).join('/');
+        if (!SENSITIVE_FALSE_ALLOWLIST.has(rel)) {
+          offenders.push(rel);
         }
       }
     }
@@ -261,12 +283,22 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
     ].filter((f) => !isTestPath(f) && path.basename(f) !== 'demo-fixtures.ts');
 
     const offenders: string[] = [];
+    const compactedLines: string[] = [];
     for (const file of files) {
       const rel = path.relative(ROOT, file).split(path.sep).join('/');
-      const lineCount = readFileSync(file, 'utf-8').split('\n').length;
+      const lines = readFileSync(file, 'utf-8').split('\n');
+      const lineCount = lines.length;
+      const isLegacy = rel in LEGACY_LINE_BUDGETS;
       const budget = LEGACY_LINE_BUDGETS[rel] ?? MAX_MODULE_LINES;
       if (lineCount > budget) {
         offenders.push(`${rel}: ${lineCount} lines (max ${budget})`);
+      }
+      if (!isLegacy) {
+        lines.forEach((line, idx) => {
+          if (line.length > MAX_MODULARIZED_LINE_LENGTH && !isExemptLongLine(line)) {
+            compactedLines.push(`${rel}:${idx + 1} (${line.length} chars)`);
+          }
+        });
       }
     }
 
@@ -274,5 +306,47 @@ describe('Architecture & Harness Invariants (Deterministic Guardrails)', () => {
       offenders,
       `Files exceeding line budget: ${offenders.join('; ')}`,
     ).toEqual([]);
+    expect(
+      compactedLines,
+      `Artificially compacted lines (> ${MAX_MODULARIZED_LINE_LENGTH} chars) in modularized files: ${compactedLines.join('; ')}`,
+    ).toEqual([]);
+  });
+
+  it('10. documentation relative links resolve to existing files in the repository', () => {
+    const docFiles = [
+      path.join(ROOT, 'README.md'),
+      path.join(ROOT, 'CONTRIBUTING.md'),
+      path.join(ROOT, 'packages/aportelab-mcp/README.md'),
+      ...walkFiles(path.join(ROOT, 'docs/adr'), ['.md']),
+    ].filter((file) => existsSync(file));
+
+    const linkRegex = /\[[^\]]+\]\(([^)]+)\)/g;
+    const broken: string[] = [];
+
+    for (const file of docFiles) {
+      const content = readFileSync(file, 'utf-8');
+      const dir = path.dirname(file);
+      const relDoc = path.relative(ROOT, file).split(path.sep).join('/');
+      for (const match of content.matchAll(linkRegex)) {
+        const rawTarget = (match[1] ?? '').trim();
+        if (
+          !rawTarget ||
+          rawTarget.startsWith('http://') ||
+          rawTarget.startsWith('https://') ||
+          rawTarget.startsWith('mailto:') ||
+          rawTarget.startsWith('#')
+        ) {
+          continue;
+        }
+        const targetPath = rawTarget.split('#')[0]?.split('?')[0] ?? '';
+        if (!targetPath) continue;
+        const resolved = path.resolve(dir, targetPath);
+        if (!existsSync(resolved)) {
+          broken.push(`${relDoc} -> ${rawTarget}`);
+        }
+      }
+    }
+
+    expect(broken, `Broken relative Markdown links: ${broken.join('; ')}`).toEqual([]);
   });
 });

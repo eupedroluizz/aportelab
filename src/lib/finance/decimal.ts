@@ -47,7 +47,7 @@ export function convertUsdToBrl(
   if (fx.lte(ZERO)) {
     throw new RangeError(`Invalid FX rate to BRL (must be > 0): ${fx.toString()}`);
   }
-  return toDecimalString(D(usd).mul(fx)) as BrlAmount;
+  return asBrlAmount(toDecimalString(D(usd).mul(fx)));
 }
 
 /**
