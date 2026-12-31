@@ -36,7 +36,7 @@
       "166987",
       "166997",
       "168225",
-      "168104.0469"
+      "168104"
     ]
   },
   "ifix": {
@@ -84,12 +84,11 @@
   "sp500": {
     "symbol": "SP500",
     "label": "S&P 500",
-    "value": "7331.44",
+    "value": "7265.61",
     "unit": "POINTS",
-    "changePct": "-0.838",
-    "referenceDate": "2026-12-30",
+    "changePct": "-0.898",
+    "referenceDate": "2026-12-31",
     "sparkline": [
-      "7340.5298",
       "7323.6299",
       "7175.8301",
       "6910.3901",
@@ -118,7 +117,8 @@
       "7430.9302",
       "7418.9702",
       "7393.3999",
-      "7331.4399"
+      "7331.4399",
+      "7265.6099"
     ]
   },
   "usdBrl": {
@@ -127,21 +127,21 @@
     "value": "5.6768",
     "unit": "BRL",
     "changePct": null,
-    "referenceDate": "2026-12-30"
+    "referenceDate": "2026-12-31"
   },
   "selic": {
     "symbol": "SELIC",
     "label": "Selic Meta",
     "value": "13.75",
     "unit": "PCT_AA",
-    "referenceDate": "2026-12-30"
+    "referenceDate": "2026-12-31"
   },
   "cdi": {
     "symbol": "CDI",
     "label": "CDI",
     "value": "13.65",
     "unit": "PCT_AA",
-    "referenceDate": "2026-12-29"
+    "referenceDate": "2026-12-30"
   },
   "ipcaMonthly": {
     "symbol": "IPCA_MONTHLY",
@@ -159,8 +159,8 @@
   },
   "freshness": {
     "source": "LIVE_YAHOO",
-    "fetchedAt": "2026-12-31T02:49:56.460Z",
-    "referenceDate": "2026-12-30",
+    "fetchedAt": "2026-12-31T21:26:48.049Z",
+    "referenceDate": "2026-12-31",
     "isStale": false
   }
 }

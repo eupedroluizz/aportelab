@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-31T02:50:02.419Z",
+  "generatedAt": "2026-12-31T21:26:54.244Z",
   "source": "cdn",
-  "count": 1376,
+  "count": 1372,
   "items": [
     {
       "ticker": "A1MD34",
@@ -533,12 +533,6 @@
       "currency": "BRL"
     },
     {
-      "ticker": "AVLL3",
-      "name": "ALPHAVILLE S.A.",
-      "assetClass": "STOCK",
-      "sector": "Finance"
-    },
-    {
       "ticker": "AVUR11",
       "name": "FII AVUR",
       "assetClass": "FII",
@@ -932,12 +926,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BDVE39",
-      "name": "ISHARES EMERGING MARKETS DIVIDEND ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BDVY39",
       "name": "ISHARES SELECT DIVIDEND ETF",
       "assetClass": "BDR",
@@ -1096,20 +1084,8 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BFXH39",
-      "name": "FIRST TRUST HEALTH CARE ALPHADEX FUND",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BFXI39",
       "name": "ISHARES CHINA LARGE-CAP ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BGAR39",
-      "name": "ISHARES MSCI USA QUALITY GARP ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1162,12 +1138,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BHEF39",
-      "name": "ISHARES CURRENCY HEDGED MSCI EAFE ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BHER39",
       "name": "GLOBAL X VIDEO GAMES & ESPORTS ETF",
       "assetClass": "BDR",
@@ -1183,12 +1153,6 @@
     {
       "ticker": "BHYG39",
       "name": "ISHARES IBOXX HIGH YIELD CORPORATE BOND ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BIAG39",
-      "name": "ISHARES CORE INTERNATIONAL AGGREGATE BOND ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1593,6 +1557,12 @@
     {
       "ticker": "BLQD39",
       "name": "ISHARES IBOXX INVESTMENT GRADE CORPORATE BOND ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BMBB39",
+      "name": "ISHARES MBS ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -2245,12 +2215,6 @@
       "currency": "BRL"
     },
     {
-      "ticker": "CCTY3",
-      "name": "BELORA RDVC CITY DESENVOLVIMENTO  IMOBILIÁRIO S.A.",
-      "assetClass": "STOCK",
-      "sector": "Consumer Durables"
-    },
-    {
       "ticker": "CDIB11",
       "name": "IT NOW DIPCA",
       "assetClass": "ETF",
@@ -2494,6 +2458,12 @@
       "name": "ETF BV COIN",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "COLD34",
+      "name": "COLD34",
+      "assetClass": "BDR",
+      "sector": "Finance"
     },
     {
       "ticker": "COLG34",
@@ -2915,6 +2885,12 @@
       "name": "DEFI TECHNOLOGIES INC",
       "assetClass": "BDR",
       "sector": "Finance"
+    },
+    {
+      "ticker": "DEOP34",
+      "name": "DEOP34",
+      "assetClass": "BDR",
+      "sector": "Consumer Non-Durables"
     },
     {
       "ticker": "DESK3",
@@ -7143,12 +7119,6 @@
       "sector": "Finance"
     },
     {
-      "ticker": "SCCO34",
-      "name": "SCCO34",
-      "assetClass": "BDR",
-      "sector": "Non-Energy Minerals"
-    },
-    {
       "ticker": "SCHD",
       "name": "Schwab U.S. Dividend Equity ETF",
       "assetClass": "INTERNATIONAL",
@@ -7502,7 +7472,7 @@
     },
     {
       "ticker": "STAY11",
-      "name": "STAY11",
+      "name": "FII STAY",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -7935,6 +7905,12 @@
       "name": "TXSA34",
       "assetClass": "BDR",
       "sector": "Non-Energy Minerals"
+    },
+    {
+      "ticker": "UBSG34",
+      "name": "UBSG34",
+      "assetClass": "BDR",
+      "sector": "Finance"
     },
     {
       "ticker": "UCAS3",

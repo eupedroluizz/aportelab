@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T02:50:01.797Z",
+  "generatedAt": "2026-12-31T21:26:53.669Z",
   "quotes": {
     "ITSA4": {
       "ticker": "ITSA4",
@@ -20,7 +20,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:49:59.462Z",
+        "fetchedAt": "2026-12-31T21:26:51.435Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -44,7 +44,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:49:59.619Z",
+        "fetchedAt": "2026-12-31T21:26:51.583Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -68,7 +68,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:49:59.706Z",
+        "fetchedAt": "2026-12-31T21:26:51.679Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -86,13 +86,13 @@
       "marketCap": null,
       "volume": "16301400",
       "fundamentals": {
-        "dy12mPct": "14.1214",
-        "dpa12m": "1.978402",
+        "dy12mPct": "11.3687",
+        "dpa12m": "1.592758",
         "isGrossDividendEstimate": true
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:49:59.801Z",
+        "fetchedAt": "2026-12-31T21:26:51.754Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -116,7 +116,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:49:59.903Z",
+        "fetchedAt": "2026-12-31T21:26:51.855Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -140,7 +140,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:49:59.986Z",
+        "fetchedAt": "2026-12-31T21:26:51.938Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -164,7 +164,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:00.075Z",
+        "fetchedAt": "2026-12-31T21:26:52.015Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -188,7 +188,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:00.162Z",
+        "fetchedAt": "2026-12-31T21:26:52.085Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -203,7 +203,7 @@
       "changePct": "7.93",
       "high52w": "22.81",
       "low52w": "14.49",
-      "marketCap": "25582222914",
+      "marketCap": "27610585819",
       "volume": "5799300",
       "fundamentals": {
         "pe": "57.7489",
@@ -211,8 +211,8 @@
       },
       "freshness": {
         "source": "LIVE_BRAPI",
-        "fetchedAt": "2026-12-31T02:50:00.555Z",
-        "referenceDate": "2026-12-30",
+        "fetchedAt": "2026-12-31T21:26:52.382Z",
+        "referenceDate": "2026-12-31",
         "isStale": false,
         "label": "Fallback brapi.dev"
       }
@@ -227,7 +227,7 @@
       "changePct": "-0.54",
       "high52w": "67.84",
       "low52w": "45.22",
-      "marketCap": "129271339430",
+      "marketCap": "128579437173",
       "volume": "6972100",
       "fundamentals": {
         "pe": "6.8707",
@@ -235,8 +235,8 @@
       },
       "freshness": {
         "source": "LIVE_BRAPI",
-        "fetchedAt": "2026-12-31T02:50:00.716Z",
-        "referenceDate": "2026-12-30",
+        "fetchedAt": "2026-12-31T21:26:52.522Z",
+        "referenceDate": "2026-12-31",
         "isStale": false,
         "label": "Fallback brapi.dev"
       }
@@ -260,7 +260,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:00.716Z",
+        "fetchedAt": "2026-12-31T21:26:52.522Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -284,7 +284,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:00.801Z",
+        "fetchedAt": "2026-12-31T21:26:52.621Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -308,7 +308,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:00.872Z",
+        "fetchedAt": "2026-12-31T21:26:52.683Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -332,7 +332,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:00.952Z",
+        "fetchedAt": "2026-12-31T21:26:52.762Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -356,7 +356,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.037Z",
+        "fetchedAt": "2026-12-31T21:26:52.840Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -380,7 +380,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.122Z",
+        "fetchedAt": "2026-12-31T21:26:52.924Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -404,7 +404,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.190Z",
+        "fetchedAt": "2026-12-31T21:26:53.004Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -428,7 +428,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.259Z",
+        "fetchedAt": "2026-12-31T21:26:53.093Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -452,7 +452,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.323Z",
+        "fetchedAt": "2026-12-31T21:26:53.158Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -476,7 +476,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.392Z",
+        "fetchedAt": "2026-12-31T21:26:53.223Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -500,7 +500,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.468Z",
+        "fetchedAt": "2026-12-31T21:26:53.333Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -524,7 +524,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.544Z",
+        "fetchedAt": "2026-12-31T21:26:53.398Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -548,7 +548,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.614Z",
+        "fetchedAt": "2026-12-31T21:26:53.460Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -572,7 +572,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.676Z",
+        "fetchedAt": "2026-12-31T21:26:53.522Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -596,7 +596,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2026-12-31T02:50:01.737Z",
+        "fetchedAt": "2026-12-31T21:26:53.583Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
