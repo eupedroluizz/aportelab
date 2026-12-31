@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T21:28:43.727Z",
+  "generatedAt": "2026-12-31T02:50:24.122Z",
   "records": {
     "TESOURO_SELIC_2029": {
       "code": "TESOURO_SELIC_2029",
@@ -12,7 +12,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -29,7 +29,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -46,7 +46,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -63,7 +63,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -80,7 +80,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -97,7 +97,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -114,7 +114,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -131,7 +131,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -148,7 +148,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -165,7 +165,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -182,7 +182,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -199,7 +199,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -216,7 +216,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -233,7 +233,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -250,7 +250,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -267,7 +267,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -284,7 +284,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -301,7 +301,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -318,7 +318,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -335,7 +335,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -352,7 +352,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -369,7 +369,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -386,7 +386,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -403,7 +403,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -420,7 +420,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -437,7 +437,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -454,7 +454,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -471,7 +471,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -488,7 +488,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -505,7 +505,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -522,7 +522,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -539,7 +539,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -556,7 +556,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -573,7 +573,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -590,7 +590,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -607,7 +607,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -624,7 +624,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -641,7 +641,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -658,7 +658,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -675,7 +675,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -692,7 +692,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -709,7 +709,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -726,7 +726,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -743,7 +743,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -760,7 +760,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -777,7 +777,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -794,7 +794,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -811,7 +811,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -828,7 +828,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -845,7 +845,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -862,7 +862,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -879,7 +879,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -896,7 +896,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -913,7 +913,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -930,7 +930,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -947,7 +947,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -964,7 +964,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -981,7 +981,7 @@
       "referenceDate": "2026-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -998,7 +998,7 @@
       "referenceDate": "2026-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1015,7 +1015,7 @@
       "referenceDate": "2026-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1032,7 +1032,7 @@
       "referenceDate": "2026-02-27",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2026-02-27",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1049,7 +1049,7 @@
       "referenceDate": "2025-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2025-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1066,7 +1066,7 @@
       "referenceDate": "2025-02-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2025-02-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1083,7 +1083,7 @@
       "referenceDate": "2024-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2024-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1100,7 +1100,7 @@
       "referenceDate": "2024-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2024-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1117,7 +1117,7 @@
       "referenceDate": "2024-08-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2024-08-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1134,7 +1134,7 @@
       "referenceDate": "2024-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2024-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1151,7 +1151,7 @@
       "referenceDate": "2024-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2024-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1168,7 +1168,7 @@
       "referenceDate": "2024-06-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2024-06-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1185,7 +1185,7 @@
       "referenceDate": "2023-02-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2023-02-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1202,7 +1202,7 @@
       "referenceDate": "2022-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2022-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1219,7 +1219,7 @@
       "referenceDate": "2022-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2022-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1236,7 +1236,7 @@
       "referenceDate": "2021-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2021-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1253,7 +1253,7 @@
       "referenceDate": "2021-03-31",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2021-03-31",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1270,7 +1270,7 @@
       "referenceDate": "2021-02-26",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2021-02-26",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1287,7 +1287,7 @@
       "referenceDate": "2020-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2020-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1304,7 +1304,7 @@
       "referenceDate": "2020-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2020-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1321,7 +1321,7 @@
       "referenceDate": "2020-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2020-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1338,7 +1338,7 @@
       "referenceDate": "2019-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2019-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1355,7 +1355,7 @@
       "referenceDate": "2019-05-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2019-05-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1372,7 +1372,7 @@
       "referenceDate": "2018-12-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2018-12-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1389,7 +1389,7 @@
       "referenceDate": "2017-12-27",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2017-12-27",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1406,7 +1406,7 @@
       "referenceDate": "2017-06-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2017-06-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1423,7 +1423,7 @@
       "referenceDate": "2017-05-12",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2017-05-12",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1440,7 +1440,7 @@
       "referenceDate": "2017-03-06",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2017-03-06",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1457,7 +1457,7 @@
       "referenceDate": "2016-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2016-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1474,7 +1474,7 @@
       "referenceDate": "2016-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2016-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1491,7 +1491,7 @@
       "referenceDate": "2015-12-31",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2015-12-31",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1508,7 +1508,7 @@
       "referenceDate": "2015-05-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2015-05-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1525,7 +1525,7 @@
       "referenceDate": "2015-05-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2015-05-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1542,7 +1542,7 @@
       "referenceDate": "2015-03-06",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2015-03-06",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1559,7 +1559,7 @@
       "referenceDate": "2014-12-31",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2014-12-31",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1576,7 +1576,7 @@
       "referenceDate": "2014-03-06",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2014-03-06",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1593,7 +1593,7 @@
       "referenceDate": "2013-12-31",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2013-12-31",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1610,7 +1610,7 @@
       "referenceDate": "2013-12-31",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2013-12-31",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1627,7 +1627,7 @@
       "referenceDate": "2013-05-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2013-05-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1644,7 +1644,7 @@
       "referenceDate": "2013-03-06",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2013-03-06",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1661,7 +1661,7 @@
       "referenceDate": "2012-12-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2012-12-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1678,7 +1678,7 @@
       "referenceDate": "2012-12-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2012-12-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1695,7 +1695,7 @@
       "referenceDate": "2012-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2012-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1712,7 +1712,7 @@
       "referenceDate": "2012-03-06",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2012-03-06",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1729,7 +1729,7 @@
       "referenceDate": "2011-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2011-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1746,7 +1746,7 @@
       "referenceDate": "2011-12-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2011-12-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1763,7 +1763,7 @@
       "referenceDate": "2011-06-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2011-06-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1780,7 +1780,7 @@
       "referenceDate": "2011-05-12",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2011-05-12",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1797,7 +1797,7 @@
       "referenceDate": "2011-03-09",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2011-03-09",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1814,7 +1814,7 @@
       "referenceDate": "2011-02-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2011-02-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1831,7 +1831,7 @@
       "referenceDate": "2010-12-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2010-12-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1848,7 +1848,7 @@
       "referenceDate": "2010-08-12",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2010-08-12",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1865,7 +1865,7 @@
       "referenceDate": "2010-06-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2010-06-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1882,7 +1882,7 @@
       "referenceDate": "2010-06-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2010-06-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1899,7 +1899,7 @@
       "referenceDate": "2010-03-16",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2010-03-16",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1916,7 +1916,7 @@
       "referenceDate": "2009-09-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2009-09-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1933,7 +1933,7 @@
       "referenceDate": "2009-05-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2009-05-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1950,7 +1950,7 @@
       "referenceDate": "2009-03-17",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2009-03-17",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1967,7 +1967,7 @@
       "referenceDate": "2008-09-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2008-09-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -1984,7 +1984,7 @@
       "referenceDate": "2008-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2008-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2001,7 +2001,7 @@
       "referenceDate": "2008-06-17",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2008-06-17",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2018,7 +2018,7 @@
       "referenceDate": "2008-03-31",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2008-03-31",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2035,7 +2035,7 @@
       "referenceDate": "2007-12-27",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2007-12-27",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2052,7 +2052,7 @@
       "referenceDate": "2007-09-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2007-09-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2069,7 +2069,7 @@
       "referenceDate": "2007-05-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2007-05-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2086,7 +2086,7 @@
       "referenceDate": "2007-01-16",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2007-01-16",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2103,7 +2103,7 @@
       "referenceDate": "2006-11-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2006-11-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2120,7 +2120,7 @@
       "referenceDate": "2006-09-28",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2006-09-28",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2137,7 +2137,7 @@
       "referenceDate": "2006-08-14",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2006-08-14",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2154,7 +2154,7 @@
       "referenceDate": "2006-01-17",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2006-01-17",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2171,7 +2171,7 @@
       "referenceDate": "2005-11-30",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2005-11-30",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2188,7 +2188,7 @@
       "referenceDate": "2005-09-29",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2005-09-29",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"
@@ -2205,7 +2205,7 @@
       "referenceDate": "2005-02-15",
       "freshness": {
         "source": "ETL_SNAPSHOT",
-        "fetchedAt": "2026-12-30T21:28:43.727Z",
+        "fetchedAt": "2026-12-31T02:50:24.122Z",
         "referenceDate": "2005-02-15",
         "isStale": false,
         "label": "Tesouro Transparente (CSV oficial)"

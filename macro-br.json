@@ -42,9 +42,9 @@
   "ifix": {
     "symbol": "IFIX",
     "label": "XFIX11 (Proxy IFIX)",
-    "value": "12.86",
+    "value": "12.8",
     "unit": "BRL",
-    "changePct": "0",
+    "changePct": "-0.467",
     "referenceDate": "2026-12-30",
     "isProxy": true,
     "proxyLabel": "XFIX11 (ETF proxy do IFIX na B3)",
@@ -78,7 +78,7 @@
       "12.81",
       "12.77",
       "12.86",
-      "12.86"
+      "12.8"
     ]
   },
   "sp500": {
@@ -159,7 +159,7 @@
   },
   "freshness": {
     "source": "LIVE_YAHOO",
-    "fetchedAt": "2026-12-30T21:28:12.446Z",
+    "fetchedAt": "2026-12-31T02:49:56.460Z",
     "referenceDate": "2026-12-30",
     "isStale": false
   }
