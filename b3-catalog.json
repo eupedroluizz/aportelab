@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2027-01-01T02:49:44.793Z",
+  "generatedAt": "2027-01-01T21:43:45.883Z",
   "source": "cdn",
-  "count": 1372,
+  "count": 1370,
   "items": [
     {
       "ticker": "A1MD34",
@@ -90,8 +90,8 @@
     },
     {
       "ticker": "ABTC11",
-      "name": "BTGP ABTC",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA AUVP BITCOIN FEAR ARBITRAGE FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -178,13 +178,13 @@
     },
     {
       "ticker": "AGGX11",
-      "name": "TREND US BND",
+      "name": "TREND ETF BLOOMBERG AGGREGATE US BONDS CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "AGRI11",
-      "name": "BB ETF IAGRO",
+      "name": "BB ETF IAGRO-FFS B3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -266,7 +266,7 @@
     },
     {
       "ticker": "ALUG11",
-      "name": "INVESTO ALUG",
+      "name": "INVESTO MSCI US REAL ESTATE ETF CLASSE DE ÍNDICE - IE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -304,9 +304,9 @@
     },
     {
       "ticker": "AMAB11",
-      "name": "BTGP AMAB",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "name": "BTG PACTUAL AMAZÔNIA PARA TODOS IS FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "AMAR3",
@@ -379,13 +379,13 @@
     },
     {
       "ticker": "AREA11",
-      "name": "BTGP AREA",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA AUVP RENDA AUTOMÁTICA ITBR IPCA RENDIMENTO FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "ARGE11",
-      "name": "INVESTOARGE",
+      "name": "INVESTO ARGENTINA FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -401,6 +401,12 @@
       "assetClass": "STOCK",
       "sector": "Locação de Equipamentos",
       "currency": "BRL"
+    },
+    {
+      "ticker": "ARMT34",
+      "name": "ARMT34",
+      "assetClass": "BDR",
+      "sector": "Non-Energy Minerals"
     },
     {
       "ticker": "ARNC34",
@@ -499,7 +505,7 @@
     },
     {
       "ticker": "AURO11",
-      "name": "ETF BV AURO",
+      "name": "BUENA VISTA NEOS GOLD HIGH INCOME INDEX FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -658,12 +664,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BALM3",
-      "name": "BAUMER S.A.",
-      "assetClass": "STOCK",
-      "sector": "Health Technology"
-    },
-    {
       "ticker": "BALM4",
       "name": "BAUMER S.A.",
       "assetClass": "STOCK",
@@ -671,7 +671,7 @@
     },
     {
       "ticker": "BANX11",
-      "name": "TREND LF S1",
+      "name": "TREND ETF IDEX LETRAS FINANCEIRAS S1 CLASSE  DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "ETF"
     },
@@ -728,12 +728,6 @@
       "currency": "BRL"
     },
     {
-      "ticker": "BBEU39",
-      "name": "JPMORGAN BETABUILDERS EUROPE ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BBFO11",
       "name": "FII BB FOF",
       "assetClass": "FII",
@@ -753,20 +747,14 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BBMC39",
-      "name": "JPMORGAN BETABUILDERS US MID CAP EQUITY ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BBOI11",
-      "name": "BB ETF BOI G",
+      "name": "BB ETF ÍNDICE FUTURO DE BOI GORDO B3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "BBOV11",
-      "name": "BB ETF IBOV",
+      "name": "BB ETF IBOVESPA FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -778,7 +766,7 @@
     },
     {
       "ticker": "BBSD11",
-      "name": "BB ETF SP DV",
+      "name": "BB ETF S&P DIVIDENDOS BRASIL FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -792,12 +780,6 @@
     {
       "ticker": "BBUG39",
       "name": "GLOBAL X CYBERSECURITY ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BBUS39",
-      "name": "JPMORGAN BETABUILDERS US EQUITY ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -828,19 +810,13 @@
     },
     {
       "ticker": "BCIC11",
-      "name": "B INDEX CICL",
-      "assetClass": "FII",
+      "name": "B-INDEX MORNINGSTAR SETORES CICLICOS BRASIL FUNDO DE INDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "BCIR39",
       "name": "FIRST TRUST NASDAQ CYBERSECURITY ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BCLO39",
-      "name": "GLOBAL X CLOUD COMPUTING ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -871,20 +847,20 @@
     },
     {
       "ticker": "BDAP11",
-      "name": "BB ETF DAP5",
+      "name": "BB ETF ÍNDICE DAP5 B3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "BDEF11",
-      "name": "B INDEX DEFE",
-      "assetClass": "FII",
+      "name": "B-INDEX MORNINGSTAR SETORES DEFENSIVOS BRASIL FUNDO DE INDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "BDEV11",
-      "name": "B INDEX BDEV",
-      "assetClass": "FII",
+      "name": "B-INDEX ETF B3 BRASIL SETORES ESTRATÉGICOS FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -911,6 +887,12 @@
       "name": "BARDELLA S.A. INDUSTRIAS MECANICAS",
       "assetClass": "STOCK",
       "sector": "Producer Manufacturing"
+    },
+    {
+      "ticker": "BDRI39",
+      "name": "GLOBAL X AUTONOMOUS & ELECTRIC VEHICLES ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "BDRX11",
@@ -1007,7 +989,7 @@
     },
     {
       "ticker": "BEST11",
-      "name": "INVESTOBEST",
+      "name": "INVESTO BRAZIL BESST QUALITY FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -1194,9 +1176,9 @@
     },
     {
       "ticker": "BIDB11",
-      "name": "FIC INTER",
+      "name": "INTER INFRA FC DE FIF INCENTIV DE INVEST EM INFRA RENDA FIXA CRÉD PRIV RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "BIDR39",
@@ -1325,8 +1307,14 @@
       "sector": "Finance"
     },
     {
+      "ticker": "BILF39",
+      "name": "ISHARES LATIN AMERICA 40 ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BIMA11",
-      "name": "BB ETF IMA-B",
+      "name": "BB ETF IMA-B FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -1338,9 +1326,9 @@
     },
     {
       "ticker": "BINC11",
-      "name": "FI BRAD BINC",
+      "name": "BRADESCO FIF - CIC RF INCENTIVADO DE INVESTIMENTO EM INFRAESTRUTURA CDI CRED PRIV - RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "BIOM3",
@@ -1368,8 +1356,8 @@
     },
     {
       "ticker": "BITC11",
-      "name": "BPTEVABITC",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA BITCOIN FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -1381,7 +1369,7 @@
     },
     {
       "ticker": "BITI11",
-      "name": "ETF GALAXY B",
+      "name": "IT NOW BLOOMBERG GALAXY BITCOIN FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -1477,7 +1465,7 @@
     },
     {
       "ticker": "BIZD11",
-      "name": "INVESTO BIZD",
+      "name": "INVESTO MVIS®US BUSINESS DEVELOPMENT COMPANIES INDEX ETF FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -1531,9 +1519,15 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BLFT11",
-      "name": "B INDEX BLFT",
+      "ticker": "BLCA11",
+      "name": "FII BLCA VBI",
       "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BLFT11",
+      "name": "B-INDEX ETF TEVA LFT CURTO PRAZO FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -1599,8 +1593,8 @@
     },
     {
       "ticker": "BMMT11",
-      "name": "B INDEX MOME",
-      "assetClass": "FII",
+      "name": "B- INDEX MORNINGSTAR BRASIL MOMENTO FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -1644,7 +1638,7 @@
     },
     {
       "ticker": "BNDX11",
-      "name": "INVESTO BNDX",
+      "name": "INVESTO BLOOMBERG GLOBAL BOND ETF CLASSE  DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -1656,7 +1650,7 @@
     },
     {
       "ticker": "BNKS11",
-      "name": "INVESTOBANK",
+      "name": "INVESTO BRASIL BANCOS B3 CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -1682,9 +1676,9 @@
     },
     {
       "ticker": "BODI11",
-      "name": "FIC FI BODI",
+      "name": "BOCAINA INFRA CDI FIC DE FUNDOS INCENTIVADOS DE INVESTIMENTO EM INFRA RENDA FIXA RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "BOEF39",
@@ -1779,19 +1773,13 @@
     },
     {
       "ticker": "BPRE11",
-      "name": "B INDEX BPRE",
-      "assetClass": "FII",
+      "name": "B-INDEX ETF IRF-M P2 FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "BPVE39",
       "name": "GLOBAL X US INFRASTRUCTURE DEVELOPMENT ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
-      "ticker": "BQQW39",
-      "name": "FIRST TRUST NASDAQ-100 SELECT EQUAL WEIGHT ETF",
       "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
@@ -1829,7 +1817,7 @@
     },
     {
       "ticker": "BRAZ11",
-      "name": "BB ETF BRAZ",
+      "name": "BB ETF ÍNDICE BOVESPA B3 BR+ FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -1855,8 +1843,8 @@
     },
     {
       "ticker": "BREW11",
-      "name": "B INDEX BREW",
-      "assetClass": "FII",
+      "name": "B-INDEX MORNINGSTAR BRASIL PESOS IGUAIS FUNDO DE INDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -1874,8 +1862,8 @@
     },
     {
       "ticker": "BRIA11",
-      "name": "B-INDEX BRIA",
-      "assetClass": "FII",
+      "name": "B-INDEX ETF FTSE AI GLOBAL LEADERS FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -1960,12 +1948,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "BSDY39",
-      "name": "FIRST TRUST SMID CAP RISING DIVIDEND ACHIEVERS ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "BSHV39",
       "name": "ISHARES 0-1 YEAR TREASURY BOND ETF",
       "assetClass": "BDR",
@@ -2036,7 +2018,7 @@
     },
     {
       "ticker": "BTER11",
-      "name": "INVESTOBTER",
+      "name": "INVESTO BRAZIL BESST QUALITY ACUMULAÇÃO FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -2056,6 +2038,12 @@
       "ticker": "BTHI11",
       "name": "BTG HOTEL FI",
       "assetClass": "FII",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "BTIP39",
+      "name": "ISHARES TIPS BOND ETF",
+      "assetClass": "BDR",
       "sector": "Miscellaneous"
     },
     {
@@ -2103,8 +2091,8 @@
     },
     {
       "ticker": "BVBR11",
-      "name": "INVCONSTQBRL",
-      "assetClass": "FII",
+      "name": "INVESTO CONSTÂNCIA FATORES DEFENSIVIDADE FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2114,9 +2102,15 @@
       "sector": "Miscellaneous"
     },
     {
+      "ticker": "BVLU39",
+      "name": "ISHARES MSCI USA VALUE FACTOR ETF",
+      "assetClass": "BDR",
+      "sector": "Miscellaneous"
+    },
+    {
       "ticker": "BZEQ11",
-      "name": "BTGP BZEQ",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL MSCI BRAZIL 25/50 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2153,7 +2147,7 @@
     },
     {
       "ticker": "CAPE11",
-      "name": "ISHARES CAP5",
+      "name": "ISHARES BOVESPA BR+ CAP 5% B3 CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -2165,7 +2159,7 @@
     },
     {
       "ticker": "CASA11",
-      "name": "ETF CASA",
+      "name": "BUENA VISTA NEOS REAL ESTATE HIGH INCOME BR INDEX FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -2216,7 +2210,7 @@
     },
     {
       "ticker": "CDIB11",
-      "name": "IT NOW DIPCA",
+      "name": "IT NOW TEVA ITBR SELIC IPCA TARGET 800 FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -2347,8 +2341,8 @@
     },
     {
       "ticker": "CLOB11",
-      "name": "BTGP CLOB",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL DYNAMIC BALANCED CLO FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2390,8 +2384,8 @@
     },
     {
       "ticker": "CMDB11",
-      "name": "BTG COMMODIT",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA AÇÕES COMMODITIES BRASIL FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2455,7 +2449,7 @@
     },
     {
       "ticker": "COIN11",
-      "name": "ETF BV COIN",
+      "name": "BUENA VISTA NEOS BITCOIN HIGH INCOME INDEX FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -2491,7 +2485,7 @@
     },
     {
       "ticker": "CORN11",
-      "name": "BB ETF MILHO",
+      "name": "BB ETF ÍNDICE FUTURO DE MILHO B3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -2619,12 +2613,6 @@
       "sector": "Miscellaneous"
     },
     {
-      "ticker": "CRIN34",
-      "name": "CRIN34",
-      "assetClass": "BDR",
-      "sector": "Retail Trade"
-    },
-    {
       "ticker": "CRPG5",
       "name": "TRONOX PIGMENTOS DO BRASIL S.A.",
       "assetClass": "STOCK",
@@ -2711,12 +2699,6 @@
       "name": "KARSTEN S.A.",
       "assetClass": "STOCK",
       "sector": "Process Industries"
-    },
-    {
-      "ticker": "CTSH34",
-      "name": "CTSH34",
-      "assetClass": "BDR",
-      "sector": "Technology Services"
     },
     {
       "ticker": "CTXT11",
@@ -2864,8 +2846,8 @@
     },
     {
       "ticker": "DEBX11",
-      "name": "TRD CORE DI",
-      "assetClass": "FII",
+      "name": "TREND ETF IDEX CDI CORE ESG CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2876,8 +2858,8 @@
     },
     {
       "ticker": "DEFI11",
-      "name": "DEFI HASH",
-      "assetClass": "FII",
+      "name": "HASHDEX DEFI INDEX FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2919,6 +2901,12 @@
       "sector": "Process Industries"
     },
     {
+      "ticker": "DGCO34",
+      "name": "DGCO34",
+      "assetClass": "BDR",
+      "sector": "Retail Trade"
+    },
+    {
       "ticker": "DHER34",
       "name": "DHER34",
       "assetClass": "BDR",
@@ -2926,14 +2914,14 @@
     },
     {
       "ticker": "DIGY11",
-      "name": "OBTC DIG YLD",
-      "assetClass": "FII",
+      "name": "ORANJEBTC MARKETVECTOR BITCOIN  TREASURY PREFERRED EQUITY BRL HEDGED INDEX FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "DINF11",
-      "name": "BTGP DINF",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA INFRAESTRUTURA HÍBRIDO FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -2966,9 +2954,9 @@
     },
     {
       "ticker": "DIVS11",
-      "name": "SPARTA DIVS",
+      "name": "SPARTA INFRA INFLAÇÃO LONGA FI EM COTAS DE FI EM INFRAESTRUTURA RENDA FIXA - RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "DLTR34",
@@ -2998,14 +2986,14 @@
     },
     {
       "ticker": "DOLA11",
-      "name": "BB ETF DOLAR",
+      "name": "BB ETF ÍNDICE FUTURO DE DOLAR S&P/B3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "DOLB11",
-      "name": "BTG SP DOLAR",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL REFERENCE S&P/B3 CAMBIAL FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -3016,13 +3004,13 @@
     },
     {
       "ticker": "DOLX11",
-      "name": "TREND DOLAR",
+      "name": "TREND ETF S&P / B3 DOLAR CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "DORO11",
-      "name": "BB ETF OURO",
+      "name": "BB ETF ÍNDICE FUTURO DE OURO B3 FUNDO DE ÍNDICE  RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "ETF"
     },
@@ -3115,7 +3103,7 @@
     },
     {
       "ticker": "ECOO11",
-      "name": "ISHARES ECOO",
+      "name": "ISHARES INDICE CARBONO EFICIENTE (ICO2)  BRASIL IS CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3158,12 +3146,6 @@
       "currency": "BRL"
     },
     {
-      "ticker": "EGIS11",
-      "name": "FIP IE EGIS",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
-    },
-    {
       "ticker": "EKTR4",
       "name": "ELEKTRO REDES S.A.",
       "assetClass": "STOCK",
@@ -3171,7 +3153,7 @@
     },
     {
       "ticker": "ELAS11",
-      "name": "SAFRAETFELAS",
+      "name": "SAFRA ETF MULHERES NA LIDERANÇA FUNDO DE ÍNDICE DE AÇÕES INVESTIMENTO SUSTENTÁVEL - RESP LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3348,14 +3330,14 @@
     },
     {
       "ticker": "ETHY11",
-      "name": "ETF BV ETHY",
+      "name": "BUENA VISTA DEX VETTAFI NEOS ETHEREUM HIGH INCOME FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "EUAT11",
-      "name": "GLPG EUA TM",
-      "assetClass": "FII",
+      "name": "GALAPAGOS MORNINGSTAR US TOTAL MARKET AÇÕES FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -3404,7 +3386,7 @@
     },
     {
       "ticker": "EWBZ11",
-      "name": "ISHARES EQWE",
+      "name": "ISHARES BOVESPA BR+ EQUAL WEIGHT B3 CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3460,9 +3442,9 @@
     },
     {
       "ticker": "FBOV11",
-      "name": "GLPG IBOV FA",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "name": "GALAPAGOS B3 IBOVESPA & TEVA ITBR TESOURO SELIC IPCA+ 20/80 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "FCFL11",
@@ -3484,9 +3466,9 @@
     },
     {
       "ticker": "FDIV11",
-      "name": "GLPG IDIV FA",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "name": "GALAPAGOS B3 IDIV & TEVA ITBR TESOURO SELIC IPCA+ 20/80 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "FESA3",
@@ -3567,7 +3549,7 @@
     },
     {
       "ticker": "FIXX11",
-      "name": "ETF FIXX",
+      "name": "BUENA VISTA NEOS ENCHANCED INCOME 1-3 MONTH T-BILL ETF BR INDEX FUNDO DE ÍNDICE - RESP LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3604,9 +3586,9 @@
     },
     {
       "ticker": "FMUN11",
-      "name": "GLPG MUNDO F",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "name": "GALAPAGOS FTSE GLOBAL EQUITY ALL CAP & TEVA ITBR TESOURO SELIC IPCA+ 20/80 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "FNAM11",
@@ -3622,8 +3604,8 @@
     },
     {
       "ticker": "FOMO11",
-      "name": "FOMO HASH",
-      "assetClass": "FII",
+      "name": "HASHDEX MOMENTUM FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -3659,9 +3641,9 @@
     },
     {
       "ticker": "FSPY11",
-      "name": "GLPG SP500 F",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "name": "GALAPAGOS S&P 500 & TEVA ITBR TESOURO SELIC IPCA+ 20/80 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "FSRF11",
@@ -3720,14 +3702,14 @@
     },
     {
       "ticker": "GBIT11",
-      "name": "GLPG BITCOIN",
-      "assetClass": "FII",
+      "name": "GALAPAGOS BITCOIN CME CF FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "GBTC11",
-      "name": "GBTC BV HASH",
-      "assetClass": "FII",
+      "name": "BUENA VISTA HASHDEX GOLD & BITCOIN FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -3756,7 +3738,7 @@
     },
     {
       "ticker": "GDIV11",
-      "name": "ETF BV GDIV",
+      "name": "BUENA VISTA DEX NEOS INTERNATIONAL HIGH INCOME FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3768,7 +3750,7 @@
     },
     {
       "ticker": "GENB11",
-      "name": "ETF BTG GENB",
+      "name": "BTG PACTUAL S&P/B3 INGENIUS FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3826,8 +3808,8 @@
     },
     {
       "ticker": "GICP11",
-      "name": "GENIAL DEBDI",
-      "assetClass": "FII",
+      "name": "GENIAL TEVA DEBÊNTURES DI QUALITY HIGH BETA  FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -3838,20 +3820,26 @@
     },
     {
       "ticker": "GLDI11",
-      "name": "IT NOW GOLD",
+      "name": "IT NOW GOLD BRL FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "GLDX11",
-      "name": "INVESTO GLDX",
+      "name": "CLASSE A DA INVESTO ETF SOLACTIVE GOLD SPOT INDEX DE FUNDO DE ÍNDICE  RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
+      "sector": "Miscellaneous"
+    },
+    {
+      "ticker": "GLFT11",
+      "name": "GALAPAGOS TEVA TESOURO SELIC FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "GLMP11",
-      "name": "GLPG ENE LMP",
-      "assetClass": "FII",
+      "name": "GALAPAGOS TEVA AÇÕES ENERGIA LIMPA IS ESG FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -3875,7 +3863,7 @@
     },
     {
       "ticker": "GOAT11",
-      "name": "IT NOW SP+RF",
+      "name": "IT NOW S&P IMA-B FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3914,8 +3902,8 @@
     },
     {
       "ticker": "GOLB11",
-      "name": "BTGP GOLB",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL FUTURO DE OURO B3 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -3927,7 +3915,7 @@
     },
     {
       "ticker": "GOLX11",
-      "name": "TREND OURO H",
+      "name": "TREND ETF B3 OURO CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -3940,26 +3928,26 @@
     },
     {
       "ticker": "GOVE11",
-      "name": "IT NOW IGCT",
+      "name": "IT NOW IGCT FUNDO DE INDICE INVESTIMENTO SUSTENTÁVEL RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "GPCA11",
-      "name": "GRAO IPCA 2Y",
-      "assetClass": "FII",
+      "name": "CLASSE ÚNICA GRÃO TEVA ITBR TESOURO IPCA 2 ANOS FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "GPOS11",
-      "name": "GRAO LFTB 2Y",
-      "assetClass": "FII",
+      "name": "CLASSE ÚNICA GRÃO TEVA ITBR SELIC INTELIGENTE FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "GPRE11",
-      "name": "GRAO PRE 2Y",
-      "assetClass": "FII",
+      "name": "CLASSE DE COTAS DO GRÃO TEVA ITBR TESOURO PRÉ 2 ANOS FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -4052,8 +4040,8 @@
     },
     {
       "ticker": "GXUS11",
-      "name": "GLPG GLBEXUS",
-      "assetClass": "FII",
+      "name": "GALAPAGOS FTSE GLOBAL EQUITIES EX US FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -4153,7 +4141,7 @@
     },
     {
       "ticker": "HERT11",
-      "name": "ETF HEQREITS",
+      "name": "HEDGE BRASIL EQUITY REITS FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -4184,7 +4172,7 @@
     },
     {
       "ticker": "HGBR11",
-      "name": "NUIBOXXBRLIG",
+      "name": "NU IBOXX INVESTMENT GRADE HEDGE CARRY BRL  CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4237,7 +4225,7 @@
     },
     {
       "ticker": "HODL11",
-      "name": "INVESTO HODL",
+      "name": "INVESTO ETF MARKETVECTOR BITCOIN BENCHMARK RATE FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -4253,6 +4241,12 @@
       "assetClass": "BDR",
       "sector": "Varejo (EUA)",
       "currency": "BRL"
+    },
+    {
+      "ticker": "HOMS11",
+      "name": "FII HOMS",
+      "assetClass": "FII",
+      "sector": "Miscellaneous"
     },
     {
       "ticker": "HOND34",
@@ -4324,7 +4318,7 @@
     },
     {
       "ticker": "HTEK11",
-      "name": "IT NOW HCARE",
+      "name": "IT NOW MORNINGSTAR XT US HEALTHCARE FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -4348,7 +4342,7 @@
     },
     {
       "ticker": "HYBR11",
-      "name": "NUIBOXXBRLHY",
+      "name": "NU IBOXX HIGH YIELD HEDGE CARRY BRL CLASSE  DE ÍNDICE -RESPONSABILIDADE LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4361,14 +4355,14 @@
     },
     {
       "ticker": "HYPH11",
-      "name": "HYPE HASH",
-      "assetClass": "FII",
+      "name": "HASHDEX NASDAQ HYPERLIQUID FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "HYPL11",
-      "name": "GLPG HYPRLIQ",
-      "assetClass": "FII",
+      "name": "GALAPAGOS FTSE HYPERLIQUID STAKING FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -4416,8 +4410,8 @@
     },
     {
       "ticker": "IBOB11",
-      "name": "PACTUAL IBOV",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL B3 IBOVESPA FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -4446,7 +4440,7 @@
     },
     {
       "ticker": "IDKA11",
-      "name": "IT NOW PRE 3",
+      "name": "IT NOW IRFM P3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -4465,7 +4459,7 @@
     },
     {
       "ticker": "IFRI11",
-      "name": "FI ITAU IFRI",
+      "name": "ITAÚ FIC DE FUNDOS INCENTIVADOS DE INVEST FINANCEIRO EM INFRAESTR CDI RF CRÉD PRIV - RESP LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -4497,8 +4491,8 @@
     },
     {
       "ticker": "IMBB11",
-      "name": "BRAD IMA-B",
-      "assetClass": "FII",
+      "name": "ETF BRADESCO IMA-B - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -4612,37 +4606,37 @@
     },
     {
       "ticker": "ISEN11",
-      "name": "ISENTO MAR29",
+      "name": "ITAÚ ISENTO MARÇO 29 FUNDO DE INVESTIMENTO EM COTAS DE FIIF EM INFRA RF - RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "ISET11",
-      "name": "ISENTO SET28",
+      "name": "ITAÚ ISENTO SETEMBRO 28 FUNDO DE INVESTIMENTO EM COTAS DE FIIF EM INFRA RF RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "ISNN11",
-      "name": "ISENTO JUL28",
+      "name": "ITAÚ ISENTO JULHO 28 FIC DE FUNDOS INCENTIVADOS DE INV FINANCEIRO EM INFRA RF RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "ISNT11",
-      "name": "ISENTO MAR28",
+      "name": "ITAÚ ISENTO MARÇO 28 FUNDO DE INVESTIMENTO EM COTAS DE FIIF EM INFRA RF - RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "ISTT11",
-      "name": "ISENTO SET29",
+      "name": "ITAÚ ISENTO SETEMBRO 29 FIC DE FUNDOS INCENTIVADOS DE INV FINANCEIRO EM INFRA RF RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "ISUS11",
-      "name": "IT NOW ISE",
+      "name": "IT NOW ISE FUNDO DE ÍNDICE INVESTIMENTO SUSTENTÁVEL - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -4721,13 +4715,13 @@
     },
     {
       "ticker": "IVWO11",
-      "name": "INVESTOEMERG",
+      "name": "INVESTO FTSE EMERGING MARKETS ALL CAP CHINA  A INCLUSION CLASSE DE ÍNDICE RESPONS LIMITADADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "IWMI11",
-      "name": "ETF BV IWMI",
+      "name": "BUENA VISTA NEOS RUSSELL 2000 HIGH INCOME INDEX FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -4816,7 +4810,7 @@
     },
     {
       "ticker": "JOGO11",
-      "name": "INVESTO JOGO",
+      "name": "INVESTO ETF GLOBAL VIDEO GAMING & ESPORTS CLASSE DE ÍNDICE - IE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -4966,6 +4960,12 @@
       "currency": "BRL"
     },
     {
+      "ticker": "KMIC34",
+      "name": "KMIC34",
+      "assetClass": "BDR",
+      "sector": "Industrial Services"
+    },
+    {
       "ticker": "KNCA11",
       "name": "Kinea Crédito Agro Fiagro",
       "assetClass": "FII",
@@ -4981,9 +4981,9 @@
     },
     {
       "ticker": "KNDI11",
-      "name": "FI INFR KNDI",
+      "name": "KINEA ESTRATÉGIA INFRA CDI FUNDO DE INVESTIMENTO EM PARTICIPAÇÕES EM INFRAESTRUTURA RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "KNHF11",
@@ -5046,12 +5046,6 @@
       "currency": "USD"
     },
     {
-      "ticker": "KONG11",
-      "name": "FII KONG",
-      "assetClass": "FII",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "KOPA11",
       "name": "KINEA OPORTUNIDADES AGRO I FIAGRO IMOBILIÁRIO",
       "assetClass": "FII",
@@ -5097,13 +5091,13 @@
     },
     {
       "ticker": "LFIN11",
-      "name": "BTGP LFIN",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA LETRAS FINANCEIRAS DI QUALIDADE FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "LFIX11",
-      "name": "INVESTO LFIX",
+      "name": "INVESTO V8 LETRA FINANCEIRA S1 DI B3 FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5116,7 +5110,7 @@
     },
     {
       "ticker": "LFTI11",
-      "name": "IT NOW SELIC",
+      "name": "IT NOW TEVA TESOURO SELIC FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5129,7 +5123,7 @@
     },
     {
       "ticker": "LFTX11",
-      "name": "TREND SELIC",
+      "name": "TREND ETF B3 TESOURO SELIC CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5162,8 +5156,8 @@
     },
     {
       "ticker": "LIQB11",
-      "name": "BTGP LIQB",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA ITBR TARGET 750 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -5180,14 +5174,14 @@
     },
     {
       "ticker": "LLBR11",
-      "name": "NUSPLLBRHEDG",
+      "name": "NU S&P USD SELECT LEVERAGED LOAN BRL HEDGE  CARRY CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "LLFT11",
-      "name": "BTG TEVALFT",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA TESOURO SELIC FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -5258,14 +5252,8 @@
       "sector": "Fundo Imobiliário"
     },
     {
-      "ticker": "LSOP11",
-      "name": "FII LSOP",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
-    },
-    {
       "ticker": "LTBX11",
-      "name": "TREND CASH B",
+      "name": "TREND ETF TEVA ITBR SELIC TARGET 760 CLASSE DE  ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5279,8 +5267,8 @@
     },
     {
       "ticker": "LTNB11",
-      "name": "BTGP IRFM",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL IRF-M P2 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -5310,8 +5298,8 @@
     },
     {
       "ticker": "LVOL11",
-      "name": "NUIBOVLOWVOL",
-      "assetClass": "FII",
+      "name": "NU IBOV SMART LOW VOLATILITY B3 CLASSE DE  ÍNDICE -RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -5356,8 +5344,8 @@
     },
     {
       "ticker": "MARG11",
-      "name": "BTG MARGDEB",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL MARGEM DEBÊNTURES ULTRA QUALIDADE DI B3 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -5543,7 +5531,7 @@
     },
     {
       "ticker": "MOND11",
-      "name": "ETF BV MOND",
+      "name": "BUENA VISTA BLOOMBERG MULTI-THEMATIC TOTAL RETURN FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5646,7 +5634,7 @@
     },
     {
       "ticker": "MUND11",
-      "name": "INVESTOMUND",
+      "name": "INVESTO FTSE GLOBAL ALL CAP FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5699,7 +5687,7 @@
     },
     {
       "ticker": "NCDI11",
-      "name": "NUCDISELICB3",
+      "name": "NU CDI TESOURO SELIC B3 CLASSE DE ÍNDICE -RESPONSABILIDADE LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -5774,7 +5762,7 @@
     },
     {
       "ticker": "NLFA11",
-      "name": "NULFSRANBIMA",
+      "name": "NU LETRAS FINANCEIRAS ANBIMA CLASSE DE  ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -5798,7 +5786,7 @@
     },
     {
       "ticker": "NOVO11",
-      "name": "ETF BV NOVO",
+      "name": "BUENA VISTA NASDAQ NOVO BRAZIL TOTAL RETURN FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5824,7 +5812,7 @@
     },
     {
       "ticker": "NTNF11",
-      "name": "INVESTOV8PRE",
+      "name": "INVESTO V8 B3 TESOURO PREFIXADO JUROS FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5837,7 +5825,7 @@
     },
     {
       "ticker": "NUCL11",
-      "name": "INVESTO NUCL",
+      "name": "INVESTO MVIS GLOBAL URANIUM &  NUCLEAR ENERGY ETF CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5932,7 +5920,7 @@
     },
     {
       "ticker": "OLEO11",
-      "name": "INVESTOOLEO",
+      "name": "INVESTO OIL SERVICES CLASSE DE ÍNDICE -  RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -5982,8 +5970,8 @@
     },
     {
       "ticker": "OROF11",
-      "name": "GLPG OURO",
-      "assetClass": "FII",
+      "name": "GALAPAGOS OURO FÍSICO DEX FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -6001,8 +5989,8 @@
     },
     {
       "ticker": "OURO11",
-      "name": "B INDEX OURO",
-      "assetClass": "FII",
+      "name": "B-INDEX ETF OURO BRL B3 FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -6019,26 +6007,26 @@
     },
     {
       "ticker": "PACB11",
-      "name": "BTG INF LONG",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA TESOURO IPCA ULTRA LONGO CE FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "PACC11",
-      "name": "BTGINF CURTO",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL IMA-B 5 P2 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "PACG11",
-      "name": "BTGINF GERAL",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL IMA-B FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "PACL11",
-      "name": "BTGP IMAB5",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL IMA-B 5+ FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -6164,7 +6152,7 @@
     },
     {
       "ticker": "PEVC11",
-      "name": "INVESTO PEVC",
+      "name": "INVESTO BLUESTAR TOP 10 US LISTED ALTERNATIVE ASSET MANAGERS ETF FUNDO DE INVESTIMENTO DE ÍNDICE - I",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6253,14 +6241,14 @@
     },
     {
       "ticker": "PIPE11",
-      "name": "ETF BV PIPE",
+      "name": "BUENA VISTA DEX VETTAFI NEOS ENERGY INFRASTRUCTURE HIGH INCOME FUNDO DE ÍNDICE DE RESPONSABILIDADE L",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "PKIN11",
-      "name": "B INDEX PKIN",
-      "assetClass": "FII",
+      "name": "B-INDEX ETF CONNECT CHINA UNIVERSAL CSI 300 FUNDO DE ÍNDICE - RESP LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -6296,7 +6284,7 @@
     },
     {
       "ticker": "PLUS11",
-      "name": "ETF BV PLUS",
+      "name": "BUENA VISTA DEX VETTAFI NEOS CDI PLUS FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6361,8 +6349,8 @@
     },
     {
       "ticker": "POSB11",
-      "name": "GLGP SELIC B",
-      "assetClass": "FII",
+      "name": "GALAPAGOS TEVA TESOURO SELIC & IPCA+ FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -6374,7 +6362,7 @@
     },
     {
       "ticker": "POWR11",
-      "name": "INVESTOPOWR",
+      "name": "INVESTO B3 ENERGIA ELÉTRICA FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6398,19 +6386,19 @@
     },
     {
       "ticker": "PRAF11",
-      "name": "GLPG PRATA",
-      "assetClass": "FII",
+      "name": "GALAPAGOS PRATA FÍSICA DEX FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "PREE11",
-      "name": "SPARTA PREE",
+      "name": "SPARTA INFRA ESTRATÉGICO FIF EM COTAS DE FUNDOS INCENTIVADOS DE INV EM INFR RENDA FIXA RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "PREX11",
-      "name": "TREND IRFM",
+      "name": "TREND ETF IRF-M P2 CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "ETF"
     },
@@ -6435,7 +6423,7 @@
     },
     {
       "ticker": "PRNX11",
-      "name": "BB ETF IRFM",
+      "name": "BB ETF IRF-M P2 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6504,19 +6492,19 @@
     },
     {
       "ticker": "QDFI11",
-      "name": "QR DEFI",
-      "assetClass": "FII",
+      "name": "QR BLOOMBERG DEFI FUNDO DE ÍNDICE - INVESTIMENTO NO EXTERIOR",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "QETH11",
-      "name": "QR ETHER",
-      "assetClass": "FII",
+      "name": "QR CME CF ETHER REFERENCE RATE FUNDO DE ÍNDICE - INVESTIMENTO NO EXTERIOR",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "QLBR11",
-      "name": "RBINVESTOETF",
+      "name": "RIO BRAVO INVESTO MARKETVECTOR BRAZIL MULTIFACTOR QUALITY FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6529,7 +6517,7 @@
     },
     {
       "ticker": "QQQI11",
-      "name": "ETF BV QQQI",
+      "name": "BUENA VISTA NASDAQ-100 NEOS HIGH INCOME ETF INDEX (NDXHIEN) FUNDO DE ÍNDICE - RESPONSABILIDADE LIM",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6616,8 +6604,8 @@
     },
     {
       "ticker": "RARA11",
-      "name": "INVESTRARA11",
-      "assetClass": "FII",
+      "name": "INVESTO RARE EARTH/STRATEGIC METALS FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -6652,7 +6640,7 @@
     },
     {
       "ticker": "RBIF11",
-      "name": "FIC FI RB ES",
+      "name": "RIO BRAVO ESG IS FUNDO DE INVESTIMENTO FINANCEIRO",
       "assetClass": "FII",
       "sector": "Finance"
     },
@@ -6762,7 +6750,7 @@
     },
     {
       "ticker": "REAL11",
-      "name": "TREND REAL",
+      "name": "TREND ETF B3 REALBRLCLASSE DE ÍNDICE  RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "ETF"
     },
@@ -6832,7 +6820,7 @@
     },
     {
       "ticker": "REVE11",
-      "name": "IT NOW GREEN",
+      "name": "IT NOW RUSSELL® 1000 GREEN REVENUES 50 FUNDO DE ÍNDICE INVESTIMENTO SUSTENTÁVEL RESP LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6850,7 +6838,7 @@
     },
     {
       "ticker": "RICO11",
-      "name": "ETF RICO",
+      "name": "BUENA VISTA BLOOMBERG US BILLIONAIRES INVESTMENT SELECT INDEX FUNDO DE ÍNDICE - RESP LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -6973,7 +6961,7 @@
     },
     {
       "ticker": "RVDI11",
-      "name": "INVESTORVDI",
+      "name": "INVESTO B3 MARKET NEUTRAL CLASSE DE ÍNDICE -  RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -7153,7 +7141,7 @@
     },
     {
       "ticker": "SELI11",
-      "name": "BB ETF SELIC",
+      "name": "BB ETF TESOURO SELIC B3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -7165,8 +7153,8 @@
     },
     {
       "ticker": "SFIX11",
-      "name": "BTGP SFIX",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL TEVA ITBR IPCA 95-5 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -7197,7 +7185,7 @@
     },
     {
       "ticker": "SILK11",
-      "name": "IT NOW CHINA",
+      "name": "IT NOW ETF CONNECT E FUND MSCI CHINA  A50 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -7235,7 +7223,7 @@
     },
     {
       "ticker": "SLVR11",
-      "name": "TREND PRATA",
+      "name": "TREND ETF LBMA PRATA CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -7247,8 +7235,8 @@
     },
     {
       "ticker": "SMAB11",
-      "name": "BTG SMLL CAP",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL SMLL B3 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -7326,9 +7314,9 @@
     },
     {
       "ticker": "SNID11",
-      "name": "SUNO FIC FI",
+      "name": "SUNO INFRA DEBÊNTURES FIF EM COTAS DE FUNDOS INCENTIVADOS DE INVESTIMENTO EM INFRA RENDA FIXA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "SNME11",
@@ -7378,14 +7366,14 @@
     },
     {
       "ticker": "SPBB11",
-      "name": "BB ETF SP",
+      "name": "BB ETF ÍNDICE S&P 500 FUTURES QUANTO BRL FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "SPBZ11",
-      "name": "BTG SPHEDGE",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL S&P 500 FUTURES QUANTO BRL FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -7408,13 +7396,13 @@
     },
     {
       "ticker": "SPXB11",
-      "name": "BTG S&P 500",
-      "assetClass": "FII",
+      "name": "BTG PACTUAL S&P 500 FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "SPXH11",
-      "name": "TREND SP BRL",
+      "name": "TREND ETF S&P 500 QUANTO CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -7446,14 +7434,14 @@
     },
     {
       "ticker": "SPYI11",
-      "name": "ETF BV SPYI",
+      "name": "BUENA VISTA US HIGH INCOME ETF FUNDO DE ÍNDICE NEOS U.S. EQUITY HIGH INCOME INDEX - RESPONSABILIDADE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "SPYR11",
-      "name": "B INDEX SPYR",
-      "assetClass": "FII",
+      "name": "B-INDEX ETF S&P 500 BRL FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -7504,9 +7492,9 @@
     },
     {
       "ticker": "STRH11",
-      "name": "STRC HASH",
-      "assetClass": "FII",
-      "sector": "Fundo Imobiliário"
+      "name": "HASHDEX STRATEGY PREFERRED STRC DIVIDENDOS BRL FUNDO DE ÍNDICE",
+      "assetClass": "ETF",
+      "sector": "ETF"
     },
     {
       "ticker": "STYI11",
@@ -7621,8 +7609,8 @@
     },
     {
       "ticker": "TECX11",
-      "name": "B INDEX TECX",
-      "assetClass": "FII",
+      "name": "B-INDEX ETF CONNECT CHINA AMC CHINEXT FUNDO DE ÍNDICE - RESP LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -7684,6 +7672,12 @@
       "sector": "Transportation"
     },
     {
+      "ticker": "TGTB34",
+      "name": "TGTB34",
+      "assetClass": "BDR",
+      "sector": "Retail Trade"
+    },
+    {
       "ticker": "TIMS3",
       "name": "TIM Brasil ON",
       "assetClass": "STOCK",
@@ -7735,12 +7729,6 @@
       "coingeckoId": "the-open-network"
     },
     {
-      "ticker": "TOPB39",
-      "name": "ISHARES TOP 20 US STOCKS ETF",
-      "assetClass": "BDR",
-      "sector": "Miscellaneous"
-    },
-    {
       "ticker": "TOPP11",
       "name": "FII TOPP PAX",
       "assetClass": "FII",
@@ -7748,7 +7736,7 @@
     },
     {
       "ticker": "TOPY11",
-      "name": "ETF BV TOPY",
+      "name": "BUENA VISTA DEX VETTAFI NEOS MULTI HIGH INCOME FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITAD",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -7858,7 +7846,7 @@
     },
     {
       "ticker": "TSOU11",
-      "name": "BB ETF LFTB",
+      "name": "BB ETF LFT-B B3 FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -7871,8 +7859,8 @@
     },
     {
       "ticker": "TUDO11",
-      "name": "ITNOWGLOBAL",
-      "assetClass": "FII",
+      "name": "IT NOW FTSE GLOBAL ALL CAP FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -8041,19 +8029,19 @@
     },
     {
       "ticker": "UTEC11",
-      "name": "XPETFUSTECH",
+      "name": "TREND ETF BLOOMBERG US 3000 TECHNOLOGY  CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "UTLI11",
-      "name": "IT NOW UTIL",
+      "name": "IT NOW UTILIDADE PÚBLICA FUNDO DE ÍNDICE RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "UTLL11",
-      "name": "INVESTOUTIL",
+      "name": "INVESTO B3 UTILIDADE PÚBLICA FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -8312,7 +8300,7 @@
     },
     {
       "ticker": "VTBR11",
-      "name": "NUVTGLOBALBR",
+      "name": "NU FTSE GLOBAL ALL CAP BRL HEDGE CLASSE DE ÍNDICE -  RESPONSABILIDADE LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -8337,7 +8325,7 @@
     },
     {
       "ticker": "VTUS11",
-      "name": "NUVTGLOBALUS",
+      "name": "NU FTSE GLOBAL ALL CAP USD CLASSE DE ÍNDICE -  RESPONSABILIDADE LIMITADA",
       "assetClass": "FII",
       "sector": "Miscellaneous"
     },
@@ -8374,7 +8362,7 @@
     },
     {
       "ticker": "VWRA11",
-      "name": "INVESTOVWRA",
+      "name": "INVESTO FTSE ALL-WORLD FUNDO DE ÍNDICE",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -8481,37 +8469,37 @@
     },
     {
       "ticker": "XBCI11",
-      "name": "ETF BV XBCI",
+      "name": "BUENA VISTA DEX VETTAFI NEOS BOOSTED BITCOIN HIGH INCOME FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITAD",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "XBIT11",
-      "name": "TREND BTC",
+      "name": "TREND ETF BLOOMBERG BITCOIN CLASSE DE  ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "XBOV11",
-      "name": "CAIXAETFXBOV",
+      "name": "CAIXA ETF IBOVESPA FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "XCAP11",
-      "name": "TREND SMALL",
+      "name": "TREND ETF SMALL CAPS SMART REBAL B3 CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "XDIV11",
-      "name": "TREND IDIV",
+      "name": "TREND ETF DIVIDENDOS B3 FUNDO DE ÍNDICE  CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "ETF"
     },
     {
       "ticker": "XETH11",
-      "name": "TREND ETH",
+      "name": "TREND ETF BLOOMBERG ETHEREUM CLASSE DE  ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
@@ -8564,9 +8552,9 @@
     },
     {
       "ticker": "XPID11",
-      "name": "FIRF XP IE",
+      "name": "XP FIF CL DE INVESTIMENTO EM COTAS DE FUNDOS INCENTIVADOS DE INVESTIMENTO EM INFRA RF RESP LIMITADA",
       "assetClass": "FII",
-      "sector": "Miscellaneous"
+      "sector": "FI-Infra"
     },
     {
       "ticker": "XPIE11",
@@ -8612,8 +8600,8 @@
     },
     {
       "ticker": "XRPH11",
-      "name": "XRP HASH",
-      "assetClass": "FII",
+      "name": "HASHDEX NASDAQ XRP FUNDO DE ÍNDICE - RESPONSABILIDADE LIMITADA",
+      "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
@@ -8624,13 +8612,13 @@
     },
     {
       "ticker": "XSPI11",
-      "name": "ETF BV XSPI",
+      "name": "BUENA VISTA DEX VETTAFI NEOS BOOSTED S&P 500 HIGH INCOME FUNDO DE ÍNDICE DE RESPONSABILIDADE LIMITAD",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
     {
       "ticker": "XVAL11",
-      "name": "TREND VALOR",
+      "name": "TREND ETF GIANT VALOR BRASIL CLASSE DE ÍNDICE - RESPONSABILIDADE LIMITADA",
       "assetClass": "ETF",
       "sector": "Miscellaneous"
     },
