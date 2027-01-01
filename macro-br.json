@@ -7,7 +7,6 @@
     "changePct": "-0.072",
     "referenceDate": "2026-12-30",
     "sparkline": [
-      "169295",
       "169817",
       "167538",
       "166376",
@@ -49,7 +48,6 @@
     "isProxy": true,
     "proxyLabel": "XFIX11 (ETF proxy do IFIX na B3)",
     "sparkline": [
-      "12.5",
       "12.51",
       "12.41",
       "12.31",
@@ -159,7 +157,7 @@
   },
   "freshness": {
     "source": "LIVE_YAHOO",
-    "fetchedAt": "2026-12-31T21:26:48.049Z",
+    "fetchedAt": "2027-01-01T02:49:38.118Z",
     "referenceDate": "2026-12-31",
     "isStale": false
   }
