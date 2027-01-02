@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T21:43:45.208Z",
+  "generatedAt": "2027-01-02T02:44:15.678Z",
   "quotes": {
     "ITSA4": {
       "ticker": "ITSA4",
@@ -20,7 +20,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:42.315Z",
+        "fetchedAt": "2027-01-02T02:44:12.239Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -44,7 +44,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:42.558Z",
+        "fetchedAt": "2027-01-02T02:44:12.480Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -68,7 +68,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:42.684Z",
+        "fetchedAt": "2027-01-02T02:44:12.606Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -92,7 +92,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:42.779Z",
+        "fetchedAt": "2027-01-02T02:44:12.730Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -116,7 +116,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:42.878Z",
+        "fetchedAt": "2027-01-02T02:44:12.847Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -140,7 +140,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:42.960Z",
+        "fetchedAt": "2027-01-02T02:44:12.959Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -164,7 +164,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:43.055Z",
+        "fetchedAt": "2027-01-02T02:44:13.081Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -188,7 +188,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:43.154Z",
+        "fetchedAt": "2027-01-02T02:44:13.257Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -211,7 +211,7 @@
       },
       "freshness": {
         "source": "LIVE_BRAPI",
-        "fetchedAt": "2027-01-01T21:43:43.715Z",
+        "fetchedAt": "2027-01-02T02:44:13.738Z",
         "referenceDate": "2027-01-01",
         "isStale": false,
         "label": "Fallback brapi.dev"
@@ -235,7 +235,7 @@
       },
       "freshness": {
         "source": "LIVE_BRAPI",
-        "fetchedAt": "2027-01-01T21:43:43.801Z",
+        "fetchedAt": "2027-01-02T02:44:13.966Z",
         "referenceDate": "2027-01-01",
         "isStale": false,
         "label": "Fallback brapi.dev"
@@ -260,7 +260,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:43.801Z",
+        "fetchedAt": "2027-01-02T02:44:13.967Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -284,7 +284,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:43.891Z",
+        "fetchedAt": "2027-01-02T02:44:14.091Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -308,7 +308,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:43.983Z",
+        "fetchedAt": "2027-01-02T02:44:14.198Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -332,7 +332,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.113Z",
+        "fetchedAt": "2027-01-02T02:44:14.311Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -356,7 +356,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.225Z",
+        "fetchedAt": "2027-01-02T02:44:14.434Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -380,7 +380,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.320Z",
+        "fetchedAt": "2027-01-02T02:44:14.554Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -404,7 +404,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.408Z",
+        "fetchedAt": "2027-01-02T02:44:14.678Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -428,7 +428,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.499Z",
+        "fetchedAt": "2027-01-02T02:44:14.791Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -452,7 +452,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.578Z",
+        "fetchedAt": "2027-01-02T02:44:14.896Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -476,7 +476,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.665Z",
+        "fetchedAt": "2027-01-02T02:44:15.002Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -500,7 +500,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.744Z",
+        "fetchedAt": "2027-01-02T02:44:15.122Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -524,7 +524,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.832Z",
+        "fetchedAt": "2027-01-02T02:44:15.231Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -548,7 +548,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:44.912Z",
+        "fetchedAt": "2027-01-02T02:44:15.347Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -572,7 +572,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:45.027Z",
+        "fetchedAt": "2027-01-02T02:44:15.467Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
@@ -596,7 +596,7 @@
       },
       "freshness": {
         "source": "LIVE_YAHOO",
-        "fetchedAt": "2027-01-01T21:43:45.122Z",
+        "fetchedAt": "2027-01-02T02:44:15.573Z",
         "referenceDate": "2026-12-30",
         "isStale": false
       }
